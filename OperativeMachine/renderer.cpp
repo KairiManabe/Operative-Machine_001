@@ -32,6 +32,10 @@ CRenderer::CRenderer()
 	//値をクリア
 	m_pD3D = NULL;
 	m_pDevice = NULL;
+	m_pTextureMT = NULL;
+	m_pRenderMT = NULL;
+	m_pZBuffMT = NULL;
+	m_viewportMT = {};
 }
 
 //=============================================================================
@@ -45,8 +49,8 @@ CRenderer::~CRenderer()
 //初期化処理
 HRESULT CRenderer::Init(HWND hWnd, BOOL bWindow)
 {
-	D3DDISPLAYMODE d3ddm;				//ディスプレイモード
-	D3DPRESENT_PARAMETERS d3dpp;		//プレゼンテーションパラメータ
+	D3DDISPLAYMODE d3ddm;			//ディスプレイモード
+	D3DPRESENT_PARAMETERS d3dpp;	//プレゼンテーションパラメータ
 
 	//Direct3Dオブジェクトの生成
 	m_pD3D = Direct3DCreate9(D3D_SDK_VERSION);

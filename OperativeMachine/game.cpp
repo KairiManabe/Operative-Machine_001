@@ -233,7 +233,10 @@ HRESULT CGame::LoadObject(const std::string& fileName)
 	int type = -1;
 	D3DXVECTOR3 pos = { 0.0f,0.0f,0.0f };		//位置読み込み
 	D3DXVECTOR3 size = { 0.0f,0.0f,0.0f };		//サイズ読み込み
-	D3DXVECTOR3 rot = { 0.0f,0.0f,0.0f };		//向き読み込み
+	D3DXVECTOR3 rot = { 0.0f,0.0f,0.0f };
+	int wallCount = 1;
+	float wallSpacing = 0.0f;
+	D3DXVECTOR3 wallDirection = { 0.0f,0.0f,0.0f };		//向き読み込み
 	int nCntFileName = 0;						//ファイル名カウント
 	int nCntModel = 0;							//モデル数
 	int nLoadedObjects = 0;
@@ -293,7 +296,33 @@ HRESULT CGame::LoadObject(const std::string& fileName)
 				memset(aStr, 0, sizeof(aStr));				//文字列クリア
 				memset(aStrCpy, 0, sizeof(aStrCpy));		//コピーもクリア
 				(void)fgets(aStr, sizeof(aStr), pFile);		//一列読み込み
-				LoadEnableString(&aStrCpy[0], &aStr[0]);	//有効文字だけ抜き取って複製
+				LoadEnableString(&aStrCpy[0], &aStr[0]);
+				if (strstr(aStr, "WALL_COUNT") != NULL)
+				{
+					if ((pStart = strchr(aStr, '=')) != NULL)
+					{
+						(void)sscanf(pStart + 1, "%d", &wallCount);
+					}
+					continue;
+				}
+
+				if (strstr(aStr, "WALL_DIRECTION") != NULL)
+				{
+					if ((pStart = strchr(aStr, '=')) != NULL)
+					{
+						(void)sscanf(pStart + 1, "%f %f %f", &wallDirection.x, &wallDirection.y, &wallDirection.z);
+					}
+					continue;
+				}
+
+				if (strstr(aStr, "WALL_SPACING") != NULL)
+				{
+					if ((pStart = strchr(aStr, '=')) != NULL)
+					{
+						(void)sscanf(pStart + 1, "%f", &wallSpacing);
+					}
+					continue;
+				}	//有効文字だけ抜き取って複製
 
 				if (strstr(aStr, LOAD_TYPE))
 				{//TYPEを読み込んだ
@@ -389,7 +418,14 @@ HRESULT CGame::LoadObject(const std::string& fileName)
 						LoadTarget(pos, rot);
 						break;
 					case OBJECT_TYPE_MODELWALL:
-						LoadObjectX(CObjectX::TYPE_WALL, aObjPath, pos, rot);
+						for (int wallIndex = 0; wallIndex < wallCount && m_nCntModelWall < MAX_WALL; ++wallIndex)
+						{//SCRIPTの内容によってどの方向にどれだけ並べるかを決定
+							D3DXVECTOR3 wallPos = pos;
+							wallPos.x += wallDirection.x * wallSpacing * wallIndex;
+							wallPos.y += wallDirection.y * wallSpacing * wallIndex;
+							wallPos.z += wallDirection.z * wallSpacing * wallIndex;
+							LoadObjectX(CObjectX::TYPE_WALL, aObjPath, wallPos, rot);
+						}
 						break;
 					}
 
@@ -399,6 +435,9 @@ HRESULT CGame::LoadObject(const std::string& fileName)
 					memset(&pos, NULL, sizeof(D3DXVECTOR3));
 					memset(&size, NULL, sizeof(D3DXVECTOR3));
 					memset(&rot, NULL, sizeof(D3DXVECTOR3));
+					wallCount = 1;
+					wallSpacing = 0.0f;
+					wallDirection = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
 					nIdx = 0;
 					nParent = 0;
 					type = -1;

@@ -402,7 +402,7 @@ HRESULT CGame::LoadObject(const std::string& fileName)
 				}
 
 				if (strcmp(aStrCpy, LOAD_OBJECTEND) == 0)
-				{// END_PARTSSETÇì«Ç›çûÇÒÇæ
+				{//END_PARTSSETÇì«Ç›çûÇÒÇæ
 					switch (type)
 					{
 					case OBJECT_TYPE_PLAYER:

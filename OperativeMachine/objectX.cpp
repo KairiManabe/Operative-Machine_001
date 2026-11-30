@@ -227,8 +227,14 @@ void CObjectX::Update(void)
 	D3DXVECTOR3 rotCamera = pCamera->GetRotation();
 
 	//オブジェクトの中心座標を計算する
-	m_Center.x = m_pos.x + (m_vtxMax.x + m_vtxMin.x) * 0.5f;
-	m_Center.z = m_pos.z + (m_vtxMax.z + m_vtxMin.z) * 0.5f;
+	D3DXVECTOR3 localCenter(
+		(m_vtxMax.x + m_vtxMin.x) * 0.5f,
+		0.0f,
+		(m_vtxMax.z + m_vtxMin.z) * 0.5f);
+	float centerCos = cosf(m_rot.y);
+	float centerSin = sinf(m_rot.y);
+	m_Center.x = m_pos.x + localCenter.x * centerCos + localCenter.z * centerSin;
+	m_Center.z = m_pos.z - localCenter.x * centerSin + localCenter.z * centerCos;
 
 	if (m_type == TYPE_GOAL && CollisionPlayer() == true && pScene->GetMode() == CScene::MODE_TUTORIAL)
 	{//チュートリアルだったらゲームに移行
@@ -335,12 +341,12 @@ bool CObjectX::CollisionPlayer(void)
 
 	if (pScene->GetMode() == CScene::MODE_GAME)
 	{
-		// プレイヤーの取得
+		//プレイヤーの取得
 		pPlayer = CGame::GetPlayer();
 	}
 	else if (pScene->GetMode() == CScene::MODE_TUTORIAL)
 	{
-		// プレイヤーの取得
+		//プレイヤーの取得
 		pPlayer = CTutorial::GetPlayer();
 	}
 
@@ -366,8 +372,8 @@ bool CObjectX::CollisionPlayer(void)
 	float relativeZ = pos.z - m_Center.z;
 
 	//プレイヤーの座標を、オブジェクトの向きの逆に回転させて計算
-	float localPlayerX = relativeX * cosf(-m_rot.y) - relativeZ * sinf(-m_rot.y);
-	float localPlayerZ = relativeX * sinf(-m_rot.y) + relativeZ * cosf(-m_rot.y);
+	float localPlayerX = relativeX * cosf(m_rot.y) - relativeZ * sinf(m_rot.y);
+	float localPlayerZ = relativeX * sinf(m_rot.y) + relativeZ * cosf(m_rot.y);
 
 	//最小・最大幅
 	float halfWidthX = (m_vtxMax.x - m_vtxMin.x) * 0.5f;
@@ -378,76 +384,102 @@ bool CObjectX::CollisionPlayer(void)
 	float minZ = -halfWidthZ;
 	float maxZ = halfWidthZ;
 
-	//四角形上で、プレイヤーに一番近い「最近傍点」を求める
+	//プレイヤーに最も近い壁の矩形上の点を求める
 	float closestX = max(minX, min(localPlayerX, maxX));
 	float closestZ = max(minZ, min(localPlayerZ, maxZ));
 
-	//プレイヤーと最近傍点の距離を計算する
 	float diffX = localPlayerX - closestX;
 	float diffZ = localPlayerZ - closestZ;
+	//プレイヤーと最近接点との距離の二乗を計算する
 	float distanceSq = (diffX * diffX) + (diffZ * diffZ);
 
-	//当たり判定
 	if (distanceSq <= (playerRadius * playerRadius))
 	{
 		float distance = sqrtf(distanceSq);
+		float dirX = 0.0f;
+		float dirZ = 0.0f;
+		float overlap = 0.0f;
+		//プレイヤーの中心が矩形内にある場合、最も近い辺を選ぶ
+		bool playerInside = (localPlayerX >= minX && localPlayerX <= maxX &&
+			localPlayerZ >= minZ && localPlayerZ <= maxZ);
 
-		if (distance == 0.0f)
+		if (playerInside)
 		{
-			diffX = 0.0f;
-			diffZ = 1.0f;
-			distance = 1.0f;
+			//各辺までの距離を調べ、最短の押し出し方向を選ぶ
+			float toMinX = localPlayerX - minX;
+			float toMaxX = maxX - localPlayerX;
+			float toMinZ = localPlayerZ - minZ;
+			float toMaxZ = maxZ - localPlayerZ;
+			float nearestEdge = toMinX;
+
+			dirX = -1.0f;
+			if (toMaxX < nearestEdge)
+			{
+				nearestEdge = toMaxX;
+				dirX = 1.0f;
+			}
+			if (toMinZ < nearestEdge)
+			{
+				nearestEdge = toMinZ;
+				dirX = 0.0f;
+				dirZ = -1.0f;
+			}
+			if (toMaxZ < nearestEdge)
+			{
+				nearestEdge = toMaxZ;
+				dirX = 0.0f;
+				dirZ = 1.0f;
+			}
+
+			overlap = playerRadius + nearestEdge;
+		}
+		else
+		{
+			//矩形の外側では、最近接点から離れる方向へ押し戻す
+			if (distance > 0.0f)
+			{
+				dirX = diffX / distance;
+				dirZ = diffZ / distance;
+			}
+			overlap = playerRadius - distance;
 		}
 
-		//押し戻しベクトルの計算
-		float dirX = diffX / distance;
-		float dirZ = diffZ / distance;
-
-		//めり込んでいる長さ
-		float overlap = playerRadius - distance;
-
 		//-----------------------------------------------------------------
-		//壁に向かって進んでいるかチェック
+		// 壁に向かって進んでいるかを確認する
 		D3DXVECTOR3 playerMove = pPlayer->GetMove();
-
-		//XZ平面(水平方向)での移動量
+		//プレイヤーが壁に向かって移動しているか確認する
 		float moveSpeedXZSq = playerMove.x * playerMove.x + playerMove.z * playerMove.z;
 		bool bIsMovingTowardsWall = false;
 
-		//水平方向に少しでも移動していれば判定を行う
-		if (moveSpeedXZSq > 0.0001f)
+		if (moveSpeedXZSq > 0.0001f && distance > 0.0f)
 		{
-			//プレイヤーの移動ベクトルを壁のローカル空間に変換
-			float localMoveX = playerMove.x * cosf(-m_rot.y) - playerMove.z * sinf(-m_rot.y);
-			float localMoveZ = playerMove.x * sinf(-m_rot.y) + playerMove.z * cosf(-m_rot.y);
-
-			//壁の最近傍点に向かうベクトルと移動ベクトルの内積
+			//プレイヤーの移動ベクトルを壁のローカル座標系に変換する
+			float localMoveX = playerMove.x * cosf(m_rot.y) - playerMove.z * sinf(m_rot.y);
+			float localMoveZ = playerMove.x * sinf(m_rot.y) + playerMove.z * cosf(m_rot.y);
+			//内積が負の場合、壁に向かって移動している
 			float dot = (diffX * localMoveX) + (diffZ * localMoveZ);
-
-			//内積がマイナス→壁に向かって進んでいる
 			if (dot < 0.0f)
 			{
 				bIsMovingTowardsWall = true;
 			}
 		}
 
-		//壁の表面(XZ軸)への押し戻し
+		//ローカル座標系でプレイヤーを壁の外へ押し戻す
 		localPlayerX += dirX * overlap;
 		localPlayerZ += dirZ * overlap;
 
 		float origCos = cosf(m_rot.y);
 		float origSin = sinf(m_rot.y);
 
-		float worldCorrectedX = localPlayerX * origCos - localPlayerZ * origSin;
-		float worldCorrectedZ = localPlayerX * origSin + localPlayerZ * origCos;
+		//押し戻した位置をワールド座標系に戻す
+		float worldCorrectedX = localPlayerX * origCos + localPlayerZ * origSin;
+		float worldCorrectedZ = -localPlayerX * origSin + localPlayerZ * origCos;
 
 		pos.x = m_Center.x + worldCorrectedX;
 		pos.z = m_Center.z + worldCorrectedZ;
 
-		//押し戻した位置を確定
+		//押し戻した位置をプレイヤーに反映する
 		pPlayer->SetPosition(pos);
-
-		//壁登り判定
 		if (m_type == TYPE_WALL && pPlayer->GetMode() == CPlayer::MODE_SPIDER && bIsMovingTowardsWall)
 		{
 			//壁登りフラグを立てて、Y軸上昇速度をセット
@@ -481,8 +513,8 @@ bool CObjectX::CollisionEnemy(D3DXVECTOR3 pos, D3DXVECTOR3 size)
 	float relativeZ = pos.z - m_Center.z;
 
 	//対象物の座標を、オブジェクトの向きの逆に回転させて計算
-	float localPlayerX = relativeX * cosf(-m_rot.y) - relativeZ * sinf(-m_rot.y);
-	float localPlayerZ = relativeX * sinf(-m_rot.y) + relativeZ * cosf(-m_rot.y);
+	float localPlayerX = relativeX * cosf(m_rot.y) - relativeZ * sinf(m_rot.y);
+	float localPlayerZ = relativeX * sinf(m_rot.y) + relativeZ * cosf(m_rot.y);
 
 	//シンプルに計算したいからローカル空間として、最小・最大幅を定義
 	float halfWidthX = (m_vtxMax.x - m_vtxMin.x) * 0.5f;
@@ -495,12 +527,14 @@ bool CObjectX::CollisionEnemy(D3DXVECTOR3 pos, D3DXVECTOR3 size)
 	float maxZ = halfWidthZ;
 
 	//四角形上で、対象物に一番近い「最近傍点」を求める
+	//プレイヤーに最も近い壁の矩形上の点を求める
 	float closestX = max(minX, min(localPlayerX, maxX));
 	float closestZ = max(minZ, min(localPlayerZ, maxZ));
 
 	//対象物の最近傍点の距離を計算する
 	float diffX = localPlayerX - closestX;
 	float diffZ = localPlayerZ - closestZ;
+	//プレイヤーと最近接点との距離の二乗を計算する
 	float distanceSq = (diffX * diffX) + (diffZ * diffZ);
 
 	//当たり判定
@@ -521,6 +555,7 @@ bool CObjectX::CollisionEnemy(D3DXVECTOR3 pos, D3DXVECTOR3 size)
 		float overlap = playerRadius - distance;
 
 		//対象物の位置をめり込んだ分だけ押し戻す
+		// ローカル座標系でプレイヤーを壁の外へ押し戻す
 		localPlayerX += dirX * overlap;
 		localPlayerZ += dirZ * overlap;
 
@@ -529,8 +564,9 @@ bool CObjectX::CollisionEnemy(D3DXVECTOR3 pos, D3DXVECTOR3 size)
 		float origSin = sinf(m_rot.y);
 
 		//本来の向きに回転を戻す
-		float worldCorrectedX = localPlayerX * origCos - localPlayerZ * origSin;
-		float worldCorrectedZ = localPlayerX * origSin + localPlayerZ * origCos;
+		//押し戻した位置をワールド座標系に戻す
+		float worldCorrectedX = localPlayerX * origCos + localPlayerZ * origSin;
+		float worldCorrectedZ = -localPlayerX * origSin + localPlayerZ * origCos;
 
 		//オブジェクトの中心座標を足して、最終的なプレイヤーの座標を決定
 		pos.x = m_Center.x + worldCorrectedX;
@@ -564,8 +600,8 @@ bool CObjectX::CollisionCamera(void)
 	float relativeZ = pos.z - m_Center.z;
 
 	//カメラの座標を、オブジェクトの向き(m_rot.y)の逆に回転させて計算
-	float localCameraX = relativeX * cosf(-m_rot.y) - relativeZ * sinf(-m_rot.y);
-	float localCameraZ = relativeX * sinf(-m_rot.y) + relativeZ * cosf(-m_rot.y);
+	float localCameraX = relativeX * cosf(m_rot.y) - relativeZ * sinf(m_rot.y);
+	float localCameraZ = relativeX * sinf(m_rot.y) + relativeZ * cosf(m_rot.y);
 
 	//シンプルに計算したいからローカル空間（回転していないもの）として、最小・最大幅を定義
 	float halfWidthX = (m_vtxMax.x - m_vtxMin.x) * 0.5f;
@@ -584,6 +620,7 @@ bool CObjectX::CollisionCamera(void)
 	//カメラと最近傍点の距離を計算する
 	float diffX = localCameraX - closestX;
 	float diffZ = localCameraZ - closestZ;
+	// プレイヤーと最近接点との距離の二乗を計算する
 	float distanceSq = (diffX * diffX) + (diffZ * diffZ);
 
 	//当たり判定とローカル空間での押し戻し
@@ -608,8 +645,8 @@ bool CObjectX::CollisionCamera(void)
 		float origSin = sinf(m_rot.y);
 
 		//本来の向き（m_rot.y）に回転を戻す
-		float worldCorrectedX = localCameraX * origCos - localCameraZ * origSin;
-		float worldCorrectedZ = localCameraX * origSin + localCameraZ * origCos;
+		float worldCorrectedX = localCameraX * origCos + localCameraZ * origSin;
+		float worldCorrectedZ = -localCameraX * origSin + localCameraZ * origCos;
 
 		//オブジェクトの中心座標を足して、最終的なカメラのワールド座標を決定
 		pos.x = m_Center.x + worldCorrectedX;

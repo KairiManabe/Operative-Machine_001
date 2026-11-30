@@ -68,6 +68,7 @@ CTarget* CGame::m_pTarget[30] = { NULL };
 CCrosshair* CGame::m_pCrosshair = NULL;
 
 int CGame::m_nCntTraget = 0;
+int CGame::m_nCntModelWall = 0;
 
 //=============================================================================
 //コンストラクタ

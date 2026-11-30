@@ -231,6 +231,7 @@ void CTarget::Update(void)
 
 	if (this != NULL)
 	{
+		bool bHitObstacle = false;
 		m_nWalkTimer++;
 		const float fCheckDist = 20.0f;
 		D3DXVECTOR3 nextPos = m_pos;
@@ -248,7 +249,6 @@ void CTarget::Update(void)
 			bHitStageEdge = true;
 		}
 
-		bool bHitObstacle = false;
 		if (m_nWalkTimer >= 360 || bHitObstacle || bHitStageEdge)
 		{
 			m_nWalkTimer = 0;
@@ -259,7 +259,63 @@ void CTarget::Update(void)
 		}
 		else
 		{
-			
+			float fSpeed = 1.2f;
+			m_pos.x -= sinf(m_rot.y) * fSpeed;
+			m_pos.z -= cosf(m_rot.y) * fSpeed;
+		}
+
+		//-----------------------------------------------------------------
+		//壁モデルの障害物チェック
+		CObjectX** apWallObject = NULL;
+		int nNumWall = 0;
+
+		if (pScene->GetMode() == CScene::MODE_GAME)
+		{
+			apWallObject = CGame::GetModelWall();
+			nNumWall = CGame::GetNumModelWall();
+		}
+		else if (pScene->GetMode() == CScene::MODE_TUTORIAL)
+		{
+		}
+
+		if (apWallObject != NULL && bHitObstacle == false)
+		{
+			//人間の判定半径
+			float fHumanRadius = 20.0f;
+
+			//壁のサイズ定義（半分のサイズ）
+			float fWallHalfWidth = 200.0f + fHumanRadius;	//横幅400の半分 + 人間の半径
+			float fWallHalfDepth = 5.0f + fHumanRadius;		//縦（厚み）10の半分 + 人間の半径
+
+			for (int nCnt = 0; nCnt < nNumWall; nCnt++)
+			{
+				CObjectX* pWall = apWallObject[nCnt];
+				if (pWall == NULL) continue;
+
+				if (pWall->GetType() == CObjectX::TYPE_WALL)
+				{
+					D3DXVECTOR3 wallPos = pWall->GetPosition();
+					D3DXVECTOR3 wallRot = pWall->GetRotation(); //壁の回転角度 (Y軸)
+
+					//人間の移動予定位置を壁の中心からの相対座標に変換
+					float fDiffX = nextPos.x - wallPos.x;
+					float fDiffZ = nextPos.z - wallPos.z;
+
+					//壁のY軸回転に合わせて相対座標を逆回転（ローカル座標系へ変換）
+					float fCos = cosf(-wallRot.y);
+					float fSin = sinf(-wallRot.y);
+
+					float fLocalX = fDiffX * fCos - fDiffZ * fSin;
+					float fLocalZ = fDiffX * fSin + fDiffZ * fCos;
+
+					//ローカル座標系でAABB（軸平行バウンディングボックス）判定
+					if (fabsf(fLocalX) <= fWallHalfWidth && fabsf(fLocalZ) <= fWallHalfDepth)
+					{
+						bHitObstacle = true;
+						break;
+					}
+				}
+			}
 		}
 	}
 

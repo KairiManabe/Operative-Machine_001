@@ -172,7 +172,7 @@ void CRange::Uninit(void)
 void CRange::Update(void)
 {
 	//objectX‚Ìwall‚ðŽæ“¾
-	CObjectX** pWall = CGame::GetObjectXWall();
+	CObjectX** pWall = CGame::GetModelWall();
 
 	//‘O‰ñ‚ÌˆÊ’u‚ð•Û‘¶
 	m_posOld = m_pos;

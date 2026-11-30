@@ -55,14 +55,15 @@ public:
 	static CObject3D** GetObject3D(void) { return &m_pObject3D[0]; }
 	static CMeshField* GetMeshField(void) { return m_pMeshField; }
 	static CEnergy* GetEnergy(void) { return m_pEnergy; }
-	static CObjectX** GetObjectXWall(void) { return &m_apObjxWall[0]; }
 	static CField* GetField(void) { return m_pField; }
 	static CWall** GetWall(void) { return &m_pWall[0]; }
+	static CObjectX** GetModelWall(void) { return &m_apObjxWall[0]; }
 	static CTarget** GetTarget(void) { return &m_pTarget[0]; }
 	static CCrosshair* GetCrosshair(void) { return m_pCrosshair; }
 
 	static void SubTarget(CTarget* pTarget);
 	static int GetNumTarget(void) { return m_nCntTraget; }
+	static int GetNumModelWall(void) { return m_nCntModelWall; }
 
 	HRESULT LoadObject(const std::string& fileName);
 	void LoadEnableString(char* aStrCpy, char* pStart);
@@ -89,7 +90,7 @@ private:
 	static CCrosshair* m_pCrosshair;
 
 	int m_nCntWall;
-	int m_nCntModelWall;
+	static int m_nCntModelWall;
 	static int m_nCntTraget;
 };
 

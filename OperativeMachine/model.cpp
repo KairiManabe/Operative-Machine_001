@@ -27,7 +27,7 @@ CModel::CModel()
 	m_dwNumMat = NULL;
 	m_pParent = NULL;
 	m_FileName = {};
-	m_mtxWorld = {};
+	D3DXMatrixIdentity(&m_mtxWorld);
 	m_vtxMin = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
 	m_vtxMax = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
 	memset(&m_nIdxTexture[0], 0, sizeof(m_nIdxTexture));

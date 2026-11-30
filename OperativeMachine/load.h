@@ -13,13 +13,13 @@
 
 //マクロ定義-------------------------------------------------------------------
 #define MAX_MOTION			(20)
-#define MAX_STRING			(256)						// 読み込める文字列の最大
+#define MAX_STRING			(256)						//読み込める文字列の最大
 #define FILE_MAX			(256)
-#define LOAD_START			"SCRIPT"					// 読み込み
-#define LOAD_END			"END_SCRIPT"				// 終了
+#define LOAD_START			"SCRIPT"					//読み込み
+#define LOAD_END			"END_SCRIPT"				//終了
 #define LOAD_OBJECT			"OBJECTSET"					//オブジェクトスクリプト読み込み
-#define LOAD_MAGICOBJECT	"MAGICOBJECTSCRIPT"			// 魔法オブジェクトスクリプト読み込み
-#define LOAD_PARENTMODEL	"PARENTSCRIPT"				// 階層構造モデルスクリプト読み込み
+#define LOAD_MAGICOBJECT	"MAGICOBJECTSCRIPT"			//魔法オブジェクトスクリプト読み込み
+#define LOAD_PARENTMODEL	"PARENTSCRIPT"				//階層構造モデルスクリプト読み込み
 #define LOAD_PLAYER			"CHARACTERSET"				//プレイヤー情報読み込み
 #define LOAD_ENDPLAYER		"END_CHARACTERSET"			//プレイヤー情報読み込み終了
 #define LOAD_PARTS			"PARTSSET"					//パーツ情報読み込み

@@ -34,7 +34,7 @@ int CWall::m_nNumAll = 0;
 CWall::CWall(int nPriority) :CObject(nPriority)
 {
 	//’l‚ğƒNƒŠƒA(‰Šú‰»)
-	m_mtxWorld = {};
+	D3DXMatrixIdentity(&m_mtxWorld);
 	m_pVtxBuff = NULL;
 	m_PushOut = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
 	m_MaxPos = D3DXVECTOR3(0.0f, 0.0f, 0.0f);

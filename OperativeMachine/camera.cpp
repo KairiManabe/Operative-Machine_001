@@ -403,7 +403,7 @@ void CCamera::SetCamera(void)
 		D3DXToRadian(60.0f),		//視野角
 		(float)SCREEN_WIDTH / (float)SCREEN_HEIGHT,
 		10.0f,			//Z値の最小値
-		5000.0f);		//Z値の最大値
+		10000.0f);		//Z値の最大値
 
 	//プロジェクションマトリックスの設定
 	pDevice->SetTransform(D3DTS_PROJECTION, &m_mtxProjection);
@@ -457,7 +457,8 @@ void CCamera::SetAll(D3DXVECTOR3 posV, D3DXVECTOR3 posR, D3DXVECTOR3 posU, D3DXV
 
 //=============================================================================
 //レイのカメラとメッシュの判定
-bool CCamera::CheckRayToCamera(LPD3DXMESH pMesh, const D3DXMATRIX& mtxWorld, const D3DXVECTOR3& rayStart, const D3DXVECTOR3& rayEnd, float* pOutHitDist)
+bool CCamera::CheckRayToCamera(LPD3DXMESH pMesh, const D3DXMATRIX& mtxWorld, 
+	const D3DXVECTOR3& rayStart, const D3DXVECTOR3& rayEnd, float* pOutHitDist)
 {
 	if (pMesh == NULL)
 	{

@@ -44,7 +44,7 @@ CObjectX::CObjectX(int nPriority) :CObject(nPriority)
 	m_pMesh = NULL;
 	m_pBuffMat = NULL;
 	m_dwNumMat = NULL;
-	m_mtxWorld = {};
+	D3DXMatrixIdentity(&m_mtxWorld);
 	m_vtxMin = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
 	m_vtxMax = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
 	m_Center = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
@@ -113,10 +113,6 @@ HRESULT CObjectX::Init(D3DXVECTOR3 pos, D3DXVECTOR3 size)
 	BYTE* pVtxBuff;			//頂点バッファへのポインタ
 	D3DXMATERIAL* pMat;
 	D3DXVECTOR3 vtxMax, vtxMin;
-	//g_MasicStoneNum = 0;
-	//FrameCounter = 0;		//フレームのカウンター
-	//TimeMemo = 120;
-	//TimeAns = 0;
 
 	vtxMin = D3DXVECTOR3(10000.0f, 10000.0f, 10000.0f);
 	vtxMax = D3DXVECTOR3(-10000.0f, -10000.0f, -10000.0f);
@@ -272,7 +268,7 @@ void CObjectX::Draw(void)
 	D3DMATERIAL9 matDef;							//現在のマテリアル保存用
 	D3DXMATERIAL* pMat;								//マテリアルデータへのポインタ
 
-		//ワールドマトリックスの初期化
+	//ワールドマトリックスの初期化
 	D3DXMatrixIdentity(&m_mtxWorld);
 
 	//向きを反映
@@ -357,9 +353,7 @@ bool CObjectX::CollisionPlayer(void)
 	D3DXVECTOR3 pos = pPlayer->GetPosition();
 
 	//プレイヤーが壁の高さの範囲内にいるか
-	float wallMinY = m_pos.y + m_vtxMin.y;
-	float wallMaxY = m_pos.y + m_vtxMax.y;
-	if (pos.y < wallMinY || pos.y > wallMaxY)
+	if (pos.y < m_pos.y + m_vtxMin.y || pos.y >  m_pos.y + m_vtxMax.y)
 	{
 		return false;
 	}
@@ -454,9 +448,7 @@ bool CObjectX::CollisionPlayer(void)
 		pPlayer->SetPosition(pos);
 
 		//壁登り判定
-		if (m_type == TYPE_WALL &&
-			pPlayer->GetMode() == CPlayer::MODE_SPIDER &&
-			bIsMovingTowardsWall)
+		if (m_type == TYPE_WALL && pPlayer->GetMode() == CPlayer::MODE_SPIDER && bIsMovingTowardsWall)
 		{
 			//壁登りフラグを立てて、Y軸上昇速度をセット
 			m_bWallClim = true;

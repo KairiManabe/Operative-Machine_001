@@ -58,13 +58,13 @@ CScore* CGame::m_pScore = NULL;
 CTimer* CGame::m_pTimer = NULL;
 CEffect* CGame::m_pEffect = NULL;
 CParticle* CGame::m_pParticle = NULL;
-CObject3D* CGame::m_pObject3D[256] = {};
+CObject3D* CGame::m_pObject3D[256] = { NULL };
 CMeshField* CGame::m_pMeshField = NULL;
 CEnergy* CGame::m_pEnergy = NULL;
-CObjectX* CGame::m_apObjxWall[MAX_WALL] = {};
-CWall* CGame::m_pWall[10] = {};
+CObjectX* CGame::m_apObjxWall[MAX_WALL] = { NULL };
+CWall* CGame::m_pWall[10] = { NULL };
 CField* CGame::m_pField = NULL;
-CTarget* CGame::m_pTarget[30] = {};
+CTarget* CGame::m_pTarget[30] = { NULL };
 CCrosshair* CGame::m_pCrosshair = NULL;
 
 int CGame::m_nCntTraget = 0;
@@ -74,6 +74,7 @@ int CGame::m_nCntTraget = 0;
 CGame::CGame() :CScene(CScene::MODE_GAME)
 {
 	m_nCntWall = 0;
+	m_nCntModelWall = 0;
 }
 
 //=============================================================================
@@ -225,6 +226,7 @@ HRESULT CGame::LoadObject(const std::string& fileName)
 		OBJECT_TYPE_FIELD,
 		OBJECT_TYPE_WALL,
 		OBJECT_TYPE_TARGET,
+		OBJECT_TYPE_MODELWALL,
 		OBJECT_TYPE_MODEL
 	};
 
@@ -386,6 +388,9 @@ HRESULT CGame::LoadObject(const std::string& fileName)
 					case OBJECT_TYPE_TARGET:
 						LoadTarget(pos, rot);
 						break;
+					case OBJECT_TYPE_MODELWALL:
+						LoadObjectX(CObjectX::TYPE_WALL, aObjPath, pos, rot);
+						break;
 					}
 
 					nLoadedObjects++;
@@ -454,33 +459,27 @@ void CGame::LoadTarget(const D3DXVECTOR3 pos, const D3DXVECTOR3 rot)
 
 //=============================================================================
 //objectXèÓïÒì«Ç›çûÇ›
-void CGame::LoadObjectX(const char* modelType, const char* objPath, D3DXVECTOR3 pos, D3DXVECTOR3 rot)
+void CGame::LoadObjectX(const CObjectX::TYPE type, const char* objPath, D3DXVECTOR3 pos, D3DXVECTOR3 rot)
 {
-	if (modelType == NULL || objPath == NULL)
+	if (objPath == NULL)
 	{
 		return;
 	}
 
-	CObjectX::TYPE objectType = CObjectX::TYPE_WALL;
-	if (strstr(modelType, "ceiling") != NULL)
+	if (m_nCntModelWall < 0 || m_nCntModelWall >= MAX_WALL)
 	{
-		objectType = CObjectX::TYPE_CEILING;
-	}
-	else if (strstr(modelType, "goal") != NULL)
-	{
-		objectType = CObjectX::TYPE_GOAL;
+		return;
 	}
 
-	const int capacity = sizeof(m_apObjxWall) / sizeof(m_apObjxWall[0]);
-	for (int index = 0; index < capacity; ++index)
+	if (m_apObjxWall[m_nCntModelWall] != NULL)
 	{
-		if (m_apObjxWall[index] == NULL)
-		{
-			m_apObjxWall[index] = CObjectX::Create(objectType, objPath, pos, rot);
-			return;
-		}
+		return;
 	}
+
+	m_apObjxWall[m_nCntModelWall] = CObjectX::Create(type, objPath, pos, rot);;
+	m_nCntModelWall++;
 }
+
 //=============================================================================
 //óLå¯ï∂éöî≤Ç´èoÇµèàóù
 void CGame::LoadEnableString(char* aStrCpy, char* pStart)

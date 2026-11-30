@@ -45,7 +45,7 @@ CTarget::CTarget(int nPriority) :CObject(nPriority)
 	m_pMesh = NULL;
 	m_pBuffMat = NULL;
 	m_dwNumMat = 0;
-	memset(m_mtxWorld, 0, sizeof(m_mtxWorld));
+	D3DXMatrixIdentity(&m_mtxWorld);
 	m_vtxMin = D3DXVECTOR3(-COLLISION_MODEL_W, 0.0f, -COLLISION_MODEL_W);
 	m_vtxMax = D3DXVECTOR3(COLLISION_MODEL_W, COLLISION_MODEL_H * 2.0f, COLLISION_MODEL_W);
 	m_Center = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
@@ -520,8 +520,7 @@ bool CTarget::CollisionBullet(
         //Ç±ÇÃé≤Ç…à⁄ìÆÇµÇƒÇ¢Ç»ÇØÇÍÇŒÅAî†ÇÃäOÇ…Ç†ÇÈéûì_Ç≈è’ìÀÇµÇ»Ç¢
         if (fabsf(delta) < 0.000001f)
         {
-            if (from[axis] < minBounds[axis] ||
-                from[axis] > maxBounds[axis])
+			if (from[axis] < minBounds[axis] || from[axis] > maxBounds[axis])
             {
                 return false;
             }
@@ -665,9 +664,7 @@ bool CTarget::CollisionPlayer(void)
 		return m_pRange->CollisionFan(pos, m_rot.y);
 	}
 
-	float wallMinY = m_pos.y + m_vtxMin.y;
-	float wallMaxY = m_pos.y + m_vtxMax.y;
-	if (pos.y < wallMinY || pos.y > wallMaxY)
+	if (pos.y < m_pos.y + m_vtxMin.y || pos.y > m_pos.y + m_vtxMax.y)
 	{
 		return false;
 	}

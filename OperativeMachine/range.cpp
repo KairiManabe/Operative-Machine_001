@@ -381,6 +381,7 @@ bool CRange::CollisionFan(const D3DXVECTOR3& point, float yaw) const
 	//内積が境界値を下回れば扇の角度外とする。
 	return dot >= distance * cosHalfAngle;
 }
+
 #if 0
 //=============================================================================
 // 壁との当たり判定処理

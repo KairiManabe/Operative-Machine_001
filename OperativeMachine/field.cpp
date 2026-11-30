@@ -31,7 +31,7 @@ int CField::m_nNumAll = 0;
 CField::CField(int nPriority) :CObject(nPriority)
 {
 	//’l‚ğƒNƒŠƒA(‰Šú‰»)
-	m_mtxWorld = {};
+	D3DXMatrixIdentity(&m_mtxWorld);
 	m_pVtxBuff = NULL;
 	m_fHeight = 0.0f;
 	m_pos = D3DXVECTOR3(0.0f, 0.0f, 0.0f);

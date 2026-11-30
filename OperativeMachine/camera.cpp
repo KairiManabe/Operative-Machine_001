@@ -47,6 +47,7 @@ CCamera::CCamera()
 	m_rot = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
 	m_counter = STAND_BY;
 	m_fastKeyPress = 0;
+	m_cannonVerticalOffset = 0.0f; // 銃形態の上下視点を初期位置にする
 }
 
 //=============================================================================
@@ -116,12 +117,14 @@ void CCamera::Update(void)
 	float targetDist = CAMERA_HUMAN_DIST;
 	float targetAtY = CAMERA_HUMAN_AT_Y;
 	bool bIsClimbing = false;
+	bool bIsCannonMode = false; // 銃形態の上下入力を通常形態から分離する
 
 	if (pPlayer != NULL)
 	{
 		//プレイヤーのpos, rotを取得(GetPosition/GetRotation)
 		posPlayer = pPlayer->GetPosition();
 		rotPlayer = pPlayer->GetRotation();
+		bIsCannonMode = (pPlayer->GetMode() == CPlayer::MODE_CANNON);
 
 		//壁登り中かチェック
 		bIsClimbing = pPlayer->IsClimbingWall();
@@ -157,15 +160,32 @@ void CCamera::Update(void)
 	//キーボード操作-------------------------
 	if (pInputKey->GetPress(DIK_DOWN) == true)
 	{
-		m_rot.x += 2.0f; //Rキーでカメラ位置を低く 
-		if (m_rot.x > 100.0f) m_rot.x = 100.0f;		//下限制限
+		if (bIsCannonMode)
+		{
+			// 銃形態だけ専用オフセットを動かし、通常形態の上下視点を変えない。
+			m_cannonVerticalOffset -= 0.1f;
+			if (m_cannonVerticalOffset > 18.0f) m_cannonVerticalOffset = 18.0f;
+		}
+		else
+		{
+			m_rot.x += 2.0f; //Rキーでカメラ位置を低く 
+			if (m_rot.x > 100.0f) m_rot.x = 100.0f;		//下限制限
+		}
 	}
 	if (pInputKey->GetPress(DIK_UP) == true)
 	{
-		m_rot.x -= 2.0f; // Fキーでカメラ位置を高く
-		if (m_rot.x < -50.0f) m_rot.x = -70.0f;		//上限制限
+		if (bIsCannonMode)
+		{
+			//銃形態だけ専用オフセットを動かし、通常形態の上下視点を変えない。
+			m_cannonVerticalOffset += 0.1f;
+			if (m_cannonVerticalOffset > 40.0f) m_cannonVerticalOffset = 40.0f;
+		}
+		else
+		{
+			m_rot.x -= 2.0f; //Fキーでカメラ位置を高く
+			if (m_rot.x < -50.0f) m_rot.x = -70.0f;		//上限制限
+		}
 	}
-
 	//元の座標計算構造のまま、m_rot.x を高さ(Y)のオフセットとして直接反映
 	m_posVDest.x = m_posR.x - sinf(m_rot.y) * m_angle.z;
 	m_posVDest.z = m_posR.z - cosf(m_rot.y) * m_angle.z;
@@ -173,7 +193,8 @@ void CCamera::Update(void)
 
 	m_posRDest.x = posPlayer.x;
 	m_posRDest.z = posPlayer.z;
-	m_posRDest.y = posPlayer.y + (bIsClimbing ? 10.0f : m_angle.y);
+	m_posRDest.y = posPlayer.y + (bIsClimbing ? 10.0f : m_angle.y) +
+		(bIsCannonMode ? m_cannonVerticalOffset : 0.0f); // 銃形態ではカメラ位置を保ち、注視点だけ上下させる
 
 	//キー入力操作-------------------------------------------------------------
 	if (pInputKey->GetTrigger(DIK_BACKSPACE) == true)
@@ -187,6 +208,7 @@ void CCamera::Update(void)
 
 		m_counter = STAND_BY;
 		m_fastKeyPress = 0;
+	m_cannonVerticalOffset = 0.0f; // 銃形態の上下視点を初期位置にする
 
 		//プレイヤーの後ろから見る向きにする
 		m_rot.y = pPlayer->GetRotation().y - D3DX_PI;
@@ -225,23 +247,32 @@ void CCamera::Update(void)
 		//右スティックで上下始点操作-------------
 		if (RValueV >= 5000.0f)
 		{
-			m_rot.x -= 3.0f;
-
-			if (m_rot.x < -70.0f)
+			if (bIsCannonMode)
 			{
-				m_rot.x = -70.0f; // 上限制限
+				// 銃形態では右スティックの上下も専用視点オフセットへ反映する。
+				m_cannonVerticalOffset -= 3.0f;
+				if (m_cannonVerticalOffset < -56.0f) m_cannonVerticalOffset = -56.0f;
+			}
+			else
+			{
+				m_rot.x -= 3.0f;
+				if (m_rot.x < -70.0f) m_rot.x = -70.0f; // 上限制限
 			}
 		}
 		else if (RValueV <= -5000.0f)
 		{
-			m_rot.x += 3.0f; 
-
-			if (m_rot.x > 100.0f)
+			if (bIsCannonMode)
 			{
-				m_rot.x = 100.0f; // 下限制限
+				// 銃形態では右スティックの上下も専用視点オフセットへ反映する。
+				m_cannonVerticalOffset += 3.0f;
+				if (m_cannonVerticalOffset > 84.0f) m_cannonVerticalOffset = 84.0f;
+			}
+			else
+			{
+				m_rot.x += 3.0f;
+				if (m_rot.x > 100.0f) m_rot.x = 100.0f; // 下限制限
 			}
 		}
-
 		if (rotSpeed != 0.0f)
 		{
 			m_rot.y += rotSpeed;
@@ -267,7 +298,14 @@ void CCamera::Update(void)
 	//キーボード操作回転-------------------------------------------------------
 	if (pInputKey->GetPress(DIK_RIGHT) == true || pInputKey->GetPress(DIK_RSHIFT) == true)
 	{
-		m_rot.y += 0.03f;
+		if (CPlayer::GetMode() != CPlayer::MODE_CANNON)
+		{
+			m_rot.y += 0.03f;
+		}
+		else
+		{
+			m_rot.y += 0.015f;
+		}
 
 		if (m_rot.y >= D3DX_PI)
 		{
@@ -283,7 +321,14 @@ void CCamera::Update(void)
 
 	if (pInputKey->GetPress(DIK_LEFT) == true || pInputKey->GetPress(DIK_LSHIFT) == true)
 	{
-		m_rot.y -= 0.03f;
+		if (CPlayer::GetMode() != CPlayer::MODE_CANNON)
+		{
+			m_rot.y -= 0.03f;
+		}
+		else
+		{
+			m_rot.y -= 0.015f;
+		}
 
 		if (m_rot.y <= -D3DX_PI)
 		{

@@ -56,6 +56,7 @@ private:
 	D3DXVECTOR3 m_posRDest;			//目的の注視点
 	int m_counter;
 	int m_fastKeyPress;
+	float m_cannonVerticalOffset; // 銃形態専用の上下視点オフセット（通常形態と独立）
 };
 
 #endif // !1

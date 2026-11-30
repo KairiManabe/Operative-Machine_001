@@ -533,10 +533,7 @@ void CTarget::DethTarget(void)
 
 //=============================================================================
 //’e‚Æ‚Ì“–‚½‚è”»’è
-bool CTarget::CollisionBullet(
-    const D3DXVECTOR3& start,
-    const D3DXVECTOR3& end,
-    float radius) const
+bool CTarget::CollisionBullet(const D3DXVECTOR3& start, const D3DXVECTOR3& end, float radius) const
 {
     if (!m_bEnable || radius < 0.0f)
     {

@@ -22,6 +22,7 @@
 #include "score.h"
 #include "target.h"
 #include "effect.h"
+#include "particle.h"
 #include "wall.h"
 
 //静的メンバ変数宣言-----------------------------------------------------------
@@ -187,6 +188,8 @@ void CBullet::Update(void)
     {
         if (pWall[nCntWall]->CollisionBullet(this) == true)
         {//壁に当たっていたら終了するy
+            CParticle::Create(CEffect::TEX_CIRCLE, CParticle::TYPE_GATE, m_pos, D3DXVECTOR3(1.0f, 1.0f, 0.0f), COLOR_RED, 30,2);
+
             Uninit();
         }
     }
@@ -196,14 +199,10 @@ void CBullet::Update(void)
 
 //=============================================================================
 //ターゲットとの当たり判定
-bool CBullet::CollisionTarget(
-    const D3DXVECTOR3& start,
-    const D3DXVECTOR3& end,
-    float radius)
+bool CBullet::CollisionTarget(const D3DXVECTOR3& start, const D3DXVECTOR3& end, float radius)
 {
     // ターゲットを順番に調べ、最初に当たったものを破壊する
-    for (CObject* pObject = CObject::GetTop(TARGET_PRIORITY);
-         pObject != NULL; )
+    for (CObject* pObject = CObject::GetTop(TARGET_PRIORITY); pObject != NULL; )
     {
         CObject* pNext = pObject->GetNext();
         CTarget* pTarget = dynamic_cast<CTarget*>(pObject);

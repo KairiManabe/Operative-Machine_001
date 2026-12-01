@@ -11,7 +11,7 @@ SCRIPT			# この行は絶対消さないこと！
 #------------------------------------------------------------------------------
 # モデル数
 #------------------------------------------------------------------------------
-NUM_MODEL = 11
+NUM_MODEL = 13
 
 #------------------------------------------------------------------------------
 # プレイヤー
@@ -73,7 +73,7 @@ END_SET
 #------------------------------------------------------------------------------
 OBJECTSET
 	TYPE = 3
-	POS = -800.0 0.0 0.0
+	POS = 200.0 0.0 80.0
 	SIZE = 0.0 0.0 0.0
 	ROT = 0.0 -1.57.0 0.0
 END_SET
@@ -93,15 +93,15 @@ OBJECTSET
 END_SET
 
 #------------------------------------------------------------------------------
-# モデルの壁
+# モデルの壁 0から端まで13枚
 #------------------------------------------------------------------------------
 
 OBJECTSET
 	TYPE = 4
 	OBJECT_FILENAME = data/MODEL/object/wall002.x
-	POS = 0.0 0.0 400.0
+	POS = 0.0 0.0 200.0
 	ROT = 0.0 0.0 0.0
-	WALL_COUNT = 10
+	WALL_COUNT = 13
 	WALL_DIRECTION = 1.0 0.0 0.0
 	WALL_SPACING = 400.0
 END_SET
@@ -109,10 +109,30 @@ END_SET
 OBJECTSET
 	TYPE = 4
 	OBJECT_FILENAME = data/MODEL/object/wall002.x
-	POS = 0.0 0.0 600.0
+	POS = 0.0 0.0 -200.0
 	ROT = 0.0 0.0 0.0
-	WALL_COUNT = 10
+	WALL_COUNT = 13
 	WALL_DIRECTION = 1.0 0.0 0.0
+	WALL_SPACING = 400.0
+END_SET
+
+OBJECTSET
+	TYPE = 4
+	OBJECT_FILENAME = data/MODEL/object/wall002.x
+	POS = -200.0 0.0 400.0
+	ROT = 0.0 1.57 0.0
+	WALL_COUNT = 12
+	WALL_DIRECTION = 0.0 0.0 1.0
+	WALL_SPACING = 400.0
+END_SET
+
+OBJECTSET
+	TYPE = 4
+	OBJECT_FILENAME = data/MODEL/object/wall002.x
+	POS = -200.0 0.0 -400.0
+	ROT = 0.0 1.57 0.0
+	WALL_COUNT = 12
+	WALL_DIRECTION = 0.0 0.0 -1.0
 	WALL_SPACING = 400.0
 END_SET
 

@@ -36,6 +36,7 @@ public:
 	void SetRotation(const D3DXVECTOR3 rot) { m_rot = rot; }
 	void SetColor(const D3DXCOLOR col) { m_col = col; }
 	D3DXVECTOR3 GetPosition(void) { return m_pos; }
+	D3DXVECTOR3 GetRotation(void) { return m_rot; }
 	D3DXVECTOR3 GetSize(void) { return m_size; }
 	D3DXVECTOR3 GetNor(const D3DXVECTOR3& A, const D3DXVECTOR3& B, const D3DXVECTOR3& C);
 	D3DXVECTOR3 GetPush(void) { return m_PushOut; }

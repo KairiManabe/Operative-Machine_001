@@ -46,7 +46,7 @@ public:
 	void SetRotation(D3DXVECTOR3 rot) { m_rot = rot; }
 	void SetAngle(D3DXVECTOR3 angle) { m_angle = angle; }
 	void SetAll(D3DXVECTOR3 posV, D3DXVECTOR3 posR, D3DXVECTOR3 posU, D3DXVECTOR3 rot);
-	void SetCannonVertical(const float offset) { m_cannonVerticalOffset = offset; }
+	void SetCannonVertical(const float offset) { m_cannonVertOffset = offset; }
 	bool CheckRayToCamera(LPD3DXMESH pMesh, const D3DXMATRIX& mtxWorld, const D3DXVECTOR3& rayStart, const D3DXVECTOR3& rayEnd, float* pOutHitDist);
 private:
 	struct UPDATE_CONTEXT
@@ -90,7 +90,7 @@ private:
 	D3DXVECTOR3 m_posRDest;			//目的の注視点
 	int m_counter;
 	int m_fastKeyPress;
-	float m_cannonVerticalOffset; // 銃形態専用の上下視点オフセット（通常形態と独立）
+	float m_cannonVertOffset; // 銃形態専用の上下視点オフセット（通常形態と独立）
 };
 
 #endif // !1

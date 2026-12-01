@@ -49,14 +49,14 @@
 #define MOTION_CANNON	"data/Motion/motion.txt"
 
 // 形態ごとのパラメータ定義
-#define HUMAN_SPEED     (1.0f)   // 人型の移動速度
-#define SPIDER_SPEED    (0.3f)   // クモ型の移動速度（通常より下がる）
-#define CANNON_SPEED    (0.0f)   // 銃型の移動速度（移動不可にする）
+#define HUMAN_SPEED     (1.0f)		 //人型の移動速度
+#define SPIDER_SPEED    (0.3f)		 //クモ型の移動速度（通常より下がる）
+#define CANNON_SPEED    (0.0f)		 //銃型の移動速度（移動不可にする）
 
-#define JUMP_POWER      (8.0f)   // ジャンプ力
-#define GRAVITY         (0.5f)   // 重力
-#define JETT	        (D3DXVECTOR3(2.0f,2.0f,0.0f)) //パーティクルjettの拡散幅など
-#define JETT_NUM	    (5) //パーティクルjettの量
+#define JUMP_POWER      (8.0f)		//ジャンプ力
+#define GRAVITY         (0.5f)		//重力
+#define JETT_NUM	    (5)			//パーティクルjettの量
+#define JETT	        (D3DXVECTOR3(2.0f,2.0f,0.0f))		//パーティクルjettの拡散幅など
 
 //静的メンバ変数宣言-----------------------------------------------------------
 CPlayer::MODEL_INFO CPlayer::m_aModelInfo[50];
@@ -216,42 +216,10 @@ void CPlayer::Uninit(void)
 //プレイヤーの描画
 void CPlayer::Draw(void)
 {
-	/*LPDIRECT3DSURFACE9 pRenderDef, pZBuffDef;
-	D3DVIEWPORT9 viewport;
-	D3DXMATRIX mtxViewDef, mtxProjectionDef;*/
 	D3DXMATRIX mtxRot, mtxTrans;			//計算用マトリックス
 
 	//デバイスの取得
 	LPDIRECT3DDEVICE9 pDevice = CManager::GetRenderer()->GetDevice();
-
-#ifndef NO_USE
-
-	//現在のレンダリングターゲットを取得(保存)
-	pDevice->GetRenderTarget(0, &pRenderDef);
-
-	//現在のZバッファを取得(保存)
-	pDevice->GetDepthStencilSurface(&pZBuffDef);
-
-	//現在のビューポートを取得(保存)
-	pDevice->GetViewport(&viewport);
-
-	//現在のビューマトリックスを取得(保存)
-	pDevice->GetTransform(D3DTS_VIEW, &mtxViewDef);
-
-	//現在のプロジェクションマトリックスを取得(保存)
-	pDevice->GetTransform(D3DTS_PROJECTION, &mtxProjectionDef);
-
-	//レンダリングターゲットの変更
-	CManager::GetRenderer()->ChangeTarget(CManager::GetCamera()->GetPositionV(),
-		CManager::GetCamera()->GetPositionR(),
-		CManager::GetCamera()->GetPositionU());
-
-	//レンダリングターゲット用テクスチャのクリア
-	pDevice->Clear(0, NULL,
-		(D3DCLEAR_TARGET | D3DCLEAR_ZBUFFER),
-		D3DCOLOR_RGBA(0, 0, 0, 0), 1.0f, 0);
-	
-#endif // DEBUG
 
 	//ワールドマトリックスの初期化
 	D3DXMatrixIdentity(&m_mtxWorld);
@@ -282,14 +250,6 @@ void CPlayer::Draw(void)
 			m_apModel[nCntModel]->Draw();
 		}
 	}
-
-#ifndef NO_USE
-	//レンダリングターゲット用のテクスチャを元に戻す
-	pDevice->SetRenderTarget(0, pRenderDef);
-
-	//Zバッファを元に戻す
-	pDevice->SetDepthStencilSurface(pZBuffDef);
-#endif
 }
 
 //=============================================================================
@@ -307,7 +267,6 @@ void CPlayer::Update(void)
 	CInputKeyboard* pInputKeyboard = CManager::GetInputKeyboard();
 	CInputJoypad* pInputJoypad = CManager::GetInputJoypad();
 
-	// Update can be called during partial initialization or shutdown.
 	if (pScene == NULL || pCamera == NULL || pInputKeyboard == NULL ||
 		pInputJoypad == NULL || m_pMotion == NULL)
 	{
@@ -1069,43 +1028,43 @@ HRESULT CPlayer::LoadParentModel(const std::string& fileName)
 		return E_FAIL;
 	}
 
-	static char aStr[MAX_STRING] = {};		    // 文字列読み込み
-	static char aStrCpy[MAX_STRING] = {};	    // 文字列複製(整理)
-	static char* pStart = NULL;				    // 文字列開始位置
-	static char aModelPath[FILE_MAX] = {};		// モデルのファイル名読み込み
-	int nIdx = 0;								// モデルのインデックス読み込み
-	int nParent = 0;							// モデルの親インデックス読み込み
-	D3DXVECTOR3 pos = {};						// 位置読み込み
-	D3DXVECTOR3 rot = {};						// 向き読み込み
-	int nCntParts = 0;							// パーツ数カウント
-	int nCntFileName = 0;						// ファイル名カウント
-	int nCntModel = 0;							// モデル数
+	static char aStr[MAX_STRING] = {};		    //文字列読み込み
+	static char aStrCpy[MAX_STRING] = {};	    //文字列複製(整理)
+	static char* pStart = NULL;				    //文字列開始位置
+	static char aModelPath[FILE_MAX] = {};		//モデルのファイル名読み込み
+	int nIdx = 0;								//モデルのインデックス読み込み
+	int nParent = 0;							//モデルの親インデックス読み込み
+	D3DXVECTOR3 pos = {};						//位置読み込み
+	D3DXVECTOR3 rot = {};						//向き読み込み
+	int nCntParts = 0;							//パーツ数カウント
+	int nCntFileName = 0;						//ファイル名カウント
+	int nCntModel = 0;							//モデル数
 
 	while (true)
 	{
-		memset(aStr, 0, sizeof(aStr));			// 文字列クリア
-		(void)fgets(aStr, sizeof(aStr), pFile);	// 一列読み込み
+		memset(aStr, 0, sizeof(aStr));			//文字列クリア
+		(void)fgets(aStr, sizeof(aStr), pFile);	//一列読み込み
 
 		if (strstr(aStr, LOAD_START) != NULL)
-		{// LOAD_STARTを読み込めば読み込み開始
+		{//LOAD_STARTを読み込めば読み込み開始
 			break;
 		}
 
 		if (feof(pFile) != NULL)
-		{// 読み込み失敗
+		{//読み込み失敗
 			return E_FAIL;
 		}
 	}
 
 	while (true)
 	{
-		memset(aStr, 0, sizeof(aStr));				// 文字列クリア
-		memset(aStrCpy, 0, sizeof(aStrCpy));		// コピーもクリア
-		(void)fgets(aStr, sizeof(aStr), pFile);		// 一列読み込み
-		LoadEnableString(&aStrCpy[0], &aStr[0]);	// 有効文字だけ抜き取って複製
+		memset(aStr, 0, sizeof(aStr));				//文字列クリア
+		memset(aStrCpy, 0, sizeof(aStrCpy));		//コピーもクリア
+		(void)fgets(aStr, sizeof(aStr), pFile);		//一列読み込み
+		LoadEnableString(&aStrCpy[0], &aStr[0]);	//有効文字だけ抜き取って複製
 
 		if (strstr(aStr, LOAD_NUMMODEL))
-		{// NUM_MODELを読み込んだ
+		{//NUM_MODELを読み込んだ
 			if ((pStart = strchr(aStr, '=')) == NULL)
 			{
 				continue;
@@ -1115,7 +1074,7 @@ HRESULT CPlayer::LoadParentModel(const std::string& fileName)
 		}
 
 		if (strstr(aStr, LOAD_MODEL))
-		{// MODEL_FILENAMEを読み込んだ
+		{//MODEL_FILENAMEを読み込んだ
 
 			if ((pStart = strchr(aStr, '=')) == NULL)
 			{
@@ -1129,16 +1088,16 @@ HRESULT CPlayer::LoadParentModel(const std::string& fileName)
 		}
 
 		if (strstr(aStr, LOAD_PLAYER))
-		{// CHARACTERSETを読み込んだ
+		{//CHARACTERSETを読み込んだ
 			while (true)
 			{
-				memset(aStr, 0, sizeof(aStr));				// 文字列クリア
-				memset(aStrCpy, 0, sizeof(aStrCpy));		// コピーもクリア
-				(void)fgets(aStr, sizeof(aStr), pFile);		// 一列読み込み
-				LoadEnableString(&aStrCpy[0], &aStr[0]);	// 有効文字だけ抜き取って複製
+				memset(aStr, 0, sizeof(aStr));				//文字列クリア
+				memset(aStrCpy, 0, sizeof(aStrCpy));		//コピーもクリア
+				(void)fgets(aStr, sizeof(aStr), pFile);		//一列読み込み
+				LoadEnableString(&aStrCpy[0], &aStr[0]);	//有効文字だけ抜き取って複製
 
 				if (strcmp(aStrCpy, LOAD_PARTS) == 0)
-				{// PARTSSETを読み込んだ
+				{//PARTSSETを読み込んだ
 					while (true)
 					{
 						memset(aStr, 0, sizeof(aStr));
@@ -1147,7 +1106,7 @@ HRESULT CPlayer::LoadParentModel(const std::string& fileName)
 						LoadEnableString(&aStrCpy[0], &aStr[0]);
 
 						if (strstr(aStr, LOAD_INDEX))
-						{// INDEXを読み込んだ
+						{//INDEXを読み込んだ
 							if ((pStart = strchr(aStr, '=')) == NULL)
 							{
 								continue;
@@ -1158,7 +1117,7 @@ HRESULT CPlayer::LoadParentModel(const std::string& fileName)
 						}
 
 						if (strstr(aStr, LOAD_PARENT))
-						{// PARENTを読み込んだ
+						{//PARENTを読み込んだ
 							if ((pStart = strchr(aStr, '=')) == NULL)
 							{
 								continue;
@@ -1169,7 +1128,7 @@ HRESULT CPlayer::LoadParentModel(const std::string& fileName)
 						}
 
 						if (strstr(aStr, LOAD_POS))
-						{// POSを読み込んだ
+						{//POSを読み込んだ
 							if ((pStart = strchr(aStr, '=')) == NULL)
 							{
 								continue;
@@ -1180,7 +1139,7 @@ HRESULT CPlayer::LoadParentModel(const std::string& fileName)
 						}
 
 						if (strstr(aStr, LOAD_ROT))
-						{// ROTを読み込んだ
+						{//ROTを読み込んだ
 							if ((pStart = strchr(aStr, '=')) == NULL)
 							{
 								continue;
@@ -1191,7 +1150,7 @@ HRESULT CPlayer::LoadParentModel(const std::string& fileName)
 						}
 
 						if (strcmp(aStrCpy, LOAD_ENDPARTS) == 0)
-						{// END_PARTSSETを読み込んだ
+						{//END_PARTSSETを読み込んだ
 							LoadOffSet(pos, rot, nParent, nIdx);
 							nCntParts++;
 
@@ -1206,7 +1165,7 @@ HRESULT CPlayer::LoadParentModel(const std::string& fileName)
 				}
 
 				if (strcmp(aStrCpy, LOAD_ENDPLAYER) == 0)
-				{// END_CHARACTERSETを読み込んだ
+				{//END_CHARACTERSETを読み込んだ
 					nCntParts = 0;
 					break;
 				}
@@ -1214,8 +1173,8 @@ HRESULT CPlayer::LoadParentModel(const std::string& fileName)
 		}
 
 		if (strcmp(aStrCpy, LOAD_END) == 0)
-		{// END_SCRIPTを読み込んだ
-			// 読み込み終了
+		{//END_SCRIPTを読み込んだ
+			//読み込み終了
 			fclose(pFile);
 			break;
 		}
@@ -1265,34 +1224,34 @@ HRESULT CPlayer::LoadMotionInfo(const std::string& fileName)
 		return E_FAIL;
 	}
 
-	static char aStr[MAX_STRING] = {};					// 文字列読み込み
-	static char aStrCpy[MAX_STRING] = {};				// 文字列複製(整理)
-	static char* pStart = NULL;						// 文字列開始位置
-	static char aModelPath[FILE_MAX] = {};			// モデルのファイル名読み込み
-	int nIdx = 0;								// モデルのインデックス読み込み
-	int nParent = 0;							// モデルの親インデックス読み込み
-	D3DXVECTOR3 pos = {};						// 位置読み込み
-	D3DXVECTOR3 rot = {};						// 向き読み込み
-	int nNumModel = 0;							// モデル数読み込み
-	int nCntMotion = 0;							// モーション数カウント
-	int bLoop = false;							// ループするかどうか読み込み
-	int nNumKey = 0;							// キー数読み込み
-	static CMotion::KEY_INFO KeyInfo[MAX_KEY] = {};	// キー情報読み込み
-	int nCntKey = 0;							// キー数カウント
-	int nCntParts = 0;							// パーツ数カウント
+	static char aStr[MAX_STRING] = {};				//文字列読み込み
+	static char aStrCpy[MAX_STRING] = {};			//文字列複製(整理)
+	static char* pStart = NULL;						//文字列開始位置
+	static char aModelPath[FILE_MAX] = {};			//モデルのファイル名読み込み
+	int nIdx = 0;									//モデルのインデックス読み込み
+	int nParent = 0;								//モデルの親インデックス読み込み
+	D3DXVECTOR3 pos = {};							//位置読み込み
+	D3DXVECTOR3 rot = {};							//向き読み込み
+	int nNumModel = 0;								//モデル数読み込み
+	int nCntMotion = 0;								//モーション数カウント
+	int bLoop = false;								//ループするかどうか読み込み
+	int nNumKey = 0;								//キー数読み込み
+	static CMotion::KEY_INFO KeyInfo[MAX_KEY] = {};	//キー情報読み込み
+	int nCntKey = 0;								//キー数カウント
+	int nCntParts = 0;								//パーツ数カウント
 
 	while (true)
 	{
-		memset(aStr, NULL, sizeof(aStr));				// 文字列クリア
-		(void)fgets(aStr, sizeof(aStr), pMotionFile);	// 一列読み込み
+		memset(aStr, NULL, sizeof(aStr));				//文字列クリア
+		(void)fgets(aStr, sizeof(aStr), pMotionFile);	//一列読み込み
 
 		if (strstr(aStr, LOAD_START) != NULL)
-		{// LOAD_STARTを読み込めば読み込み開始
+		{//LOAD_STARTを読み込めば読み込み開始
 			break;
 		}
 
 		if (feof(pMotionFile) != NULL)
-		{// 読み込み失敗
+		{//読み込み失敗
 			return E_FAIL;
 		}
 	}
@@ -1305,7 +1264,7 @@ HRESULT CPlayer::LoadMotionInfo(const std::string& fileName)
 		LoadEnableString(&aStrCpy[0], &aStr[0]);
 
 		if (strcmp(aStrCpy, LOAD_MOTIONINFO) == 0)
-		{// MOTIONSETを読み込んだ
+		{//MOTIONSETを読み込んだ
 			while (true)
 			{
 				memset(aStr, NULL, sizeof(aStr));
@@ -1314,7 +1273,7 @@ HRESULT CPlayer::LoadMotionInfo(const std::string& fileName)
 				LoadEnableString(&aStrCpy[0], &aStr[0]);
 
 				if (strstr(aStr, LOAD_MOTIONLOOP))
-				{// LOOPを読み込んだ
+				{//LOOPを読み込んだ
 					if ((pStart = strchr(aStr, '=')) == NULL)
 					{
 						continue;
@@ -1325,7 +1284,7 @@ HRESULT CPlayer::LoadMotionInfo(const std::string& fileName)
 				}
 
 				if (strstr(aStr, LOAD_NUMKEY))
-				{// NUM_KEYを読み込んだ
+				{//NUM_KEYを読み込んだ
 					if ((pStart = strchr(aStr, '=')) == NULL)
 					{
 						continue;
@@ -1336,7 +1295,7 @@ HRESULT CPlayer::LoadMotionInfo(const std::string& fileName)
 				}
 
 				if (strcmp(aStrCpy, LOAD_KEYSET) == 0)
-				{// KEYSETを読み込んだ
+				{//KEYSETを読み込んだ
 					while (true)
 					{
 						memset(aStr, NULL, sizeof(aStr));
@@ -1345,7 +1304,7 @@ HRESULT CPlayer::LoadMotionInfo(const std::string& fileName)
 						LoadEnableString(&aStrCpy[0], &aStr[0]);
 
 						if (strstr(aStr, LOAD_FRAME))
-						{// FRAMEを読み込んだ
+						{//FRAMEを読み込んだ
 							if ((pStart = strchr(aStr, '=')) == NULL)
 							{
 								continue;
@@ -1356,7 +1315,7 @@ HRESULT CPlayer::LoadMotionInfo(const std::string& fileName)
 						}
 
 						if (strcmp(aStrCpy, LOAD_KEY) == 0)
-						{// KEYを読み込んだ
+						{//KEYを読み込んだ
 							while (true)
 							{
 								memset(aStr, NULL, sizeof(aStr));
@@ -1365,7 +1324,7 @@ HRESULT CPlayer::LoadMotionInfo(const std::string& fileName)
 								LoadEnableString(&aStrCpy[0], &aStr[0]);
 
 								if (strstr(aStr, LOAD_POS))
-								{// POSを読み込んだ
+								{//POSを読み込んだ
 									if ((pStart = strchr(aStr, '=')) == NULL)
 									{
 										continue;
@@ -1376,7 +1335,7 @@ HRESULT CPlayer::LoadMotionInfo(const std::string& fileName)
 								}
 
 								if (strstr(aStr, LOAD_ROT))
-								{// ROTを読み込んだ
+								{//ROTを読み込んだ
 									if ((pStart = strchr(aStr, '=')) == NULL)
 									{
 										continue;
@@ -1387,7 +1346,7 @@ HRESULT CPlayer::LoadMotionInfo(const std::string& fileName)
 								}
 
 								if (strcmp(aStrCpy, LOAD_ENDKEY) == 0)
-								{// END_KEYを読み込んだ
+								{//END_KEYを読み込んだ
 									nCntParts++;
 									break;
 								}
@@ -1395,7 +1354,7 @@ HRESULT CPlayer::LoadMotionInfo(const std::string& fileName)
 						}
 
 						if (strcmp(aStrCpy, LOAD_ENDKEYSET) == 0)
-						{// END_KEYSET
+						{//END_KEYSET
 							nCntKey++;
 							nCntParts = 0;
 							break;
@@ -1404,11 +1363,11 @@ HRESULT CPlayer::LoadMotionInfo(const std::string& fileName)
 				}
 
 				if (strcmp(aStrCpy, LOAD_ENDMOTIONINFO) == 0)
-				{// END_MOTIONSETを読み込んだ
+				{//END_MOTIONSETを読み込んだ
 					LoadMotion(bLoop, nNumKey, &KeyInfo[0], nCntMotion);
 					nCntMotion++;
 
-					// 各種変数初期化
+					//各種変数初期化
 					memset(&KeyInfo, NULL, sizeof(CMotion::KEY_INFO));
 					bLoop = false;
 					nNumKey = 0;
@@ -1419,8 +1378,8 @@ HRESULT CPlayer::LoadMotionInfo(const std::string& fileName)
 		}
 
 		if (strcmp(aStrCpy, LOAD_END) == 0)
-		{// END_SCRIPTを読み込んだ
-			// 読み込み終了
+		{//END_SCRIPTを読み込んだ
+			//読み込み終了
 			fclose(pMotionFile);
 			break;
 		}
@@ -1429,7 +1388,7 @@ HRESULT CPlayer::LoadMotionInfo(const std::string& fileName)
 }
 
 //=============================================================================
-//	モーション読み込み処理
+//モーション読み込み処理
 void CPlayer::LoadMotion(bool bLoop, int nNumKey, CMotion::KEY_INFO* pKeyInfo, int nMotion)
 {
 	if (nMotion < MOTIONTYPE_MAX)

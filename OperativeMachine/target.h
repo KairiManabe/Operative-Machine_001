@@ -58,6 +58,8 @@ public:
 	void BreakBombBox(void);
 	void DethTarget(void);
 	bool CollisionBullet(const D3DXVECTOR3& start, const D3DXVECTOR3& end, float radius) const;
+	// 左右へレイを飛ばし、壁までの距離を返す。未検出側の距離は -1.0f。
+	bool DetectWallSides(float maxDistance, float& leftDistance, float& rightDistance) const;
 
 	void SetPosition(const D3DXVECTOR3 pos) { m_pos = pos; }
 void SetCollisionBounds(const D3DXVECTOR3& minBounds, const D3DXVECTOR3& maxBounds) { m_vtxMin = minBounds; m_vtxMax = maxBounds; }

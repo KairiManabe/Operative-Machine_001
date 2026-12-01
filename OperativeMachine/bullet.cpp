@@ -209,8 +209,7 @@ bool CBullet::CollisionTarget(const D3DXVECTOR3& start, const D3DXVECTOR3& end, 
         CObject* pNext = pObject->GetNext();
         CTarget* pTarget = dynamic_cast<CTarget*>(pObject);
 
-        if (pTarget != NULL &&
-            pTarget->CollisionBullet(start, end, radius))
+        if (pTarget != NULL && pTarget->CollisionBullet(start, end, radius))
         {
             pTarget->DethTarget();
             return true;

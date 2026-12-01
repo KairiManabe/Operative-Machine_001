@@ -59,7 +59,7 @@ CCamera::CCamera()
 	m_rot = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
 	m_counter = STAND_BY;
 	m_fastKeyPress = 0;
-	m_cannonVerticalOffset = -7.0f; //銃形態の上下視点を初期位置にする
+	m_cannonVertOffset = -7.0f; //銃形態の上下視点を初期位置にする
 }
 
 //=============================================================================
@@ -149,27 +149,27 @@ void CCamera::SetMode(UPDATE_CONTEXT& context)
 	if (context.pScene != NULL)
 	{
 		if (context.pScene->GetMode() == CScene::MODE_GAME)
-		{
+		{//ゲームシーンの時
 			context.pPlayer = CGame::GetPlayer();
 		}
 		else if (context.pScene->GetMode() == CScene::MODE_TITLE)
-		{
+		{//タイトルシーンの時
 			context.pPlayer = CTitle::GetPlayer();
 		}
 		else if (context.pScene->GetMode() == CScene::MODE_TUTORIAL)
-		{
+		{//チュートリアルシーンの時
 			context.pPlayer = CTutorial::GetPlayer();
 		}
 		else if (context.pScene->GetMode() == CScene::MODE_CLEAR)
-		{
+		{//クリアシーンの時
 			context.pPlayer = CClear::GetPlayer();
 		}
 		else if (context.pScene->GetMode() == CScene::MODE_FAIL)
-		{
+		{//ゲームオーバーシーンの時
 			context.pPlayer = CFail::GetPlayer();
 		}
 		else if (context.pScene->GetMode() == CScene::MODE_RESULT)
-		{
+		{//リザルトシーンの時
 			context.pPlayer = CResult::GetPlayer();
 		}
 	}
@@ -179,13 +179,14 @@ void CCamera::SetMode(UPDATE_CONTEXT& context)
 		return;
 	}
 
+	//プレイヤーの各種取得
 	context.posPlayer = context.pPlayer->GetPosition();
 	context.rotPlayer = context.pPlayer->GetRotation();
 	context.bIsCannonMode = (context.pPlayer->GetMode() == CPlayer::MODE_CANNON);
 	context.bIsClimbing = context.pPlayer->IsClimbingWall();
 
 	switch (context.pPlayer->GetMode())
-	{
+	{//プレイヤーのモードによってカメラの設定
 	case CPlayer::MODE_HUMAN:
 		context.targetDist = CAMERA_HUMAN_DIST;
 		context.targetAtY = CAMERA_HUMAN_AT_Y;
@@ -204,6 +205,7 @@ void CCamera::SetMode(UPDATE_CONTEXT& context)
 		break;
 	}
 
+	//モードによってオフセットを設定
 	context.heightOffset = (context.pPlayer->GetMode() == CPlayer::MODE_SPIDER ||
 		context.pPlayer->GetMode() == CPlayer::MODE_CANNON) ? 10.0f : 30.0f;
 }
@@ -226,10 +228,10 @@ void CCamera::UpdateInput(UPDATE_CONTEXT& context)
 	{
 		if (context.bIsCannonMode)
 		{
-			m_cannonVerticalOffset -= CAMERA_CANNON_MOVESPEED;
-			if (m_cannonVerticalOffset < CAMERA_CANNON_VERTICAL_MAX)
+			m_cannonVertOffset -= CAMERA_CANNON_MOVESPEED;
+			if (m_cannonVertOffset < CAMERA_CANNON_VERTICAL_MAX)
 			{
-				m_cannonVerticalOffset = CAMERA_CANNON_VERTICAL_MAX;
+				m_cannonVertOffset = CAMERA_CANNON_VERTICAL_MAX;
 			}
 		}
 		else
@@ -241,10 +243,10 @@ void CCamera::UpdateInput(UPDATE_CONTEXT& context)
 	{
 		if (context.bIsCannonMode)
 		{
-			m_cannonVerticalOffset += CAMERA_CANNON_MOVESPEED;
-			if (m_cannonVerticalOffset > CAMERA_CANNON_VERTICAL_MIN)
+			m_cannonVertOffset += CAMERA_CANNON_MOVESPEED;
+			if (m_cannonVertOffset > CAMERA_CANNON_VERTICAL_MIN)
 			{
-				m_cannonVerticalOffset = CAMERA_CANNON_VERTICAL_MIN;
+				m_cannonVertOffset = CAMERA_CANNON_VERTICAL_MIN;
 			}
 		}
 		else
@@ -256,7 +258,7 @@ void CCamera::UpdateInput(UPDATE_CONTEXT& context)
 	//銃形態だけ視点をプレイヤー中心の球面上で動かし、他形態は今までと同じの座標計算を使う
 	if (context.bIsCannonMode)
 	{
-		const float pitch = D3DXToRadian(m_cannonVerticalOffset);
+		const float pitch = D3DXToRadian(m_cannonVertOffset);
 		const float horizontalDist = m_angle.z * cosf(pitch);
 
 		m_posRDest.x = context.posPlayer.x;
@@ -297,7 +299,7 @@ void CCamera::ResetInput(UPDATE_CONTEXT& context)
 
 		m_counter = STAND_BY;
 		m_fastKeyPress = 0;
-		m_cannonVerticalOffset = 0.0f; // 銃形態の上下視点を初期位置にする
+		m_cannonVertOffset = 0.0f; // 銃形態の上下視点を初期位置にする
 
 		//プレイヤーの後ろから見る向きにする
 		m_rot.y = context.pPlayer->GetRotation().y - D3DX_PI;
@@ -344,8 +346,8 @@ void CCamera::UpdateStickInput(UPDATE_CONTEXT& context)
 			if (context.bIsCannonMode)
 			{
 				//右スティックでも銃形態の軌道角だけを動かす。
-				m_cannonVerticalOffset -= CAMERA_CANNON_MOVESPEED;
-				if (m_cannonVerticalOffset < CAMERA_CANNON_VERTICAL_MAX) m_cannonVerticalOffset = CAMERA_CANNON_VERTICAL_MAX;
+				m_cannonVertOffset -= CAMERA_CANNON_MOVESPEED;
+				if (m_cannonVertOffset < CAMERA_CANNON_VERTICAL_MAX) m_cannonVertOffset = CAMERA_CANNON_VERTICAL_MAX;
 			}
 			else
 			{
@@ -358,8 +360,8 @@ void CCamera::UpdateStickInput(UPDATE_CONTEXT& context)
 			if (context.bIsCannonMode)
 			{
 				//右スティックでも銃形態の軌道角だけを動かす。
-				m_cannonVerticalOffset += CAMERA_CANNON_MOVESPEED;
-				if (m_cannonVerticalOffset > CAMERA_CANNON_VERTICAL_MIN) m_cannonVerticalOffset = CAMERA_CANNON_VERTICAL_MIN;
+				m_cannonVertOffset += CAMERA_CANNON_MOVESPEED;
+				if (m_cannonVertOffset > CAMERA_CANNON_VERTICAL_MIN) m_cannonVertOffset = CAMERA_CANNON_VERTICAL_MIN;
 			}
 			else
 			{
@@ -533,7 +535,7 @@ void CCamera::PrintCameraDebug(const UPDATE_CONTEXT& context)
 		context.pDebug->PrintDebugProc("視点の座標[X:%.2f | Y:%.2f | Z:%.2f]\n", m_posV.x, m_posV.y, m_posV.z);
 		context.pDebug->PrintDebugProc("視点の向き[X:%.2f | Y:%.2f | Z:%.2f]\n", m_rot.x, m_rot.y, m_rot.z);
 		context.pDebug->PrintDebugProc("注視点の座標[X:%.2f | Y:%.2f | Z:%.2f]\n", m_posR.x, m_posR.y, m_posR.z);
-		context.pDebug->PrintDebugProc("銃形態時のvec : %.2f\n", m_cannonVerticalOffset);
+		context.pDebug->PrintDebugProc("銃形態時のvec : %.2f\n", m_cannonVertOffset);
 	}
 }
 
@@ -605,6 +607,7 @@ D3DXVECTOR3 CCamera::GetRayDirection(float screenX, float screenY)
     D3DXMatrixLookAtLH(&view, &m_posV, &m_posR, &m_posU);
     D3DXMatrixPerspectiveFovLH(&projection, D3DXToRadian(60.0f),
         (float)SCREEN_WIDTH / (float)SCREEN_HEIGHT, 10.0f, 5000.0f);
+
     D3DXMatrixIdentity(&world);
     D3DXVec3Unproject(&nearPoint, &nearPoint, &viewport, &projection, &view, &world);
     D3DXVec3Unproject(&farPoint, &farPoint, &viewport, &projection, &view, &world);
@@ -686,57 +689,3 @@ bool CCamera::CheckRayToCamera(LPD3DXMESH pMesh, const D3DXMATRIX& mtxWorld,
 
 	return false;
 }
-
-#if 0
-//レイとメッシュの交差判定関数
-bool CheckRayToCamera(
-	LPD3DXMESH pMesh,                  //対象のメッシュ
-	const D3DXVECTOR3& objPos,         //対象物の位置（始点）
-	const D3DXVECTOR3& camPos          //カメラの位置
-) {
-	//レイの始点を対象物の位置にする
-	D3DXVECTOR3 rayPos = objPos;
-
-	//レイの方向を「対象物からカメラの方向」に計算する
-	D3DXVECTOR3 rayDir;
-	D3DXVECTOR3 rayDirUnnormalized = camPos - objPos;
-
-	//ベクトルの長さを計算（距離の確認用など）
-	float dist = D3DXVec3Length(&rayDirUnnormalized);
-	if (dist < 0.0001f) return false; //距離が近すぎる場合は判定しない
-
-	//方向を正規化する（単位ベクトルにする）
-	D3DXVec3Normalize(&rayDir, &rayDirUnnormalized);
-
-	//交差判定用の変数
-	BOOL hit = FALSE;
-	DWORD faceIndex = 0;
-	FLOAT u = 0.0f, v = 0.0f, distance = 0.0f;
-	LPD3DXBUFFER pAllHits = NULL;
-
-	//D3DXIntersectでメッシュとレイの当たり判定を行う
-	HRESULT hr = D3DXIntersect(
-		pMesh,              // 当たり判定をするメッシュ
-		&rayPos,            // レイの始点
-		&rayDir,            // レイの方向
-		&hit,               // ヒットしたかどうか
-		&faceIndex,         // ヒットしたポリゴンの番号
-		&u,                 // バリセントリック座標 U
-		&v,                 // バリセントリック座標 V
-		&distance,          // 始点からの距離
-		&pAllHits,          // すべての交差（使わない場合はNULL）
-		NULL                // ヒット数（使わない場合はNULL）
-	);
-
-	if (SUCCEEDED(hr) && hit) {
-		// カメラに届くまでに障害物（メッシュのポリゴン）があるか確認
-		// distance がカメラまでの距離 (dist) より小さければ、途中で遮られている
-		if (distance <= dist) {
-			return true; // 遮られている
-		}
-	}
-
-	return false; // 遮られていない
-}
-
-#endif

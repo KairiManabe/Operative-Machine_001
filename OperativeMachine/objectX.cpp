@@ -227,10 +227,7 @@ void CObjectX::Update(void)
 	D3DXVECTOR3 rotCamera = pCamera->GetRotation();
 
 	//オブジェクトの中心座標を計算する
-	D3DXVECTOR3 localCenter(
-		(m_vtxMax.x + m_vtxMin.x) * 0.5f,
-		0.0f,
-		(m_vtxMax.z + m_vtxMin.z) * 0.5f);
+	D3DXVECTOR3 localCenter((m_vtxMax.x + m_vtxMin.x) * 0.5f,0.0f,(m_vtxMax.z + m_vtxMin.z) * 0.5f);
 	float centerCos = cosf(m_rot.y);
 	float centerSin = sinf(m_rot.y);
 	m_Center.x = m_pos.x + localCenter.x * centerCos + localCenter.z * centerSin;

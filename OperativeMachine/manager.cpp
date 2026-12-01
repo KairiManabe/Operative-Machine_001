@@ -356,11 +356,6 @@ void CManager::Update(int FPS)
 	}
 	else
 	{//ポーズ状態じゃなかったら
-			//if (m_pScene != NULL)
-				//{//シーンの更新
-				//	m_pScene->Update();
-				//}
-
 		if (m_pRenderer != NULL)
 		{
 			//レンダラーの更新処理

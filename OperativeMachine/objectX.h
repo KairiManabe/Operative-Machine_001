@@ -43,6 +43,8 @@ public:
 	D3DXVECTOR3 GetPosition(void) { return m_pos; }
 	D3DXVECTOR3 GetRotation(void) { return m_rot; }
 	D3DXVECTOR3 GetSize(void) { return m_size; }
+	D3DXVECTOR3 GetMinBounds(void) const { return m_vtxMin; }
+	D3DXVECTOR3 GetMaxBounds(void) const { return m_vtxMax; }
 	D3DXVECTOR3 GetEnemyPos(void) { return m_enemyPos; }
 	LPD3DXMESH GetMesh(void) const { return m_pMesh; }
 	D3DXMATRIX GetWorldMatrix(void) const { return m_mtxWorld; }

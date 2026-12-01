@@ -22,7 +22,7 @@ CDebugproc::CDebugproc()
 	m_pDevice = NULL;
 	m_pFont = NULL;
 	m_aStrDebug[0] = {};
-	m_bOn = true;
+	m_bOn = false;
 }
 
 //=============================================================================

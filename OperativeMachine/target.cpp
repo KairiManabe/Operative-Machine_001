@@ -33,6 +33,74 @@
 #define COLLISION_MODEL_H		(18.0f)
 
 //静的メンバ変数宣言-----------------------------------------------------------
+// モデル壁のワールド変換後のレイを、頂点範囲の箱に対して判定する。
+static bool RayIntersectsObjectXBounds(CObjectX* pWall, const D3DXVECTOR3& rayStart,
+	const D3DXVECTOR3& rayEnd, float* pOutDistance)
+{
+	if (pWall == NULL)
+	{
+		return false;
+	}
+
+	D3DXMATRIX rotation, translation, world, inverseWorld;
+	const D3DXVECTOR3 wallRot = pWall->GetRotation();
+	const D3DXVECTOR3 wallPos = pWall->GetPosition();
+	D3DXMatrixRotationYawPitchRoll(&rotation, wallRot.y, wallRot.x, wallRot.z);
+	D3DXMatrixTranslation(&translation, wallPos.x, wallPos.y, wallPos.z);
+	D3DXMatrixMultiply(&world, &rotation, &translation);
+	if (D3DXMatrixInverse(&inverseWorld, NULL, &world) == NULL)
+	{
+		return false;
+	}
+
+	D3DXVECTOR3 localStart, localEnd;
+	D3DXVec3TransformCoord(&localStart, &rayStart, &inverseWorld);
+	D3DXVec3TransformCoord(&localEnd, &rayEnd, &inverseWorld);
+	const D3DXVECTOR3 localDirection = localEnd - localStart;
+	const D3DXVECTOR3 minBounds = pWall->GetMinBounds();
+	const D3DXVECTOR3 maxBounds = pWall->GetMaxBounds();
+	const float start[3] = { localStart.x, localStart.y, localStart.z };
+	const float direction[3] = { localDirection.x, localDirection.y, localDirection.z };
+	const float minimum[3] = { minBounds.x, minBounds.y, minBounds.z };
+	const float maximum[3] = { maxBounds.x, maxBounds.y, maxBounds.z };
+	float enter = 0.0f;
+	float leave = 1.0f;
+
+	// 各軸の範囲を順に絞り、レイ線分が壁モデルの範囲に入るか調べる。
+	for (int axis = 0; axis < 3; ++axis)
+	{
+		if (fabsf(direction[axis]) < 0.0001f)
+		{
+			if (start[axis] < minimum[axis] || start[axis] > maximum[axis])
+			{
+				return false;
+			}
+			continue;
+		}
+
+		float first = (minimum[axis] - start[axis]) / direction[axis];
+		float second = (maximum[axis] - start[axis]) / direction[axis];
+		if (first > second)
+		{
+			const float swap = first;
+			first = second;
+			second = swap;
+		}
+		if (first > enter) enter = first;
+		if (second < leave) leave = second;
+		if (enter > leave)
+		{
+			return false;
+		}
+	}
+
+	if (pOutDistance != NULL)
+	{
+		const D3DXVECTOR3 worldDirection = rayEnd - rayStart;
+		*pOutDistance = D3DXVec3Length(&worldDirection) * enter;
+	}
+	return true;
+}
 int CTarget::m_wallnum = 0;
 CTarget::MODEL_INFO CTarget::m_aModelInfo[30];
 CMotion::INFO CTarget::m_aMotionInfo[MOTIONTYPE_MAX];
@@ -135,7 +203,6 @@ HRESULT CTarget::Init(D3DXVECTOR3 pos, D3DXVECTOR3 size)
 
 	if (m_pRange == NULL && m_type == TYPE_FAN)
 	{//FANタイプの時
-
 		//敵の座標から少し前へずらす
 		D3DXVECTOR3 rangePos = m_pos;
 		rangePos.x -= sinf(m_rot.y) * TARGET_FAN_FORWARD_OFFSET;
@@ -231,92 +298,7 @@ void CTarget::Update(void)
 
 	if (this != NULL)
 	{
-		bool bHitObstacle = false;
-		m_nWalkTimer++;
-		const float fCheckDist = 20.0f;
-		D3DXVECTOR3 nextPos = m_pos;
-		nextPos.x -= sinf(m_rot.y) * fCheckDist;
-		nextPos.z -= cosf(m_rot.y) * fCheckDist;
-
-		bool bHitStageEdge = false;
-		float fStageLimit = 0.0f;
-		if (pScene->GetMode() == CScene::MODE_GAME) fStageLimit = 800.0f;
-		else if (pScene->GetMode() == CScene::MODE_TUTORIAL) fStageLimit = 400.0f;
-
-		if (nextPos.x > fStageLimit || nextPos.x < -fStageLimit ||
-			nextPos.z > fStageLimit || nextPos.z < -fStageLimit)
-		{
-			bHitStageEdge = true;
-		}
-
-		if (m_nWalkTimer >= 360 || bHitObstacle || bHitStageEdge)
-		{
-			m_nWalkTimer = 0;
-			const float fRandomOffset = ((float)(rand() % 90) - 45.0f) * (D3DX_PI / 180.0f);
-			m_rot.y += D3DX_PI + fRandomOffset;
-			if (m_rot.y > D3DX_PI) m_rot.y -= D3DX_PI * 2.0f;
-			else if (m_rot.y < -D3DX_PI) m_rot.y += D3DX_PI * 2.0f;
-		}
-		else
-		{
-			float fSpeed = 1.2f;
-			m_pos.x -= sinf(m_rot.y) * fSpeed;
-			m_pos.z -= cosf(m_rot.y) * fSpeed;
-		}
-
-		//-----------------------------------------------------------------
-		//壁モデルの障害物チェック
-		CObjectX** apWallObject = NULL;
-		int nNumWall = 0;
-
-		if (pScene->GetMode() == CScene::MODE_GAME)
-		{
-			apWallObject = CGame::GetModelWall();
-			nNumWall = CGame::GetNumModelWall();
-		}
-		else if (pScene->GetMode() == CScene::MODE_TUTORIAL)
-		{
-		}
-
-		if (apWallObject != NULL && bHitObstacle == false)
-		{
-			//人間の判定半径
-			float fHumanRadius = 20.0f;
-
-			//壁のサイズ定義（半分のサイズ）
-			float fWallHalfWidth = 200.0f + fHumanRadius;	//横幅400の半分 + 人間の半径
-			float fWallHalfDepth = 5.0f + fHumanRadius;		//縦（厚み）10の半分 + 人間の半径
-
-			for (int nCnt = 0; nCnt < nNumWall; nCnt++)
-			{
-				CObjectX* pWall = apWallObject[nCnt];
-				if (pWall == NULL) continue;
-
-				if (pWall->GetType() == CObjectX::TYPE_WALL)
-				{
-					D3DXVECTOR3 wallPos = pWall->GetPosition();
-					D3DXVECTOR3 wallRot = pWall->GetRotation(); //壁の回転角度 (Y軸)
-
-					//人間の移動予定位置を壁の中心からの相対座標に変換
-					float fDiffX = nextPos.x - wallPos.x;
-					float fDiffZ = nextPos.z - wallPos.z;
-
-					//壁のY軸回転に合わせて相対座標を逆回転（ローカル座標系へ変換）
-					float fCos = cosf(-wallRot.y);
-					float fSin = sinf(-wallRot.y);
-
-					float fLocalX = fDiffX * fCos - fDiffZ * fSin;
-					float fLocalZ = fDiffX * fSin + fDiffZ * fCos;
-
-					//ローカル座標系でAABB（軸平行バウンディングボックス）判定
-					if (fabsf(fLocalX) <= fWallHalfWidth && fabsf(fLocalZ) <= fWallHalfDepth)
-					{
-						bHitObstacle = true;
-						break;
-					}
-				}
-			}
-		}
+		
 	}
 
 	if (m_pRange != NULL)
@@ -330,6 +312,13 @@ void CTarget::Update(void)
 		m_pRange->SetPosition(rangePos);
 		m_pRange->SetRotation(D3DXVECTOR3(m_rot.x, m_rot.y, m_rot.z));
 	}
+
+	float leftDistance;
+	float rightDistance;
+
+	bool wall = DetectWallSides(1000.0f, leftDistance, rightDistance);
+
+	CManager::GetDebugproc()->PrintDebugProc("\n左%.2f | 右%.2f\n", leftDistance, rightDistance);
 
 	if (CollisionPlayer() == true && m_bCollisionOld != true)
 	{
@@ -532,7 +521,73 @@ void CTarget::DethTarget(void)
 }
 
 //=============================================================================
-//弾との当たり判定
+//左右に壁があるかをとる判定
+bool CTarget::DetectWallSides(float maxDistance, float& leftDistance, float& rightDistance) const
+{
+	// 初期値 -1.0f は、その方向に壁が見つからなかったことを示す。
+	leftDistance = -1.0f;
+	rightDistance = -1.0f;
+	if (!m_bEnable || maxDistance <= 0.0f)
+	{
+		return false;
+	}
+
+	// ターゲットの当たり判定範囲の中心から、ターゲットの向きに応じた左右へレイを伸ばす。
+	D3DXVECTOR3 rayStart(
+		m_pos.x + (m_vtxMin.x + m_vtxMax.x) * 0.5f,
+		m_pos.y + (m_vtxMin.y + m_vtxMax.y) * 0.5f,
+		m_pos.z + (m_vtxMin.z + m_vtxMax.z) * 0.5f);
+	const D3DXVECTOR3 leftDir(-cosf(m_rot.y), 0.0f, sinf(m_rot.y));
+	const D3DXVECTOR3 rightDir(cosf(m_rot.y), 0.0f, -sinf(m_rot.y));
+	const D3DXVECTOR3 leftEnd = rayStart + leftDir * maxDistance;
+	const D3DXVECTOR3 rightEnd = rayStart + rightDir * maxDistance;
+
+	// 現在のシーンが管理するモデル壁の配列から調べる。
+	CObjectX** walls = NULL;
+	int wallCount = 0;
+	CScene* pScene = CManager::GetScene();
+	if (pScene == NULL)
+	{
+		return false;
+	}
+	if (pScene->GetMode() == CScene::MODE_GAME)
+	{
+		walls = CGame::GetModelWall();
+		wallCount = CGame::GetNumModelWall();
+	}
+	else if (pScene->GetMode() == CScene::MODE_TUTORIAL)
+	{
+		walls = CTutorial::GetObjectXWall();
+		while (wallCount < MAX_WALL && walls[wallCount] != NULL)
+		{
+			++wallCount;
+		}
+	}
+
+	// 各モデル壁のローカル境界箱に左右のレイ線分を当て、最短距離を保存する。
+	for (int index = 0; walls != NULL && index < wallCount; ++index)
+	{
+		CObjectX* pWall = walls[index];
+		if (pWall == NULL || pWall->GetType() != CObjectX::TYPE_WALL)
+		{
+			continue;
+		}
+
+		float hitDistance = 0.0f;
+		if (RayIntersectsObjectXBounds(pWall, rayStart, leftEnd, &hitDistance) &&
+			(leftDistance < 0.0f || hitDistance < leftDistance))
+		{
+			leftDistance = hitDistance;
+		}
+		if (RayIntersectsObjectXBounds(pWall, rayStart, rightEnd, &hitDistance) &&
+			(rightDistance < 0.0f || hitDistance < rightDistance))
+		{
+			rightDistance = hitDistance;
+		}
+	}
+
+	return leftDistance >= 0.0f || rightDistance >= 0.0f;
+}
 bool CTarget::CollisionBullet(const D3DXVECTOR3& start, const D3DXVECTOR3& end, float radius) const
 {
     if (!m_bEnable || radius < 0.0f)
@@ -591,8 +646,14 @@ bool CTarget::CollisionBullet(const D3DXVECTOR3& start, const D3DXVECTOR3& end, 
             time2 = temp;
         }
 
-        if (time1 > enter) enter = time1;
-        if (time2 < leave) leave = time2;
+		if (time1 > enter)
+		{
+			enter = time1;
+		}
+		if (time2 < leave)
+		{
+			leave = time2;
+		}
 
         //3軸に共通する通過時間がなければ衝突しない
         if (enter > leave)
@@ -713,7 +774,10 @@ bool CTarget::CollisionPlayer(void)
 	//プレイヤーが高さの範囲内にいるか
 	if (m_type == TYPE_FAN)
 	{//FANタイプの時は扇形の当たり判定にする
-		if (pos.y > 100.0f) return false;
+		if (pos.y > 100.0f)
+		{
+			return false;
+		}
 		return m_pRange->CollisionFan(pos, m_rot.y);
 	}
 

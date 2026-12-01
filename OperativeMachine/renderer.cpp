@@ -276,6 +276,7 @@ void CRenderer::Draw(void)
 		{
 			pPauseTutorial->Draw();
 		}
+		CManager::GetFade()->Draw();
 
 		//•`‰æI—¹
 		m_pDevice->EndScene();

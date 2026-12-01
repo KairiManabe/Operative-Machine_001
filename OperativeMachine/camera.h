@@ -18,6 +18,10 @@
 
 //前方宣言---------------------------------------------------------------------
 class CPlayer;
+class CScene;
+class CDebugproc;
+class CInputKeyboard;
+class CInputJoypad;
 
 //カメラクラス-----------------------------------------------------------------
 class CCamera
@@ -45,6 +49,35 @@ public:
 	void SetCannonVertical(const float offset) { m_cannonVerticalOffset = offset; }
 	bool CheckRayToCamera(LPD3DXMESH pMesh, const D3DXMATRIX& mtxWorld, const D3DXVECTOR3& rayStart, const D3DXVECTOR3& rayEnd, float* pOutHitDist);
 private:
+	struct UPDATE_CONTEXT
+	{//更新に使用する
+		CDebugproc* pDebug;
+		CInputKeyboard* pInputKey;
+		CInputJoypad* pInputJoypad;
+		CScene* pScene;
+		CPlayer* pPlayer;
+		D3DXVECTOR3 posPlayer;
+		D3DXVECTOR3 rotPlayer;
+		float targetDist;
+		float targetAtY;
+		float verticalOffsetMin;
+		float verticalOffsetMax;
+		float heightOffset;
+		bool bIsClimbing;
+		bool bIsCannonMode;
+	};
+
+	void SetMode(UPDATE_CONTEXT& context);
+	void UpdateModeCamera(UPDATE_CONTEXT& context);
+	void UpdateInput(UPDATE_CONTEXT& context);
+	void ResetInput(UPDATE_CONTEXT& context);
+	void UpdateStickInput(UPDATE_CONTEXT& context);
+	void ClampVert(const UPDATE_CONTEXT& context);
+	void UpdateKeyboardYaw(const UPDATE_CONTEXT& context);
+	void CameraPositions(void);
+	void WallRayCamera(void);
+	void PrintCameraDebug(const UPDATE_CONTEXT& context);
+
 	D3DXVECTOR3 m_posV;				//視点
 	D3DXVECTOR3 m_posR;				//注視点
 	D3DXVECTOR3 m_posU;				//上方向ベクトル

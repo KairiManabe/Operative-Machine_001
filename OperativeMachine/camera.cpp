@@ -86,101 +86,149 @@ void CCamera::Uninit(void)
 //更新
 void CCamera::Update(void)
 {
-	CDebugproc* pDebug = CManager::GetDebugproc();
-	CInputKeyboard* pInputKey = CManager::GetInputKeyboard();
-	CInputJoypad* pInputJoypad = CManager::GetInputJoypad();
+	UPDATE_CONTEXT context;
 
-	CScene* pScene = CManager::GetScene();
-	D3DXVECTOR3 posPlayer = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
-	D3DXVECTOR3 rotPlayer = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
+	// デバッグ表示先を取得する。
+	context.pDebug = CManager::GetDebugproc();
 
-	CPlayer* pPlayer = NULL;
+	// キーボード入力を取得する。
+	context.pInputKey = CManager::GetInputKeyboard();
 
-	//プレイヤーの各シーン取得
-	if (pScene != NULL)
+	// ゲームパッド入力を取得する。
+	context.pInputJoypad = CManager::GetInputJoypad();
+
+	// 現在のシーンを取得する。
+	context.pScene = CManager::GetScene();
+
+	context.pPlayer = NULL;
+	context.posPlayer = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
+	context.rotPlayer = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
+	context.targetDist = CAMERA_HUMAN_DIST;
+	context.targetAtY = CAMERA_HUMAN_AT_Y;
+	context.verticalOffsetMin = CAMERA_HUMAN_VERTICAL_MIN;
+	context.verticalOffsetMax = CAMERA_HUMAN_VERTICAL_MAX;
+	context.heightOffset = 30.0f;
+	context.bIsClimbing = false;
+	context.bIsCannonMode = false;
+
+	//シーン内のプレイヤーと形態別カメラ設定
+	SetMode(context);
+
+	//形態に合わせてカメラ距離と注視点の高さを補間
+	UpdateModeCamera(context);
+
+	//上下入力を反映し、視点と注視点の目標位置を計算
+	UpdateInput(context);
+
+	//カメラのリセット入力を処理
+	ResetInput(context);
+
+	//右スティックで上下視点と水平旋回を操作
+	UpdateStickInput(context);
+
+	//人型・クモ型の上下視点を各上限下限に収める
+	ClampVert(context);
+
+	//キーボードの左右入力で水平旋回する。
+	UpdateKeyboardYaw(context);
+
+	//視点と注視点を目標位置へなめらかに移動
+	CameraPositions();
+
+	//壁との衝突を調べ、カメラのめり込みを防ぐ
+	WallRayCamera();
+
+	//カメラ座標と向きをデバッグ表示する
+	PrintCameraDebug(context);
+}
+
+//=============================================================================
+//シーンに応じたプレイヤーと、形態ごとのカメラ設定を取得する。
+void CCamera::SetMode(UPDATE_CONTEXT& context)
+{
+	if (context.pScene != NULL)
 	{
-		if (pScene->GetMode() == CScene::MODE_GAME && pPlayer == NULL)
+		if (context.pScene->GetMode() == CScene::MODE_GAME)
 		{
-			pPlayer = CGame::GetPlayer();
+			context.pPlayer = CGame::GetPlayer();
 		}
-		else if (pScene->GetMode() == CScene::MODE_TITLE && pPlayer == NULL)
+		else if (context.pScene->GetMode() == CScene::MODE_TITLE)
 		{
-			pPlayer = CTitle::GetPlayer();
+			context.pPlayer = CTitle::GetPlayer();
 		}
-		else if (pScene->GetMode() == CScene::MODE_TUTORIAL && pPlayer == NULL)
+		else if (context.pScene->GetMode() == CScene::MODE_TUTORIAL)
 		{
-			pPlayer = CTutorial::GetPlayer();
+			context.pPlayer = CTutorial::GetPlayer();
 		}
-		else if (pScene->GetMode() == CScene::MODE_CLEAR && pPlayer == NULL)
+		else if (context.pScene->GetMode() == CScene::MODE_CLEAR)
 		{
-			pPlayer = CClear::GetPlayer();
+			context.pPlayer = CClear::GetPlayer();
 		}
-		else if (pScene->GetMode() == CScene::MODE_FAIL && pPlayer == NULL)
+		else if (context.pScene->GetMode() == CScene::MODE_FAIL)
 		{
-			pPlayer = CFail::GetPlayer();
+			context.pPlayer = CFail::GetPlayer();
 		}
-		else if (pScene->GetMode() == CScene::MODE_RESULT && pPlayer == NULL)
+		else if (context.pScene->GetMode() == CScene::MODE_RESULT)
 		{
-			pPlayer = CResult::GetPlayer();
+			context.pPlayer = CResult::GetPlayer();
 		}
 	}
 
-	//形態に応じたカメラパラメータ目標値
-	float targetDist = CAMERA_HUMAN_DIST;
-	float targetAtY = CAMERA_HUMAN_AT_Y;
-	bool bIsClimbing = false;
-	bool bIsCannonMode = false; // 銃形態の上下入力を通常形態から分離する
-
-	float verticalOffsetMin = CAMERA_HUMAN_VERTICAL_MIN;
-	float verticalOffsetMax = CAMERA_HUMAN_VERTICAL_MAX;
-	if (pPlayer != NULL)
+	if (context.pPlayer == NULL)
 	{
-		//プレイヤーのpos, rotを取得(GetPosition/GetRotation)
-		posPlayer = pPlayer->GetPosition();
-		rotPlayer = pPlayer->GetRotation();
-		bIsCannonMode = (pPlayer->GetMode() == CPlayer::MODE_CANNON);
-
-		//壁登り中かチェック
-		bIsClimbing = pPlayer->IsClimbingWall();
-
-		//プレイヤーの型に応じたカメラ処理
-		switch (pPlayer->GetMode())
-		{
-		case CPlayer::MODE_HUMAN:
-			targetDist = CAMERA_HUMAN_DIST;
-			targetAtY = CAMERA_HUMAN_AT_Y;
-			break;
-
-		case CPlayer::MODE_SPIDER:
-			targetDist = CAMERA_SPIDER_DIST;
-			targetAtY = CAMERA_SPIDER_AT_Y;
-			verticalOffsetMin = CAMERA_SPIDER_VERTICAL_MIN;
-			verticalOffsetMax = CAMERA_SPIDER_VERTICAL_MAX;
-			break;
-
-		case CPlayer::MODE_CANNON:
-			targetDist = CAMERA_CANNON_DIST;
-			targetAtY = CAMERA_CANNON_AT_Y;
-			break;
-		}
+		return;
 	}
 
-	//形態切替時の滑らかな補間処理(m_angle.zとm_angle.yに段階的に設定)
-	m_angle.z += (targetDist - m_angle.z) * 0.1f;
-	m_angle.y += (targetAtY - m_angle.y) * 0.1f;
+	context.posPlayer = context.pPlayer->GetPosition();
+	context.rotPlayer = context.pPlayer->GetRotation();
+	context.bIsCannonMode = (context.pPlayer->GetMode() == CPlayer::MODE_CANNON);
+	context.bIsClimbing = context.pPlayer->IsClimbingWall();
 
-	//クモ型の場合はカメラ位置も少し低くする
-	float fHeightOffset = (pPlayer && (pPlayer->GetMode() == CPlayer::MODE_SPIDER || pPlayer->GetMode() == CPlayer::MODE_CANNON)) ? 10.0f : 30.0f;
+	switch (context.pPlayer->GetMode())
+	{
+	case CPlayer::MODE_HUMAN:
+		context.targetDist = CAMERA_HUMAN_DIST;
+		context.targetAtY = CAMERA_HUMAN_AT_Y;
+		break;
 
+	case CPlayer::MODE_SPIDER:
+		context.targetDist = CAMERA_SPIDER_DIST;
+		context.targetAtY = CAMERA_SPIDER_AT_Y;
+		context.verticalOffsetMin = CAMERA_SPIDER_VERTICAL_MIN;
+		context.verticalOffsetMax = CAMERA_SPIDER_VERTICAL_MAX;
+		break;
+
+	case CPlayer::MODE_CANNON:
+		context.targetDist = CAMERA_CANNON_DIST;
+		context.targetAtY = CAMERA_CANNON_AT_Y;
+		break;
+	}
+
+	context.heightOffset = (context.pPlayer->GetMode() == CPlayer::MODE_SPIDER ||
+		context.pPlayer->GetMode() == CPlayer::MODE_CANNON) ? 10.0f : 30.0f;
+}
+
+//=============================================================================
+//形態が切り替わったとき、カメラ距離と注視点高さをなめらかに合わせる。
+void CCamera::UpdateModeCamera(UPDATE_CONTEXT& context)
+{
+	m_angle.z += (context.targetDist - m_angle.z) * 0.1f;
+	m_angle.y += (context.targetAtY - m_angle.y) * 0.1f;
+}
+
+//=============================================================================
+//上下入力を処理し、形態ごとのカメラ位置と注視点を決める。
+void CCamera::UpdateInput(UPDATE_CONTEXT& context)
+{
 	//キーボード操作-------------------------
 	// キーボードの上下入力は、銃形態ではプレイヤー中心のカメラ軌道角に使う。
-	if (pInputKey->GetPress(DIK_UP) == true)
+	if (context.pInputKey->GetPress(DIK_UP) == true)
 	{
-		if (bIsCannonMode)
+		if (context.bIsCannonMode)
 		{
 			m_cannonVerticalOffset -= CAMERA_CANNON_MOVESPEED;
 			if (m_cannonVerticalOffset < CAMERA_CANNON_VERTICAL_MAX)
-{
+			{
 				m_cannonVerticalOffset = CAMERA_CANNON_VERTICAL_MAX;
 			}
 		}
@@ -189,9 +237,9 @@ void CCamera::Update(void)
 			m_rot.x -= 2.0f; //Fキーでカメラ位置を高く
 		}
 	}
-	if (pInputKey->GetPress(DIK_DOWN) == true)
+	if (context.pInputKey->GetPress(DIK_DOWN) == true)
 	{
-		if (bIsCannonMode)
+		if (context.bIsCannonMode)
 		{
 			m_cannonVerticalOffset += CAMERA_CANNON_MOVESPEED;
 			if (m_cannonVerticalOffset > CAMERA_CANNON_VERTICAL_MIN)
@@ -205,35 +253,40 @@ void CCamera::Update(void)
 		}
 	}
 
-	//銃形態だけ視点をプレイヤー中心の球面上で動かし、他形態は従来の座標計算を使う。
-	if (bIsCannonMode)
+	//銃形態だけ視点をプレイヤー中心の球面上で動かし、他形態は今までと同じの座標計算を使う
+	if (context.bIsCannonMode)
 	{
 		const float pitch = D3DXToRadian(m_cannonVerticalOffset);
 		const float horizontalDist = m_angle.z * cosf(pitch);
 
-		m_posRDest.x = posPlayer.x;
-		m_posRDest.y = posPlayer.y + CAMERA_CANNON_AT_Y;
-		m_posRDest.z = posPlayer.z;
+		m_posRDest.x = context.posPlayer.x;
+		m_posRDest.y = context.posPlayer.y + CAMERA_CANNON_AT_Y;
+		m_posRDest.z = context.posPlayer.z;
 
-		m_posVDest.x = posPlayer.x - sinf(m_rot.y) * horizontalDist;
+		m_posVDest.x = context.posPlayer.x - sinf(m_rot.y) * horizontalDist;
 		m_posVDest.y = m_posRDest.y + sinf(pitch) * m_angle.z;
-		m_posVDest.z = posPlayer.z - cosf(m_rot.y) * horizontalDist;
+		m_posVDest.z = context.posPlayer.z - cosf(m_rot.y) * horizontalDist;
 	}
 	else
 	{
-		// 通常形態のカメラ旋回は、補間中の注視点ではなくプレイヤー座標を中心にする。
+		//通常形態のカメラ旋回は、補間中の注視点ではなくプレイヤー座標を中心にする。
 		//元の座標計算構造のまま、m_rot.x を高さ(Y)のオフセットとして直接反映
-		m_posVDest.x = posPlayer.x - sinf(m_rot.y) * m_angle.z;
-		m_posVDest.z = posPlayer.z - cosf(m_rot.y) * m_angle.z;
-		m_posVDest.y = posPlayer.y + m_angle.y + fHeightOffset + m_rot.x; //m_rot.xを加算
+		m_posVDest.x = context.posPlayer.x - sinf(m_rot.y) * m_angle.z;
+		m_posVDest.z = context.posPlayer.z - cosf(m_rot.y) * m_angle.z;
+		m_posVDest.y = context.posPlayer.y + m_angle.y + context.heightOffset + m_rot.x; //m_rot.xを加算
 
-		m_posRDest.x = posPlayer.x;
-		m_posRDest.z = posPlayer.z;
-		m_posRDest.y = posPlayer.y + (bIsClimbing ? 10.0f : m_angle.y);
+		m_posRDest.x = context.posPlayer.x;
+		m_posRDest.z = context.posPlayer.z;
+		m_posRDest.y = context.posPlayer.y + (context.bIsClimbing ? 10.0f : m_angle.y);
 	}
+}
 
+//=============================================================================
+//BACKSPACEによるカメラ位置・向きのリセットを処理する。
+void CCamera::ResetInput(UPDATE_CONTEXT& context)
+{
 	//キー入力操作-------------------------------------------------------------
-	if (pInputKey->GetTrigger(DIK_BACKSPACE) == true)
+	if (context.pInputKey->GetTrigger(DIK_BACKSPACE) == true)
 	{
 		m_posV = D3DXVECTOR3(-m_angle.z, m_angle.y, 0.0f);
 		m_posR = D3DXVECTOR3(0.0f, 80.0f, 0.0f);
@@ -244,23 +297,28 @@ void CCamera::Update(void)
 
 		m_counter = STAND_BY;
 		m_fastKeyPress = 0;
-		 m_cannonVerticalOffset = 0.0f; // 銃形態の上下視点を初期位置にする
+		m_cannonVerticalOffset = 0.0f; // 銃形態の上下視点を初期位置にする
 
 		//プレイヤーの後ろから見る向きにする
-		m_rot.y = pPlayer->GetRotation().y - D3DX_PI;
+		m_rot.y = context.pPlayer->GetRotation().y - D3DX_PI;
 	}
 
 	//視点をプレイヤーの向きにリセット
-	if (pInputKey->GetPress(DIK_T) == true)
+	if (context.pInputKey->GetPress(DIK_T) == true)
 	{
-		m_rot.y = rotPlayer.y - D3DX_PI;
+		m_rot.y = context.rotPlayer.y - D3DX_PI;
 		m_rot.x = 0.0f; // 上下オフセットもリセット
 	}
+}
 
+//=============================================================================
+//右スティック入力による上下視点と水平旋回を処理する。
+void CCamera::UpdateStickInput(UPDATE_CONTEXT& context)
+{
 	int RValueH, RValueV;
 
 	//アナログスティック右の処理-----------------------------------------------
-	if (pInputJoypad->GetStickRight(&RValueH, &RValueV))
+	if (context.pInputJoypad->GetStickRight(&RValueH, &RValueV))
 	{
 		float rotSpeed = 0.0f;
 		if (RValueH >= 20000.0f)
@@ -283,7 +341,7 @@ void CCamera::Update(void)
 		//右スティックで上下始点操作-------------
 		if (RValueV >= 5000.0f)
 		{
-			if (bIsCannonMode)
+			if (context.bIsCannonMode)
 			{
 				//右スティックでも銃形態の軌道角だけを動かす。
 				m_cannonVerticalOffset -= CAMERA_CANNON_MOVESPEED;
@@ -297,7 +355,7 @@ void CCamera::Update(void)
 		}
 		else if (RValueV <= -5000.0f)
 		{
-			if (bIsCannonMode)
+			if (context.bIsCannonMode)
 			{
 				//右スティックでも銃形態の軌道角だけを動かす。
 				m_cannonVerticalOffset += CAMERA_CANNON_MOVESPEED;
@@ -309,6 +367,7 @@ void CCamera::Update(void)
 				if (m_rot.x > 100.0f) m_rot.x = 100.0f; // 下限制限
 			}
 		}
+
 		if (rotSpeed != 0.0f)
 		{
 			m_rot.y += rotSpeed;
@@ -323,23 +382,38 @@ void CCamera::Update(void)
 				m_rot.y -= D3DX_PI * 2.0f;
 			}
 
-			float offsetDist = (pInputKey->GetPress(DIK_W) || pInputKey->GetPress(DIK_A) ||
-				pInputKey->GetPress(DIK_S) || pInputKey->GetPress(DIK_D)) ? 20.0f : 0.0f;
+			float offsetDist = (context.pInputKey->GetPress(DIK_W) || context.pInputKey->GetPress(DIK_A) ||
+				context.pInputKey->GetPress(DIK_S) || context.pInputKey->GetPress(DIK_D)) ? 20.0f : 0.0f;
 
 			m_posV.x = m_posR.x + sinf(m_rot.y + D3DX_PI) * (m_angle.z + offsetDist);
 			m_posV.z = m_posR.z + cosf(m_rot.y + D3DX_PI) * (m_angle.z + offsetDist);
 		}
 	}
+}
 
-	// 人型・クモ型は各形態の上下限に収め、銃形態の軌道角には適用しない。
-	if (pPlayer != NULL && (pPlayer->GetMode() == CPlayer::MODE_HUMAN || pPlayer->GetMode() == CPlayer::MODE_SPIDER))
+//=============================================================================
+//人型・クモ型の上下視点を、それぞれの上限下限に収める。
+void CCamera::ClampVert(const UPDATE_CONTEXT& context)
+{
+	if (context.pPlayer != NULL && (context.pPlayer->GetMode() == CPlayer::MODE_HUMAN ||context.pPlayer->GetMode() == CPlayer::MODE_SPIDER))
 	{
-		if (m_rot.x < verticalOffsetMin) m_rot.x = verticalOffsetMin;
-		if (m_rot.x > verticalOffsetMax) m_rot.x = verticalOffsetMax;
+		if (m_rot.x < context.verticalOffsetMin)
+		{
+			m_rot.x = context.verticalOffsetMin;
+		}
+		if (m_rot.x > context.verticalOffsetMax)
+		{
+			m_rot.x = context.verticalOffsetMax;
+		}
 	}
+}
 
+//=============================================================================
+//キーボードの左右入力による水平旋回を処理する。
+void CCamera::UpdateKeyboardYaw(const UPDATE_CONTEXT& context)
+{
 	//キーボード操作回転-------------------------------------------------------
-	if (pInputKey->GetPress(DIK_RIGHT) == true || pInputKey->GetPress(DIK_RSHIFT) == true)
+	if (context.pInputKey->GetPress(DIK_RIGHT) == true || context.pInputKey->GetPress(DIK_RSHIFT) == true)
 	{
 		if (CPlayer::GetMode() != CPlayer::MODE_CANNON)
 		{
@@ -355,14 +429,14 @@ void CCamera::Update(void)
 			m_rot.y -= D3DX_PI * 2.0f;
 		}
 
-		float offsetDist = (pInputKey->GetPress(DIK_W) || pInputKey->GetPress(DIK_A) ||
-			pInputKey->GetPress(DIK_S) || pInputKey->GetPress(DIK_D)) ? 20.0f : 0.0f;
+		float offsetDist = (context.pInputKey->GetPress(DIK_W) || context.pInputKey->GetPress(DIK_A) ||
+			context.pInputKey->GetPress(DIK_S) || context.pInputKey->GetPress(DIK_D)) ? 20.0f : 0.0f;
 
 		m_posV.x = m_posR.x + sinf(m_rot.y + D3DX_PI) * (m_angle.z + offsetDist);
 		m_posV.z = m_posR.z + cosf(m_rot.y + D3DX_PI) * (m_angle.z + offsetDist);
 	}
 
-	if (pInputKey->GetPress(DIK_LEFT) == true || pInputKey->GetPress(DIK_LSHIFT) == true)
+	if (context.pInputKey->GetPress(DIK_LEFT) == true || context.pInputKey->GetPress(DIK_LSHIFT) == true)
 	{
 		if (CPlayer::GetMode() != CPlayer::MODE_CANNON)
 		{
@@ -378,13 +452,18 @@ void CCamera::Update(void)
 			m_rot.y += D3DX_PI * 2.0f;
 		}
 
-		float offsetDist = (pInputKey->GetPress(DIK_W) || pInputKey->GetPress(DIK_A) ||
-			pInputKey->GetPress(DIK_S) || pInputKey->GetPress(DIK_D)) ? 20.0f : 0.0f;
+		float offsetDist = (context.pInputKey->GetPress(DIK_W) || context.pInputKey->GetPress(DIK_A) ||
+			context.pInputKey->GetPress(DIK_S) || context.pInputKey->GetPress(DIK_D)) ? 20.0f : 0.0f;
 
 		m_posV.x = m_posR.x + sinf(m_rot.y + D3DX_PI) * (m_angle.z + offsetDist);
 		m_posV.z = m_posR.z + cosf(m_rot.y + D3DX_PI) * (m_angle.z + offsetDist);
 	}
+}
 
+//=============================================================================
+//注視点と視点を目標位置へなめらかに移動させる。
+void CCamera::CameraPositions(void)
+{
 	//注視点および視点の移動
 	m_posR.x += (m_posRDest.x - m_posR.x) * 0.3f;
 	m_posR.y += (m_posRDest.y - m_posR.y) * 0.3f;
@@ -393,10 +472,15 @@ void CCamera::Update(void)
 	m_posV.x += (m_posVDest.x - m_posV.x) * 0.3f;
 	m_posV.y += (m_posVDest.y - m_posV.y) * 0.3f;
 	m_posV.z += (m_posVDest.z - m_posV.z) * 0.3f;
+}
 
+//=============================================================================
+//壁とのレイ判定を行い、カメラが遮蔽物に入らないようにする。
+void CCamera::WallRayCamera(void)
+{
 	//壁判定・遮蔽物回避(レイキャスト)
 	D3DXVECTOR3 rayDir = m_posV - m_posR;
-	float fullDist = D3DXVec3Length(&rayDir);	//D3DXVec3Length→ベクトルの長さ
+	float fullDist = D3DXVec3Length(&rayDir); //D3DXVec3Length→ベクトルの長さ
 
 	if (fullDist > 0.0001f)
 	{
@@ -437,20 +521,24 @@ void CCamera::Update(void)
 			m_posV = m_posR + rayDir * adjustedDist;
 		}
 	}
+}
 
-	//デバッグ表示
-	if (pDebug != NULL)
+//=============================================================================
+//デバッグ用にカメラ座標と視点角を出力する。
+void CCamera::PrintCameraDebug(const UPDATE_CONTEXT& context)
+{
+	if (context.pDebug != NULL)
 	{
-		pDebug->PrintDebugProc("\n********カメラの表示********\n");
-		pDebug->PrintDebugProc("視点の座標[X:%.2f | Y:%.2f | Z:%.2f]\n", m_posV.x, m_posV.y, m_posV.z);
-		pDebug->PrintDebugProc("視点の向き[X:%.2f | Y:%.2f | Z:%.2f]\n", m_rot.x, m_rot.y, m_rot.z);
-		pDebug->PrintDebugProc("注視点の座標[X:%.2f | Y:%.2f | Z:%.2f]\n", m_posR.x, m_posR.y, m_posR.z);
-		pDebug->PrintDebugProc("銃形態時のvec : %.2f\n", m_cannonVerticalOffset);
+		context.pDebug->PrintDebugProc("\n********カメラの表示********\n");
+		context.pDebug->PrintDebugProc("視点の座標[X:%.2f | Y:%.2f | Z:%.2f]\n", m_posV.x, m_posV.y, m_posV.z);
+		context.pDebug->PrintDebugProc("視点の向き[X:%.2f | Y:%.2f | Z:%.2f]\n", m_rot.x, m_rot.y, m_rot.z);
+		context.pDebug->PrintDebugProc("注視点の座標[X:%.2f | Y:%.2f | Z:%.2f]\n", m_posR.x, m_posR.y, m_posR.z);
+		context.pDebug->PrintDebugProc("銃形態時のvec : %.2f\n", m_cannonVerticalOffset);
 	}
 }
 
 //=============================================================================
-//設定
+//カメラの設定
 void CCamera::SetCamera(void)
 {
 	//レンダラーの取得

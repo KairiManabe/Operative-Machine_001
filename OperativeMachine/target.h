@@ -17,8 +17,9 @@
 
 //マクロ定義-------------------------------------------------------------------
 #define MAX_TARGET		(100)
-#define TARGET_FAN_ANGLE_DEGREES (60.0f)
+#define TARGET_FAN_ANGLE_DEGREES (75.0f)
 #define TARGET_FAN_FORWARD_OFFSET (100.0f)
+#define TARGET_WALL_CENTER_MAX_DIFF (220.0f) //距離差がこの値以上なら中央へ補正しない
 #define TARGET_PRIORITY	(4)		//自分のプライオリティを持っておく
 
 //前方宣言---------------------------------------------------------------------
@@ -58,7 +59,8 @@ public:
 	void BreakBombBox(void);
 	void DethTarget(void);
 	bool CollisionBullet(const D3DXVECTOR3& start, const D3DXVECTOR3& end, float radius) const;
-	// 左右へレイを飛ばし、壁までの距離を返す。未検出側の距離は -1.0f。
+
+	//左右へレイを飛ばし、壁までの距離を返す。未検出側の距離は -1.0f。
 	bool DetectWallSides(float maxDistance, float& leftDistance, float& rightDistance) const;
 
 	void SetPosition(const D3DXVECTOR3 pos) { m_pos = pos; }

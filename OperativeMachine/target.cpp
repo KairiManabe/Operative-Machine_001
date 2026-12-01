@@ -298,26 +298,51 @@ void CTarget::Update(void)
 
 	if (this != NULL)
 	{
-		
-	}
-
-	if (m_pRange != NULL)
-	{
-		D3DXVECTOR3 rangePos = m_pos;
-		if (m_type == TYPE_FAN)
-		{
-			rangePos.x -= sinf(m_rot.y) * TARGET_FAN_FORWARD_OFFSET;
-			rangePos.z -= cosf(m_rot.y) * TARGET_FAN_FORWARD_OFFSET;
-		}
-		m_pRange->SetPosition(rangePos);
-		m_pRange->SetRotation(D3DXVECTOR3(m_rot.x, m_rot.y, m_rot.z));
+		m_pos.x -= sinf(m_rot.y);
+		m_pos.z -= cosf(m_rot.y);
 	}
 
 	float leftDistance;
 	float rightDistance;
 
-	bool wall = DetectWallSides(1000.0f, leftDistance, rightDistance);
+	//左右どれくらいの距離に壁があるかをとる
+	//							↓これは範囲
+	bool wall = DetectWallSides(500.0f, leftDistance, rightDistance);
+	float diff = leftDistance - rightDistance;
 
+	if (diff == 0.0f)
+	{
+		// 左右の距離が同じなので、移動しない。
+	}
+	else
+	{
+		if (fabsf(diff) >= TARGET_WALL_CENTER_MAX_DIFF)
+		{
+			// 距離差が設定値以上の場合は、ターゲットを補正しない。
+		}
+		else if (wall && leftDistance >= 0.0f && rightDistance >= 0.0f && fabsf(diff) > 0.01f)
+		{
+			// 左右両側の壁が見つかった場合、距離差の半分だけ動かして中央に合わせる。
+			const float moveToCenter = (rightDistance - leftDistance) * 0.5f;
+			m_pos.x += cosf(m_rot.y) * moveToCenter;
+			m_pos.z -= sinf(m_rot.y) * moveToCenter;
+
+			// 移動後の位置を、次の当たり判定と描画に使う中心座標へ反映する。
+			m_Center.x = m_pos.x + (m_vtxMax.x + m_vtxMin.x) * 0.5f;
+			m_Center.z = m_pos.z + (m_vtxMax.z + m_vtxMin.z) * 0.5f;
+		}
+
+		if (m_pRange != NULL)
+		{
+			D3DXVECTOR3 rangePos = m_pos;
+			if (m_type == TYPE_FAN)
+			{
+				rangePos.x -= sinf(m_rot.y) * TARGET_FAN_FORWARD_OFFSET;
+				rangePos.z -= cosf(m_rot.y) * TARGET_FAN_FORWARD_OFFSET;
+			}
+			m_pRange->SetPosition(rangePos);
+		}
+	}
 	CManager::GetDebugproc()->PrintDebugProc("\n左%.2f | 右%.2f\n", leftDistance, rightDistance);
 
 	if (CollisionPlayer() == true && m_bCollisionOld != true)
@@ -532,7 +557,7 @@ bool CTarget::DetectWallSides(float maxDistance, float& leftDistance, float& rig
 		return false;
 	}
 
-	// ターゲットの当たり判定範囲の中心から、ターゲットの向きに応じた左右へレイを伸ばす。
+	//ターゲットの当たり判定範囲の中心から、ターゲットの向きに応じた左右へレイを伸ばす。
 	D3DXVECTOR3 rayStart(
 		m_pos.x + (m_vtxMin.x + m_vtxMax.x) * 0.5f,
 		m_pos.y + (m_vtxMin.y + m_vtxMax.y) * 0.5f,
@@ -542,7 +567,7 @@ bool CTarget::DetectWallSides(float maxDistance, float& leftDistance, float& rig
 	const D3DXVECTOR3 leftEnd = rayStart + leftDir * maxDistance;
 	const D3DXVECTOR3 rightEnd = rayStart + rightDir * maxDistance;
 
-	// 現在のシーンが管理するモデル壁の配列から調べる。
+	//現在のシーンが管理するモデル壁の配列から調べる。
 	CObjectX** walls = NULL;
 	int wallCount = 0;
 	CScene* pScene = CManager::GetScene();
@@ -564,7 +589,7 @@ bool CTarget::DetectWallSides(float maxDistance, float& leftDistance, float& rig
 		}
 	}
 
-	// 各モデル壁のローカル境界箱に左右のレイ線分を当て、最短距離を保存する。
+	//各モデル壁のローカル境界箱に左右のレイ線分を当て、最短距離を保存する。
 	for (int index = 0; walls != NULL && index < wallCount; ++index)
 	{
 		CObjectX* pWall = walls[index];
@@ -588,6 +613,9 @@ bool CTarget::DetectWallSides(float maxDistance, float& leftDistance, float& rig
 
 	return leftDistance >= 0.0f || rightDistance >= 0.0f;
 }
+
+//=============================================================================
+//弾の当たり判定
 bool CTarget::CollisionBullet(const D3DXVECTOR3& start, const D3DXVECTOR3& end, float radius) const
 {
     if (!m_bEnable || radius < 0.0f)
@@ -664,8 +692,9 @@ bool CTarget::CollisionBullet(const D3DXVECTOR3& start, const D3DXVECTOR3& end, 
 
     return true;
 }
+
 //=============================================================================
-//シャドウマップ
+//シャドウ
 void CTarget::DrawShadow(void)
 {
 	if (!m_bEnable)

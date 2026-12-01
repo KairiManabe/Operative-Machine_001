@@ -429,6 +429,10 @@ void CPlayer::Update(void)
 		{//eŒ^‚É•ÏŒ`
 			CParticle::Create(CEffect::TEX_NONE, CParticle::TYPE_GATE, D3DXVECTOR3(m_pos.x, 50.0f, m_pos.z), D3DXVECTOR3(3.0f, 3.0f, 0.0f), COLOR_GREEN, 40, 1);
 			CParticle::Create(CEffect::TEX_NONE, CParticle::TYPE_GATE, D3DXVECTOR3(m_pos.x, 50.0f, m_pos.z), D3DXVECTOR3(4.0f, 4.0f, 0.0f), COLOR_BLUE, 40, 1);
+
+			//eŒ^‚É‚È‚é‚½‚Ñ‚ÉŽ‹“_‚ðƒŠƒZƒbƒg
+			pCamera->SetCannonVertical(-7.0f);
+
 			SetMode(MODE_CANNON);
 		}
 		else if (pInputKeyboard->GetTrigger(DIK_E) == true && m_Mode == MODE_CANNON)

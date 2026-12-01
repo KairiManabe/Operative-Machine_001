@@ -162,7 +162,9 @@ void CBullet::Update(void)
         {//合流点に到達したら、残りの移動量を照準レイ方向へ進める
             D3DXVECTOR3 approachDirection = m_move / speed;
             D3DXVECTOR3 straightDirection = m_straightMove;
+
             D3DXVec3Normalize(&straightDirection, &straightDirection);
+
             const float approachDistance = m_fDistanceToStraight;
             frameMove = approachDirection * approachDistance + straightDirection * (speed - approachDistance);
             m_move = m_straightMove;
@@ -201,7 +203,7 @@ void CBullet::Update(void)
 //ターゲットとの当たり判定
 bool CBullet::CollisionTarget(const D3DXVECTOR3& start, const D3DXVECTOR3& end, float radius)
 {
-    // ターゲットを順番に調べ、最初に当たったものを破壊する
+    //ターゲットを順番に調べ、最初に当たったものを破壊する
     for (CObject* pObject = CObject::GetTop(TARGET_PRIORITY); pObject != NULL; )
     {
         CObject* pNext = pObject->GetNext();

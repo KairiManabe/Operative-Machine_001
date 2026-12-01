@@ -34,6 +34,18 @@
 #define CAMERA_CANNON_DIST   (20.0f)            //銃型時の距離
 #define CAMERA_CANNON_AT_Y   (20.0f)            //銃型時の注視点高さ
 
+
+//人型とクモ型で、それぞれ独立して上下視点の高さ範囲を調整する。
+#define CAMERA_HUMAN_VERTICAL_MIN (-70.0f)
+#define CAMERA_HUMAN_VERTICAL_MAX (100.0f)
+#define CAMERA_SPIDER_VERTICAL_MIN (-20.0f)
+#define CAMERA_SPIDER_VERTICAL_MAX (50.0f)
+
+//銃型は-の方が上を向く
+#define CAMERA_CANNON_VERTICAL_MAX (-25.0f)
+#define CAMERA_CANNON_VERTICAL_MIN (5.0f)
+#define CAMERA_CANNON_MOVESPEED		(0.5f)	//銃形態時のカメラ速度
+
 //=============================================================================
 //コンストラクタ
 CCamera::CCamera()
@@ -47,7 +59,7 @@ CCamera::CCamera()
 	m_rot = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
 	m_counter = STAND_BY;
 	m_fastKeyPress = 0;
-	m_cannonVerticalOffset = 0.0f; // 銃形態の上下視点を初期位置にする
+	m_cannonVerticalOffset = -7.0f; //銃形態の上下視点を初期位置にする
 }
 
 //=============================================================================
@@ -119,6 +131,8 @@ void CCamera::Update(void)
 	bool bIsClimbing = false;
 	bool bIsCannonMode = false; // 銃形態の上下入力を通常形態から分離する
 
+	float verticalOffsetMin = CAMERA_HUMAN_VERTICAL_MIN;
+	float verticalOffsetMax = CAMERA_HUMAN_VERTICAL_MAX;
 	if (pPlayer != NULL)
 	{
 		//プレイヤーのpos, rotを取得(GetPosition/GetRotation)
@@ -140,12 +154,13 @@ void CCamera::Update(void)
 		case CPlayer::MODE_SPIDER:
 			targetDist = CAMERA_SPIDER_DIST;
 			targetAtY = CAMERA_SPIDER_AT_Y;
+			verticalOffsetMin = CAMERA_SPIDER_VERTICAL_MIN;
+			verticalOffsetMax = CAMERA_SPIDER_VERTICAL_MAX;
 			break;
 
 		case CPlayer::MODE_CANNON:
 			targetDist = CAMERA_CANNON_DIST;
 			targetAtY = CAMERA_CANNON_AT_Y;
-			m_rot.x = -14.0f;
 			break;
 		}
 	}
@@ -158,43 +173,64 @@ void CCamera::Update(void)
 	float fHeightOffset = (pPlayer && (pPlayer->GetMode() == CPlayer::MODE_SPIDER || pPlayer->GetMode() == CPlayer::MODE_CANNON)) ? 10.0f : 30.0f;
 
 	//キーボード操作-------------------------
-	if (pInputKey->GetPress(DIK_DOWN) == true)
-	{
-		if (bIsCannonMode)
-		{
-			// 銃形態だけ専用オフセットを動かし、通常形態の上下視点を変えない。
-			m_cannonVerticalOffset -= 0.1f;
-			if (m_cannonVerticalOffset > 18.0f) m_cannonVerticalOffset = 18.0f;
-		}
-		else
-		{
-			m_rot.x += 2.0f; //Rキーでカメラ位置を低く 
-			if (m_rot.x > 100.0f) m_rot.x = 100.0f;		//下限制限
-		}
-	}
+	// キーボードの上下入力は、銃形態ではプレイヤー中心のカメラ軌道角に使う。
 	if (pInputKey->GetPress(DIK_UP) == true)
 	{
 		if (bIsCannonMode)
 		{
-			//銃形態だけ専用オフセットを動かし、通常形態の上下視点を変えない。
-			m_cannonVerticalOffset += 0.1f;
-			if (m_cannonVerticalOffset > 40.0f) m_cannonVerticalOffset = 40.0f;
+			m_cannonVerticalOffset -= CAMERA_CANNON_MOVESPEED;
+			if (m_cannonVerticalOffset < CAMERA_CANNON_VERTICAL_MAX)
+{
+				m_cannonVerticalOffset = CAMERA_CANNON_VERTICAL_MAX;
+			}
 		}
 		else
 		{
 			m_rot.x -= 2.0f; //Fキーでカメラ位置を高く
-			if (m_rot.x < -50.0f) m_rot.x = -70.0f;		//上限制限
 		}
 	}
-	//元の座標計算構造のまま、m_rot.x を高さ(Y)のオフセットとして直接反映
-	m_posVDest.x = m_posR.x - sinf(m_rot.y) * m_angle.z;
-	m_posVDest.z = m_posR.z - cosf(m_rot.y) * m_angle.z;
-	m_posVDest.y = posPlayer.y + m_angle.y + fHeightOffset + m_rot.x; //m_rot.xを加算
+	if (pInputKey->GetPress(DIK_DOWN) == true)
+	{
+		if (bIsCannonMode)
+		{
+			m_cannonVerticalOffset += CAMERA_CANNON_MOVESPEED;
+			if (m_cannonVerticalOffset > CAMERA_CANNON_VERTICAL_MIN)
+			{
+				m_cannonVerticalOffset = CAMERA_CANNON_VERTICAL_MIN;
+			}
+		}
+		else
+		{
+			m_rot.x += 2.0f; //Rキーでカメラ位置を低く 
+		}
+	}
 
-	m_posRDest.x = posPlayer.x;
-	m_posRDest.z = posPlayer.z;
-	m_posRDest.y = posPlayer.y + (bIsClimbing ? 10.0f : m_angle.y) +
-		(bIsCannonMode ? m_cannonVerticalOffset : 0.0f); // 銃形態ではカメラ位置を保ち、注視点だけ上下させる
+	//銃形態だけ視点をプレイヤー中心の球面上で動かし、他形態は従来の座標計算を使う。
+	if (bIsCannonMode)
+	{
+		const float pitch = D3DXToRadian(m_cannonVerticalOffset);
+		const float horizontalDist = m_angle.z * cosf(pitch);
+
+		m_posRDest.x = posPlayer.x;
+		m_posRDest.y = posPlayer.y + CAMERA_CANNON_AT_Y;
+		m_posRDest.z = posPlayer.z;
+
+		m_posVDest.x = posPlayer.x - sinf(m_rot.y) * horizontalDist;
+		m_posVDest.y = m_posRDest.y + sinf(pitch) * m_angle.z;
+		m_posVDest.z = posPlayer.z - cosf(m_rot.y) * horizontalDist;
+	}
+	else
+	{
+		// 通常形態のカメラ旋回は、補間中の注視点ではなくプレイヤー座標を中心にする。
+		//元の座標計算構造のまま、m_rot.x を高さ(Y)のオフセットとして直接反映
+		m_posVDest.x = posPlayer.x - sinf(m_rot.y) * m_angle.z;
+		m_posVDest.z = posPlayer.z - cosf(m_rot.y) * m_angle.z;
+		m_posVDest.y = posPlayer.y + m_angle.y + fHeightOffset + m_rot.x; //m_rot.xを加算
+
+		m_posRDest.x = posPlayer.x;
+		m_posRDest.z = posPlayer.z;
+		m_posRDest.y = posPlayer.y + (bIsClimbing ? 10.0f : m_angle.y);
+	}
 
 	//キー入力操作-------------------------------------------------------------
 	if (pInputKey->GetTrigger(DIK_BACKSPACE) == true)
@@ -208,13 +244,13 @@ void CCamera::Update(void)
 
 		m_counter = STAND_BY;
 		m_fastKeyPress = 0;
-	m_cannonVerticalOffset = 0.0f; // 銃形態の上下視点を初期位置にする
+		 m_cannonVerticalOffset = 0.0f; // 銃形態の上下視点を初期位置にする
 
 		//プレイヤーの後ろから見る向きにする
 		m_rot.y = pPlayer->GetRotation().y - D3DX_PI;
 	}
 
-	//視点をプレイヤーの向きにリセット (Rキーとの重複回避のためTキーへ変更)
+	//視点をプレイヤーの向きにリセット
 	if (pInputKey->GetPress(DIK_T) == true)
 	{
 		m_rot.y = rotPlayer.y - D3DX_PI;
@@ -249,9 +285,9 @@ void CCamera::Update(void)
 		{
 			if (bIsCannonMode)
 			{
-				// 銃形態では右スティックの上下も専用視点オフセットへ反映する。
-				m_cannonVerticalOffset -= 3.0f;
-				if (m_cannonVerticalOffset < -56.0f) m_cannonVerticalOffset = -56.0f;
+				//右スティックでも銃形態の軌道角だけを動かす。
+				m_cannonVerticalOffset -= CAMERA_CANNON_MOVESPEED;
+				if (m_cannonVerticalOffset < CAMERA_CANNON_VERTICAL_MAX) m_cannonVerticalOffset = CAMERA_CANNON_VERTICAL_MAX;
 			}
 			else
 			{
@@ -263,9 +299,9 @@ void CCamera::Update(void)
 		{
 			if (bIsCannonMode)
 			{
-				// 銃形態では右スティックの上下も専用視点オフセットへ反映する。
-				m_cannonVerticalOffset += 3.0f;
-				if (m_cannonVerticalOffset > 84.0f) m_cannonVerticalOffset = 84.0f;
+				//右スティックでも銃形態の軌道角だけを動かす。
+				m_cannonVerticalOffset += CAMERA_CANNON_MOVESPEED;
+				if (m_cannonVerticalOffset > CAMERA_CANNON_VERTICAL_MIN) m_cannonVerticalOffset = CAMERA_CANNON_VERTICAL_MIN;
 			}
 			else
 			{
@@ -293,6 +329,13 @@ void CCamera::Update(void)
 			m_posV.x = m_posR.x + sinf(m_rot.y + D3DX_PI) * (m_angle.z + offsetDist);
 			m_posV.z = m_posR.z + cosf(m_rot.y + D3DX_PI) * (m_angle.z + offsetDist);
 		}
+	}
+
+	// 人型・クモ型は各形態の上下限に収め、銃形態の軌道角には適用しない。
+	if (pPlayer != NULL && (pPlayer->GetMode() == CPlayer::MODE_HUMAN || pPlayer->GetMode() == CPlayer::MODE_SPIDER))
+	{
+		if (m_rot.x < verticalOffsetMin) m_rot.x = verticalOffsetMin;
+		if (m_rot.x > verticalOffsetMax) m_rot.x = verticalOffsetMax;
 	}
 
 	//キーボード操作回転-------------------------------------------------------
@@ -386,11 +429,6 @@ void CCamera::Update(void)
 			}
 		}
 
-		if (pPlayer->GetMode() == CPlayer::MODE_CANNON)
-		{
-			m_rot.x += 2.0f;
-		}
-
 		if (bHitAny == true)
 		{
 			//壁とカメラの間のマージンを小さくして、極端に近づきすぎるのを防止
@@ -407,6 +445,7 @@ void CCamera::Update(void)
 		pDebug->PrintDebugProc("視点の座標[X:%.2f | Y:%.2f | Z:%.2f]\n", m_posV.x, m_posV.y, m_posV.z);
 		pDebug->PrintDebugProc("視点の向き[X:%.2f | Y:%.2f | Z:%.2f]\n", m_rot.x, m_rot.y, m_rot.z);
 		pDebug->PrintDebugProc("注視点の座標[X:%.2f | Y:%.2f | Z:%.2f]\n", m_posR.x, m_posR.y, m_posR.z);
+		pDebug->PrintDebugProc("銃形態時のvec : %.2f\n", m_cannonVerticalOffset);
 	}
 }
 

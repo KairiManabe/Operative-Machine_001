@@ -29,8 +29,8 @@
 #include "range.h"
 
 //マクロ定義-------------------------------------------------------------------
-#define COLLISION_MODEL_W		(15.0f)
-#define COLLISION_MODEL_H		(15.0f)
+#define COLLISION_MODEL_W		(35.0f)
+#define COLLISION_MODEL_H		(18.0f)
 
 //静的メンバ変数宣言-----------------------------------------------------------
 int CTarget::m_wallnum = 0;
@@ -713,7 +713,7 @@ bool CTarget::CollisionPlayer(void)
 	//プレイヤーが高さの範囲内にいるか
 	if (m_type == TYPE_FAN)
 	{//FANタイプの時は扇形の当たり判定にする
-		if (pos.y > 30.0f) return false;
+		if (pos.y > 100.0f) return false;
 		return m_pRange->CollisionFan(pos, m_rot.y);
 	}
 

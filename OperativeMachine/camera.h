@@ -42,6 +42,7 @@ public:
 	void SetRotation(D3DXVECTOR3 rot) { m_rot = rot; }
 	void SetAngle(D3DXVECTOR3 angle) { m_angle = angle; }
 	void SetAll(D3DXVECTOR3 posV, D3DXVECTOR3 posR, D3DXVECTOR3 posU, D3DXVECTOR3 rot);
+	void SetCannonVertical(const float offset) { m_cannonVerticalOffset = offset; }
 	bool CheckRayToCamera(LPD3DXMESH pMesh, const D3DXMATRIX& mtxWorld, const D3DXVECTOR3& rayStart, const D3DXVECTOR3& rayEnd, float* pOutHitDist);
 private:
 	D3DXVECTOR3 m_posV;				//Ž‹“_

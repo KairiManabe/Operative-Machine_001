@@ -11,6 +11,7 @@
 
 #include "manager.h"
 #include "renderer.h"
+#include "ModelManager.h"
 #include "debugproc.h"
 #include "input.h"
 #include "texture.h"
@@ -99,89 +100,19 @@ CObjectX* CObjectX::Create(TYPE type, const std::string& fileName, D3DXVECTOR3 p
 //オブジェクトの初期化
 HRESULT CObjectX::Init(D3DXVECTOR3 pos, D3DXVECTOR3 size)
 {
-	//テクスチャ管理
-	CTexture* pTexture = CManager::GetTexture();
+	//モデルマネージャーの取得
+	CModelManager* pModelManager = CManager::GetModelManager();
 
-	//レンダラーを取得
-	CRenderer* renderer = CManager::GetRenderer();
+	//登録（既にロード済みならキャッシュから即座にインデックスが返る）
+	m_nIdxModel = pModelManager->Register(m_pFileName.c_str());
 
-	//デバイスの取得
-	LPDIRECT3DDEVICE9 pDevice = renderer->GetDevice();
-
-	int nNumVtx;			//頂点数
-	DWORD dwSizeFVF;		//頂点フォーマットのサイズ
-	BYTE* pVtxBuff;			//頂点バッファへのポインタ
-	D3DXMATERIAL* pMat;
-	D3DXVECTOR3 vtxMax, vtxMin;
-
-	vtxMin = D3DXVECTOR3(10000.0f, 10000.0f, 10000.0f);
-	vtxMax = D3DXVECTOR3(-10000.0f, -10000.0f, -10000.0f);
-
-	//xファイルの読み込み
-	D3DXLoadMeshFromX(m_pFileName.c_str(),
-		D3DXMESH_SYSTEMMEM,
-		pDevice,
-		NULL,
-		&m_pBuffMat,
-		NULL,
-		&m_dwNumMat,
-		&m_pMesh);
-
-	//マテリアルデータへのポインタを取得
-	pMat = (D3DXMATERIAL*)m_pBuffMat->GetBufferPointer();
-
-	for (int nCntMat = 0; nCntMat < (int)m_dwNumMat; nCntMat++)
+	//読み込んだ共有モデルデータから境界情報等を設定
+	CModelManager::MODEL_DATA* pModelData = pModelManager->GetModelData(m_nIdxModel);
+	if (pModelData != NULL)
 	{
-		//テクスチャ管理でやるときはテクスチャファイルがなくても登録する(-1で帰ってくる)
-		//if (pMat[nCntMat].pTextureFilename != NULL)←がいらなくなる
-		m_nIdxTexture[nCntMat] = pTexture->Register(pMat[nCntMat].pTextureFilename);
+		m_vtxMax = pModelData->vtxMax;
+		m_vtxMin = pModelData->vtxMin;
 	}
-	//頂点数を取得
-	nNumVtx = m_pMesh->GetNumVertices();
-
-	//頂点フォーマットのサイズを取得
-	dwSizeFVF = D3DXGetFVFVertexSize(m_pMesh->GetFVF());
-
-	//頂点バッファをロック
-	m_pMesh->LockVertexBuffer(D3DLOCK_READONLY, (void**)&pVtxBuff);
-
-	for (int nCntVtx = 0; nCntVtx < nNumVtx; nCntVtx++)
-	{
-		D3DXVECTOR3 vtx = *(D3DXVECTOR3*)pVtxBuff;
-
-		if (vtx.x < vtxMin.x)
-		{
-			vtxMin.x = vtx.x;
-		}
-		if (vtx.z < vtxMin.z)
-		{
-			vtxMin.z = vtx.z;
-		}
-		if (vtx.y < vtxMin.y)
-		{
-			vtxMin.y = vtx.y;
-		}
-
-		if (vtx.x > vtxMax.x)
-		{
-			vtxMax.x = vtx.x;
-		}
-		if (vtx.z > vtxMax.z)
-		{
-			vtxMax.z = vtx.z;
-		}
-		if (vtx.y > vtxMax.y)
-		{
-			vtxMax.y = vtx.y;
-		}
-
-		pVtxBuff += dwSizeFVF;		//頂点フォーマットのサイズ分ポインタを進める
-	}
-	m_vtxMax = vtxMax;
-	m_vtxMin = vtxMin;
-
-	//アンロック
-	m_pMesh->UnlockVertexBuffer();
 
 	return S_OK;
 }
@@ -261,6 +192,9 @@ void CObjectX::Update(void)
 //オブジェクトの描画
 void CObjectX::Draw(void)
 {
+	//モデルデータを取得
+	CModelManager::MODEL_DATA* pData = CManager::GetModelManager()->GetModelData(m_nIdxModel);
+
 	//レンダラーを取得
 	CRenderer* renderer = CManager::GetRenderer();
 
@@ -268,8 +202,6 @@ void CObjectX::Draw(void)
 	LPDIRECT3DDEVICE9 pDevice = renderer->GetDevice();
 
 	D3DXMATRIX mtxRot, mtxTrans;					//計算用マトリックス
-	D3DMATERIAL9 matDef;							//現在のマテリアル保存用
-	D3DXMATERIAL* pMat;								//マテリアルデータへのポインタ
 
 	//ワールドマトリックスの初期化
 	D3DXMatrixIdentity(&m_mtxWorld);
@@ -289,26 +221,16 @@ void CObjectX::Draw(void)
 	//ワールドマトリックスの設定
 	pDevice->SetTransform(D3DTS_WORLD, &m_mtxWorld);
 
-	//現在のマテリアルを取得
-	pDevice->GetMaterial(&matDef);
+	//=========================================================================
+	//モデル管理クラスを使う場合
+	D3DXMATERIAL* pMat = (D3DXMATERIAL*)pData->pBuffMat->GetBufferPointer();
 
-	//マテリアルデータへのポインタを取得
-	pMat = (D3DXMATERIAL*)m_pBuffMat->GetBufferPointer();
-
-	for (int nCntMat = 0; nCntMat < (int)m_dwNumMat; nCntMat++)
+	for (int nCntMat = 0; nCntMat < (int)pData->dwNumMat; nCntMat++)
 	{
-		//マテリアルの設定
 		pDevice->SetMaterial(&pMat[nCntMat].MatD3D);
-
-		//テクスチャの設定
-		pDevice->SetTexture(0, CManager::GetTexture()->GetAddres(m_nIdxTexture[nCntMat]));	
-
-		//モデル(パーツ)の描画
-		m_pMesh->DrawSubset(nCntMat);
+		pDevice->SetTexture(0, CManager::GetTexture()->GetAddres(pData->nIdxTexture[nCntMat]));
+		pData->pMesh->DrawSubset(nCntMat);
 	}
-
-	//保存していたマテリアルを戻す
-	pDevice->SetMaterial(&matDef);
 }
 
 #if 0

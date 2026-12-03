@@ -75,6 +75,7 @@ private:
 
 	static bool m_bWallClim;//•Ç“o‚èó‘Ô
 	static int m_wallnum;//•Ç“o‚èó‘Ô
+	int m_nIdxModel;
 };
 
 #endif

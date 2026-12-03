@@ -331,18 +331,19 @@ void CTarget::Update(void)
 			m_Center.x = m_pos.x + (m_vtxMax.x + m_vtxMin.x) * 0.5f;
 			m_Center.z = m_pos.z + (m_vtxMax.z + m_vtxMin.z) * 0.5f;
 		}
-
-		if (m_pRange != NULL)
-		{
-			D3DXVECTOR3 rangePos = m_pos;
-			if (m_type == TYPE_FAN)
-			{
-				rangePos.x -= sinf(m_rot.y) * TARGET_FAN_FORWARD_OFFSET;
-				rangePos.z -= cosf(m_rot.y) * TARGET_FAN_FORWARD_OFFSET;
-			}
-			m_pRange->SetPosition(rangePos);
-		}
 	}
+
+	if (m_pRange != NULL)
+	{
+		D3DXVECTOR3 rangePos = m_pos;
+		if (m_type == TYPE_FAN)
+		{
+			rangePos.x -= sinf(m_rot.y) * TARGET_FAN_FORWARD_OFFSET;
+			rangePos.z -= cosf(m_rot.y) * TARGET_FAN_FORWARD_OFFSET;
+		}
+		m_pRange->SetPosition(rangePos);
+	}
+
 	CManager::GetDebugproc()->PrintDebugProc("\nç∂%.2f | âE%.2f\n", leftDistance, rightDistance);
 
 	if (CollisionPlayer() == true && m_bCollisionOld != true)

@@ -31,8 +31,10 @@
 #define CAMERA_SPIDER_DIST   (100.0f)           //クモ型時の距離
 #define CAMERA_SPIDER_AT_Y   (15.0f)            //クモ型時の注視点高さ
 
-#define CAMERA_CANNON_DIST   (25.0f)            //銃型時の距離
-#define CAMERA_CANNON_AT_Y   (20.0f)            //銃型時の注視点高さ
+#define CAMERA_CANNON_DIST   (80.0f)           //銃型時の距離
+#define CAMERA_CANNON_AT_Y   (30.0f)            //銃型時の注視点高さ
+#define CAMERA_CANNON_SHOULDER_OFFSET (32.0f)  //銃型時にカメラを肩側へずらす距離
+#define CAMERA_CANNON_AIM_DISTANCE    (200.0f) //銃型時にプレイヤー前方へ置く注視点の距離
 
 
 //人型とクモ型で、それぞれ独立して上下視点の高さ範囲を調整する。
@@ -261,13 +263,15 @@ void CCamera::UpdateInput(UPDATE_CONTEXT& context)
 		const float pitch = D3DXToRadian(m_cannonVertOffset);
 		const float horizontalDist = m_angle.z * cosf(pitch);
 
-		m_posRDest.x = context.posPlayer.x;
-		m_posRDest.y = context.posPlayer.y + CAMERA_CANNON_AT_Y;
-		m_posRDest.z = context.posPlayer.z;
+		//肩越し視点になるよう、注視点をプレイヤー前方へ置く
+		m_posRDest.x = context.posPlayer.x + sinf(m_rot.y) * CAMERA_CANNON_AIM_DISTANCE;
+		m_posRDest.y = context.posPlayer.y + CAMERA_CANNON_AT_Y - tanf(pitch) * CAMERA_CANNON_AIM_DISTANCE;
+		m_posRDest.z = context.posPlayer.z + cosf(m_rot.y) * CAMERA_CANNON_AIM_DISTANCE;
 
-		m_posVDest.x = context.posPlayer.x - sinf(m_rot.y) * horizontalDist;
-		m_posVDest.y = m_posRDest.y + sinf(pitch) * m_angle.z;
-		m_posVDest.z = context.posPlayer.z - cosf(m_rot.y) * horizontalDist;
+		//カメラを後方かつ肩側へ配置し、プレイヤーが画面左寄りに見える構図にする
+		m_posVDest.x = context.posPlayer.x - sinf(m_rot.y) * horizontalDist + cosf(m_rot.y) * CAMERA_CANNON_SHOULDER_OFFSET;
+		m_posVDest.y = context.posPlayer.y + CAMERA_CANNON_AT_Y + sinf(pitch) * m_angle.z;
+		m_posVDest.z = context.posPlayer.z - cosf(m_rot.y) * horizontalDist - sinf(m_rot.y) * CAMERA_CANNON_SHOULDER_OFFSET;
 	}
 	else
 	{
@@ -384,11 +388,15 @@ void CCamera::UpdateStickInput(UPDATE_CONTEXT& context)
 				m_rot.y -= D3DX_PI * 2.0f;
 			}
 
-			float offsetDist = (context.pInputKey->GetPress(DIK_W) || context.pInputKey->GetPress(DIK_A) ||
+			//銃形態は専用の肩越し座標を使うため、通常形態の視点座標を直接更新しない。
+			if (context.bIsCannonMode == false)
+			{
+				float offsetDist = (context.pInputKey->GetPress(DIK_W) || context.pInputKey->GetPress(DIK_A) ||
 				context.pInputKey->GetPress(DIK_S) || context.pInputKey->GetPress(DIK_D)) ? 20.0f : 0.0f;
 
-			m_posV.x = m_posR.x + sinf(m_rot.y + D3DX_PI) * (m_angle.z + offsetDist);
-			m_posV.z = m_posR.z + cosf(m_rot.y + D3DX_PI) * (m_angle.z + offsetDist);
+				m_posV.x = m_posR.x + sinf(m_rot.y + D3DX_PI) * (m_angle.z + offsetDist);
+				m_posV.z = m_posR.z + cosf(m_rot.y + D3DX_PI) * (m_angle.z + offsetDist);
+			}
 		}
 	}
 }
@@ -431,11 +439,15 @@ void CCamera::UpdateKeyboardYaw(const UPDATE_CONTEXT& context)
 			m_rot.y -= D3DX_PI * 2.0f;
 		}
 
-		float offsetDist = (context.pInputKey->GetPress(DIK_W) || context.pInputKey->GetPress(DIK_A) ||
+		//銃形態は専用の肩越し座標を使うため、通常形態の視点座標を直接更新しない。
+		if (context.bIsCannonMode == false)
+		{
+			float offsetDist = (context.pInputKey->GetPress(DIK_W) || context.pInputKey->GetPress(DIK_A) ||
 			context.pInputKey->GetPress(DIK_S) || context.pInputKey->GetPress(DIK_D)) ? 20.0f : 0.0f;
 
-		m_posV.x = m_posR.x + sinf(m_rot.y + D3DX_PI) * (m_angle.z + offsetDist);
-		m_posV.z = m_posR.z + cosf(m_rot.y + D3DX_PI) * (m_angle.z + offsetDist);
+			m_posV.x = m_posR.x + sinf(m_rot.y + D3DX_PI) * (m_angle.z + offsetDist);
+			m_posV.z = m_posR.z + cosf(m_rot.y + D3DX_PI) * (m_angle.z + offsetDist);
+		}
 	}
 
 	if (context.pInputKey->GetPress(DIK_LEFT) == true || context.pInputKey->GetPress(DIK_LSHIFT) == true)
@@ -454,11 +466,15 @@ void CCamera::UpdateKeyboardYaw(const UPDATE_CONTEXT& context)
 			m_rot.y += D3DX_PI * 2.0f;
 		}
 
-		float offsetDist = (context.pInputKey->GetPress(DIK_W) || context.pInputKey->GetPress(DIK_A) ||
+		//銃形態は専用の肩越し座標を使うため、通常形態の視点座標を直接更新しない。
+		if (context.bIsCannonMode == false)
+		{
+			float offsetDist = (context.pInputKey->GetPress(DIK_W) || context.pInputKey->GetPress(DIK_A) ||
 			context.pInputKey->GetPress(DIK_S) || context.pInputKey->GetPress(DIK_D)) ? 20.0f : 0.0f;
 
-		m_posV.x = m_posR.x + sinf(m_rot.y + D3DX_PI) * (m_angle.z + offsetDist);
-		m_posV.z = m_posR.z + cosf(m_rot.y + D3DX_PI) * (m_angle.z + offsetDist);
+			m_posV.x = m_posR.x + sinf(m_rot.y + D3DX_PI) * (m_angle.z + offsetDist);
+			m_posV.z = m_posR.z + cosf(m_rot.y + D3DX_PI) * (m_angle.z + offsetDist);
+		}
 	}
 }
 

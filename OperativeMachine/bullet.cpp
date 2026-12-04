@@ -148,7 +148,7 @@ void CBullet::Update(void)
     //-----------------------------------------------------------------------------------
     //発射位置から照準レイ上の点まで飛ばし、到達後は照準レイに沿って直進させる
     //-----------------------------------------------------------------------------------
-    CEffect::Create(CEffect::TEX_NONE, m_pos, D3DXVECTOR3(0.0f, 0.0f, 0.0f), D3DXVECTOR3(7.0f, 6.0f, 0.0f), COLOR_NORMAL, 10);
+    CEffect::Create(CEffect::TEX_NONE, m_pos, D3DXVECTOR3(0.0f, 0.0f, 0.0f), D3DXVECTOR3(5.0f, 5.0f, 0.0f), COLOR_NORMAL, 10);
 
     //クロスヘアからまっすぐ飛ばす処理
     const D3DXVECTOR3 previousPos = m_pos;

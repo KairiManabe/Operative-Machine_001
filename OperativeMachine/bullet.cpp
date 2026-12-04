@@ -189,39 +189,43 @@ void CBullet::Update(void)
         wallCount = CGame::GetNumModelWall();
     }
 
-    //1フレーム分の移動を細かく確認し、高速弾が薄い壁をすり抜けないようにする。
-    const D3DXVECTOR3 finalPos = m_pos;
-    const D3DXVECTOR3 frameDelta = finalPos - previousPos;
-    const float frameDistance = D3DXVec3Length(&frameDelta);
-    const float collisionStep = max(1.0f, m_fCollisionSize * 0.5f);
-    const int collisionSamples = max(1, (int)ceilf(frameDistance / collisionStep));
+    //1フレーム分の移動を細かく確認
+    const D3DXVECTOR3 finalPos = m_pos; //このフレームで本来到達する位置を保存
+    const D3DXVECTOR3 frameDelta = finalPos - previousPos; //前フレーム位置からの移動ベクトル
+    const float frameDistance = D3DXVec3Length(&frameDelta); //1フレーム中に進む距離
+    const float collisionStep = max(1.0f, m_fCollisionSize * 0.5f); //判定間隔を弾半径の半分以下にする
+    const int collisionSamples = max(1, (int)ceilf(frameDistance / collisionStep)); //移動距離に応じた判定回数
 
     for (int nSample = 1; nSample <= collisionSamples; nSample++)
     {
-        const float sampleRate = (float)nSample / (float)collisionSamples;
-        m_pos = previousPos + frameDelta * sampleRate;
-        CBillboard::SetPosition(m_pos);
+        //前フレーム位置から到達位置まで、等間隔に弾を移動させて衝突を確認
+        const float sampleRate = (float)nSample / (float)collisionSamples; //移動区間上の割合
+        m_pos = previousPos + frameDelta * sampleRate; //この判定回の弾の位置。
+        CBillboard::SetPosition(m_pos); //描画用の基底クラス側にも同じ位置を反映
 
+        //モデル管理された壁を先に調べ、交差した時点で弾の更新を終了
         for (int nCntWall = 0; nCntWall < wallCount; nCntWall++)
         {
             if (walls[nCntWall] != NULL && walls[nCntWall]->CollisionBullet(this) == true)
             {
                 Uninit();
-                return; //壁に当たった後の処理を続けず、弾を一度だけ終了する。
+                return; //壁に当たった後の処理を続けない
             }
         }
 
+        //ポリゴン壁も同じ移動サンプル位置で調べ、すり抜けを防ぐ
         for (int nCntWall = 0; nCntWall < CWall::GetNumAll(); nCntWall++)
         {
             if (pWall[nCntWall] != NULL && pWall[nCntWall]->CollisionBullet(this) == true)
             {//壁に当たっていたら終了するy
                 CParticle::Create(CEffect::TEX_CIRCLE, CParticle::TYPE_GATE, m_pos, D3DXVECTOR3(1.0f, 1.0f, 0.0f), COLOR_RED, 30, 2);
                 Uninit();
-                return; //壁に当たった後の処理を続けず、弾を一度だけ終了する。
+                return; //壁に当たった後の処理を続けない
             }
         }
     }
 
+    //全サンプルで衝突しなかった場合だけ、本来の到達位置に戻す。
     m_pos = finalPos;
     CBillboard::SetPosition(m_pos);
 

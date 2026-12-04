@@ -75,6 +75,7 @@ private:
 	void ClampVert(const UPDATE_CONTEXT& context);
 	void UpdateKeyboardYaw(const UPDATE_CONTEXT& context);
 	void CameraPositions(void);
+	//プレイヤーの高さからカメラまでレイを飛ばし、区間内にある壁だけを透過対象にする
 	void WallRayCamera(const D3DXVECTOR3& posPlayer);
 	void PrintCameraDebug(const UPDATE_CONTEXT& context);
 

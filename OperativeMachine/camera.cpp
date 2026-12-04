@@ -498,15 +498,17 @@ void CCamera::WallRayCamera(const D3DXVECTOR3& posPlayer)
 {
 	//壁判定・遮蔽物回避(レイキャスト)
 	//カメラを押し出さず、カメラとプレイヤーの間にある壁を透過対象にする。
+	//前方の注視点ではなく、実際のプレイヤー位置からカメラまでを判定する。
 	D3DXVECTOR3 rayStart = posPlayer;
-	//銃形態では前方の照準点ではなく、プレイヤーの高さを始点にする。
+	//プレイヤーの高さに合わせて、足元ではなく胴体付近からレイを開始する。
 	rayStart.y += m_angle.y;
+	//始点から現在のカメラ位置までの区間だけを、遮蔽判定の対象にする。
 	D3DXVECTOR3 rayDir = m_posV - rayStart;
 	float fullDist = D3DXVec3Length(&rayDir); //D3DXVec3Length→ベクトルの長さ
 
 	if (fullDist > 0.0001f)
 	{
-		D3DXVec3Normalize(&rayDir, &rayDir);
+		//壁モデルを順番に調べ、各壁の透過状態をこのフレームの結果で更新する。
 
 		for (int nPriority = 0; nPriority < PRIORITY_MAX; nPriority++)
 		{
@@ -520,10 +522,11 @@ void CCamera::WallRayCamera(const D3DXVECTOR3& posPlayer)
 					//毎フレーム判定を初期化し、視線を遮る壁だけを透過対象にする。
 					pObjX->SetCameraTransparent(false);
 
+					//壁が描画に使う共有メッシュとワールド行列を取得して、実モデルにレイを当てる。
 					LPD3DXMESH pMesh = pObjX->GetMesh();
 					D3DXMATRIX mtxWorld = pObjX->GetWorldMatrix();
 
-					float hitDist = 0.0f;
+					float hitDist = 0.0f; //交点までの距離を受け取る
 					if (CheckRayToCamera(pMesh, mtxWorld, rayStart, m_posV, &hitDist))
 					{//レイを使った判定
 						pObjX->SetCameraTransparent(true);

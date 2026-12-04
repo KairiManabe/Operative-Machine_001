@@ -31,6 +31,7 @@
 //マクロ定義-------------------------------------------------------------------
 #define COLLISION_MODEL_W		(15.0f)
 #define COLLISION_MODEL_H		(10.0f)
+#define TRANSPARENCY			(0.25f)
 
 //静的メンバ変数宣言-----------------------------------------------------------
 bool CObjectX::m_bWallClim = false;
@@ -246,6 +247,7 @@ void CObjectX::Draw(void)
 	DWORD oldSrcBlend = D3DBLEND_SRCALPHA;
 	DWORD oldDestBlend = D3DBLEND_INVSRCALPHA;
 	DWORD oldColorVertex = TRUE;
+
 	if (m_bCameraTransparent == true)
 	{
 		pDevice->GetRenderState(D3DRS_ZWRITEENABLE, &oldZWrite);
@@ -265,7 +267,7 @@ void CObjectX::Draw(void)
 		D3DMATERIAL9 material = pMat[nCntMat].MatD3D;
 		if (m_bCameraTransparent == true)
 		{
-			material.Diffuse.a = 0.35f; //アルファ値を下げて壁を半透明にする
+			material.Diffuse.a = TRANSPARENCY; //アルファ値を下げて壁を半透明にする
 		}
 		pDevice->SetMaterial(&material);
 		pDevice->SetTexture(0, CManager::GetTexture()->GetAddres(pData->nIdxTexture[nCntMat]));

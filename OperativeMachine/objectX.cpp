@@ -55,6 +55,7 @@ CObjectX::CObjectX(int nPriority) :CObject(nPriority)
 	m_rot = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
 	m_size = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
 	m_col = D3DCOLOR_RGBA(255, 255, 255, 255);
+	m_bCameraTransparent = false; //初期状態では壁を透過しない
 	m_pFileName = {};
 	m_type = TYPE_WALL;
 }
@@ -115,6 +116,20 @@ HRESULT CObjectX::Init(D3DXVECTOR3 pos, D3DXVECTOR3 size)
 	}
 
 	return S_OK;
+}
+
+//=============================================================================
+//レイ判定で使う、モデル管理クラス上の共有メッシュを取得する。
+LPD3DXMESH CObjectX::GetMesh(void) const
+{
+	CModelManager* pModelManager = CManager::GetModelManager();
+	if (pModelManager == NULL)
+	{
+		return NULL;
+	}
+
+	CModelManager::MODEL_DATA* pModelData = pModelManager->GetModelData(m_nIdxModel);
+	return (pModelData != NULL) ? pModelData->pMesh : NULL;
 }
 
 //=============================================================================
@@ -185,7 +200,7 @@ void CObjectX::Update(void)
 	}
 
 	//カメラの当たり判定
-	CollisionCamera();
+	//カメラとの遮蔽判定はカメラ側のレイ判定で行い、間にある壁を透過させる。
 }
 
 //=============================================================================
@@ -225,11 +240,45 @@ void CObjectX::Draw(void)
 	//モデル管理クラスを使う場合
 	D3DXMATERIAL* pMat = (D3DXMATERIAL*)pData->pBuffMat->GetBufferPointer();
 
+	//透過壁では深度を書き込まず、背後にいるプレイヤーも描画できるようにする。
+	DWORD oldZWrite = TRUE;
+	DWORD oldAlphaBlend = TRUE;
+	DWORD oldSrcBlend = D3DBLEND_SRCALPHA;
+	DWORD oldDestBlend = D3DBLEND_INVSRCALPHA;
+	DWORD oldColorVertex = TRUE;
+	if (m_bCameraTransparent == true)
+	{
+		pDevice->GetRenderState(D3DRS_ZWRITEENABLE, &oldZWrite);
+		pDevice->GetRenderState(D3DRS_ALPHABLENDENABLE, &oldAlphaBlend);
+		pDevice->GetRenderState(D3DRS_SRCBLEND, &oldSrcBlend);
+		pDevice->GetRenderState(D3DRS_DESTBLEND, &oldDestBlend);
+		pDevice->GetRenderState(D3DRS_COLORVERTEX, &oldColorVertex);
+		pDevice->SetRenderState(D3DRS_COLORVERTEX, FALSE);
+		pDevice->SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
+		pDevice->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+		pDevice->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+		pDevice->SetRenderState(D3DRS_ZWRITEENABLE, FALSE);
+	}
+
 	for (int nCntMat = 0; nCntMat < (int)pData->dwNumMat; nCntMat++)
 	{
-		pDevice->SetMaterial(&pMat[nCntMat].MatD3D);
+		D3DMATERIAL9 material = pMat[nCntMat].MatD3D;
+		if (m_bCameraTransparent == true)
+		{
+			material.Diffuse.a = 0.35f; //アルファ値を下げて壁を半透明にする
+		}
+		pDevice->SetMaterial(&material);
 		pDevice->SetTexture(0, CManager::GetTexture()->GetAddres(pData->nIdxTexture[nCntMat]));
 		pData->pMesh->DrawSubset(nCntMat);
+	}
+
+	if (m_bCameraTransparent == true)
+	{
+		pDevice->SetRenderState(D3DRS_ZWRITEENABLE, oldZWrite);
+		pDevice->SetRenderState(D3DRS_ALPHABLENDENABLE, oldAlphaBlend);
+		pDevice->SetRenderState(D3DRS_SRCBLEND, oldSrcBlend);
+		pDevice->SetRenderState(D3DRS_DESTBLEND, oldDestBlend);
+		pDevice->SetRenderState(D3DRS_COLORVERTEX, oldColorVertex);
 	}
 }
 
@@ -664,3 +713,4 @@ bool CObjectX::CollisionCamera(void)
 	}
 	return false;
 }
+

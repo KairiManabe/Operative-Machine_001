@@ -39,6 +39,7 @@ public:
 	void Uninit(void);
 	void Update(void);
 	void Draw(void);
+	void SetCameraTransparent(const bool bTransparent) { m_bCameraTransparent = bTransparent; }
 	void SetPosition(const D3DXVECTOR3 pos);
 	void SetColor(D3DXCOLOR col) { m_col = col; }
 	D3DXVECTOR3 GetPosition(void) { return m_pos; }
@@ -47,7 +48,7 @@ public:
 	D3DXVECTOR3 GetMinBounds(void) const { return m_vtxMin; }
 	D3DXVECTOR3 GetMaxBounds(void) const { return m_vtxMax; }
 	D3DXVECTOR3 GetEnemyPos(void) { return m_enemyPos; }
-	LPD3DXMESH GetMesh(void) const { return m_pMesh; }
+	LPD3DXMESH GetMesh(void) const; //登録済みモデルの共有メッシュを取得
 	D3DXMATRIX GetWorldMatrix(void) const { return m_mtxWorld; }
 	TYPE GetType(void) const { return m_type; }
 
@@ -72,6 +73,7 @@ private:
 	D3DXVECTOR3 m_rot;
 	D3DXVECTOR3 m_size;		//サイズ
 	D3DXCOLOR m_col;		//色
+	bool m_bCameraTransparent; //カメラとプレイヤーの間にある壁を透過する状態
 	TYPE m_type;			//オブジェクトのタイプ
 	D3DXVECTOR3 m_enemyPos;	//敵の押し出し用メモ
 

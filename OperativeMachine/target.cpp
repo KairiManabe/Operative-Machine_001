@@ -339,6 +339,7 @@ void CTarget::Update(void)
 		if (m_type == TYPE_FAN)
 		{
 			rangePos.x -= sinf(m_rot.y) * TARGET_FAN_FORWARD_OFFSET;
+			rangePos.y = 0.1f;
 			rangePos.z -= cosf(m_rot.y) * TARGET_FAN_FORWARD_OFFSET;
 		}
 		m_pRange->SetPosition(rangePos);

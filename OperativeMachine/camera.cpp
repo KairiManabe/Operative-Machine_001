@@ -25,14 +25,14 @@
 #include "objectX.h"
 
 //マクロ定義 ------------------------------------------------------------------
-#define CAMERA_HUMAN_DIST    (CAMERA_ANGLE_PZ)  //人型時の距離
-#define CAMERA_HUMAN_AT_Y    (70.0f)            //人型時の注視点高さ
+#define CAMERA_HUMAN_DIST    (CAMERA_ANGLE_PZ)	//人型時の距離
+#define CAMERA_HUMAN_AT_Y    (70.0f)			//人型時の注視点高さ
 
-#define CAMERA_SPIDER_DIST   (100.0f)           //クモ型時の距離
-#define CAMERA_SPIDER_AT_Y   (15.0f)            //クモ型時の注視点高さ
+#define CAMERA_SPIDER_DIST   (100.0f)          //クモ型時の距離
+#define CAMERA_SPIDER_AT_Y   (15.0f)           //クモ型時の注視点高さ
 
-#define CAMERA_CANNON_DIST   (80.0f)           //銃型時の距離
-#define CAMERA_CANNON_AT_Y   (30.0f)            //銃型時の注視点高さ
+#define CAMERA_CANNON_DIST   (80.0f)			//銃型時の距離
+#define CAMERA_CANNON_AT_Y   (30.0f)           //銃型時の注視点高さ
 #define CAMERA_CANNON_SHOULDER_OFFSET (32.0f)  //銃型時にカメラを肩側へずらす距離
 #define CAMERA_CANNON_AIM_DISTANCE    (200.0f) //銃型時にプレイヤー前方へ置く注視点の距離
 
@@ -46,7 +46,7 @@
 //銃型は-の方が上を向く
 #define CAMERA_CANNON_VERTICAL_MAX (-25.0f)
 #define CAMERA_CANNON_VERTICAL_MIN (5.0f)
-#define CAMERA_CANNON_MOVESPEED		(0.5f)	//銃形態時のカメラ速度
+#define CAMERA_CANNON_MOVESPEED		(0.1f)		//銃形態時のカメラ速度
 
 //=============================================================================
 //コンストラクタ
@@ -137,8 +137,8 @@ void CCamera::Update(void)
 	//視点と注視点を目標位置へなめらかに移動
 	CameraPositions();
 
-	//壁との衝突を調べ、カメラのめり込みを防ぐ
-	WallRayCamera();
+	//壁との衝突を調べ、視線を遮る壁モデルを透過対象にする
+	WallRayCamera(context.posPlayer);
 
 	//カメラ座標と向きをデバッグ表示する
 	PrintCameraDebug(context);
@@ -493,18 +493,20 @@ void CCamera::CameraPositions(void)
 }
 
 //=============================================================================
-//壁とのレイ判定を行い、カメラが遮蔽物に入らないようにする。
-void CCamera::WallRayCamera(void)
+//壁とのレイ判定を行い、カメラとプレイヤーの間にある壁を透過させる。
+void CCamera::WallRayCamera(const D3DXVECTOR3& posPlayer)
 {
 	//壁判定・遮蔽物回避(レイキャスト)
-	D3DXVECTOR3 rayDir = m_posV - m_posR;
+	//カメラを押し出さず、カメラとプレイヤーの間にある壁を透過対象にする。
+	D3DXVECTOR3 rayStart = posPlayer;
+	//銃形態では前方の照準点ではなく、プレイヤーの高さを始点にする。
+	rayStart.y += m_angle.y;
+	D3DXVECTOR3 rayDir = m_posV - rayStart;
 	float fullDist = D3DXVec3Length(&rayDir); //D3DXVec3Length→ベクトルの長さ
 
 	if (fullDist > 0.0001f)
 	{
 		D3DXVec3Normalize(&rayDir, &rayDir);
-		float closestHitDist = fullDist;
-		bool bHitAny = false;
 
 		for (int nPriority = 0; nPriority < PRIORITY_MAX; nPriority++)
 		{
@@ -515,32 +517,33 @@ void CCamera::WallRayCamera(void)
 
 				if (pObjX != NULL && pObjX->GetType() == CObjectX::TYPE_WALL)
 				{
+					//毎フレーム判定を初期化し、視線を遮る壁だけを透過対象にする。
+					pObjX->SetCameraTransparent(false);
+
 					LPD3DXMESH pMesh = pObjX->GetMesh();
 					D3DXMATRIX mtxWorld = pObjX->GetWorldMatrix();
 
 					float hitDist = 0.0f;
-					if (CheckRayToCamera(pMesh, mtxWorld, m_posR, m_posV, &hitDist))
+					if (CheckRayToCamera(pMesh, mtxWorld, rayStart, m_posV, &hitDist))
 					{//レイを使った判定
-						if (hitDist < closestHitDist)
-						{
-							closestHitDist = hitDist;
-							bHitAny = true;
-						}
+						pObjX->SetCameraTransparent(true);
 					}
 				}
 			}
 		}
-
-		if (bHitAny == true)
-		{
-			//壁とカメラの間のマージンを小さくして、極端に近づきすぎるのを防止
-			float margin = 5.0f;
-			float adjustedDist = max(20.0f, closestHitDist - margin); //最低距離を20.0fに保持
-			m_posV = m_posR + rayDir * adjustedDist;
-		}
 	}
-}
 
+	//従来のカメラ押し出し処理は、壁モデルの透過に置き換えたため無効化して残す。
+#if 0
+	if (bHitAny == true)
+	{
+		//壁とカメラの間のマージンを小さくして、極端に近づきすぎるのを防止
+		float margin = 5.0f;
+		float adjustedDist = max(20.0f, closestHitDist - margin); //最低距離を20.0fに保持
+		m_posV = m_posR + rayDir * adjustedDist;
+	}
+#endif
+}
 //=============================================================================
 //デバッグ用にカメラ座標と視点角を出力する。
 void CCamera::PrintCameraDebug(const UPDATE_CONTEXT& context)

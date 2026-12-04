@@ -189,28 +189,46 @@ void CBullet::Update(void)
         wallCount = CGame::GetNumModelWall();
     }
 
-    for (int nCntWall = 0; nCntWall < wallCount; nCntWall++)
+    //1フレーム分の移動を細かく確認し、高速弾が薄い壁をすり抜けないようにする。
+    const D3DXVECTOR3 finalPos = m_pos;
+    const D3DXVECTOR3 frameDelta = finalPos - previousPos;
+    const float frameDistance = D3DXVec3Length(&frameDelta);
+    const float collisionStep = max(1.0f, m_fCollisionSize * 0.5f);
+    const int collisionSamples = max(1, (int)ceilf(frameDistance / collisionStep));
+
+    for (int nSample = 1; nSample <= collisionSamples; nSample++)
     {
-        if (walls[nCntWall]->CollisionBullet(this) == true)
+        const float sampleRate = (float)nSample / (float)collisionSamples;
+        m_pos = previousPos + frameDelta * sampleRate;
+        CBillboard::SetPosition(m_pos);
+
+        for (int nCntWall = 0; nCntWall < wallCount; nCntWall++)
         {
-            Uninit();
+            if (walls[nCntWall] != NULL && walls[nCntWall]->CollisionBullet(this) == true)
+            {
+                Uninit();
+                return; //壁に当たった後の処理を続けず、弾を一度だけ終了する。
+            }
+        }
+
+        for (int nCntWall = 0; nCntWall < CWall::GetNumAll(); nCntWall++)
+        {
+            if (pWall[nCntWall] != NULL && pWall[nCntWall]->CollisionBullet(this) == true)
+            {//壁に当たっていたら終了するy
+                CParticle::Create(CEffect::TEX_CIRCLE, CParticle::TYPE_GATE, m_pos, D3DXVECTOR3(1.0f, 1.0f, 0.0f), COLOR_RED, 30, 2);
+                Uninit();
+                return; //壁に当たった後の処理を続けず、弾を一度だけ終了する。
+            }
         }
     }
+
+    m_pos = finalPos;
+    CBillboard::SetPosition(m_pos);
 
     //サイズが大きい方をradiusに代入
     const float radius = (m_size.x > m_size.y) ? m_size.x : m_size.y;
 
     CollisionTarget(previousPos, m_pos, radius);
-
-    for (int nCntWall = 0; nCntWall < CWall::GetNumAll(); nCntWall++)
-    {
-        if (pWall[nCntWall]->CollisionBullet(this) == true)
-        {//壁に当たっていたら終了するy
-            CParticle::Create(CEffect::TEX_CIRCLE, CParticle::TYPE_GATE, m_pos, D3DXVECTOR3(1.0f, 1.0f, 0.0f), COLOR_RED, 30,2);
-
-            Uninit();
-        }
-    }
 
     CManager::GetDebugproc()->PrintDebugProc("\n弾のpos[X:%.2f | Y:%.2f | Z:%.2f]\n", m_pos.x, m_pos.y, m_pos.z);
 }

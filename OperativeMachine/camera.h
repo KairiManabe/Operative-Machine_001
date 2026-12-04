@@ -75,7 +75,7 @@ private:
 	void ClampVert(const UPDATE_CONTEXT& context);
 	void UpdateKeyboardYaw(const UPDATE_CONTEXT& context);
 	void CameraPositions(void);
-	void WallRayCamera(void);
+	void WallRayCamera(const D3DXVECTOR3& posPlayer);
 	void PrintCameraDebug(const UPDATE_CONTEXT& context);
 
 	D3DXVECTOR3 m_posV;				//Ž‹“_

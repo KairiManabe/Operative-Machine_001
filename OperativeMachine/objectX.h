@@ -11,6 +11,7 @@
 //インクルードファイル---------------------------------------------------------
 #include "main.h"
 #include "object.h"
+#include "bullet.h"
 
 //マクロ定義-------------------------------------------------------------------
 #define MAX_WALL	(100)
@@ -54,6 +55,7 @@ public:
 	bool CollisionEnemy(D3DXVECTOR3 pos, D3DXVECTOR3 size);
 	//bool CollisionGoal(void);
 	bool CollisionCamera(void);
+	bool CollisionBullet(CBullet* pBullet);
 
 	static bool GetWallClim(void) { return m_bWallClim; }
 private:

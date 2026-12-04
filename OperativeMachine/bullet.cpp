@@ -106,7 +106,7 @@ HRESULT CBullet::Init(D3DXVECTOR3 pos, D3DXVECTOR3 size)
     SetType(TYPE_BULLET);
 
     //ビルボードの初期化
-    HRESULT hr = CBillboard::Init(pos, size);
+    HRESULT hr = CBillboard::Init(pos, D3DXVECTOR3(size.x / 2.5f, size.y / 2.5f, size.z));
     if (FAILED(hr))
     {
         return hr;
@@ -145,12 +145,11 @@ void CBullet::Update(void)
         return;
     }
 
-    CWall **pWall = (CManager::GetScene()->GetMode() == CScene::MODE_GAME) ? CGame::GetWall() : CTutorial::GetWall();
-    
     //-----------------------------------------------------------------------------------
     //発射位置から照準レイ上の点まで飛ばし、到達後は照準レイに沿って直進させる
     //-----------------------------------------------------------------------------------
- 
+    CEffect::Create(CEffect::TEX_NONE, m_pos, D3DXVECTOR3(0.0f, 0.0f, 0.0f), D3DXVECTOR3(7.0f, 6.0f, 0.0f), COLOR_NORMAL, 10);
+
     //クロスヘアからまっすぐ飛ばす処理
     const D3DXVECTOR3 previousPos = m_pos;
     D3DXVECTOR3 frameMove = m_move;
@@ -179,7 +178,24 @@ void CBullet::Update(void)
     SetPosition(m_pos);
     m_nLife--;
 
-    CEffect::Create(CEffect::TEX_DIAMOND, m_pos, D3DXVECTOR3(0.0f, 0.0f, 0.0f), D3DXVECTOR3(7.0f, 50.0f, 0.0f), COLOR_NORMAL, 10);
+    CWall** pWall = (CManager::GetScene()->GetMode() == CScene::MODE_GAME) ? CGame::GetWall() : CTutorial::GetWall();
+
+    CObjectX** walls = NULL;
+    int wallCount = 0;
+    CScene* pScene = CManager::GetScene();
+    if (pScene->GetMode() == CScene::MODE_GAME)
+    {
+        walls = CGame::GetModelWall();
+        wallCount = CGame::GetNumModelWall();
+    }
+
+    for (int nCntWall = 0; nCntWall < wallCount; nCntWall++)
+    {
+        if (walls[nCntWall]->CollisionBullet(this) == true)
+        {
+            Uninit();
+        }
+    }
 
     //サイズが大きい方をradiusに代入
     const float radius = (m_size.x > m_size.y) ? m_size.x : m_size.y;

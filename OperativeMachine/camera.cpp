@@ -31,7 +31,7 @@
 #define CAMERA_SPIDER_DIST   (100.0f)           //クモ型時の距離
 #define CAMERA_SPIDER_AT_Y   (15.0f)            //クモ型時の注視点高さ
 
-#define CAMERA_CANNON_DIST   (20.0f)            //銃型時の距離
+#define CAMERA_CANNON_DIST   (25.0f)            //銃型時の距離
 #define CAMERA_CANNON_AT_Y   (20.0f)            //銃型時の注視点高さ
 
 
@@ -88,16 +88,16 @@ void CCamera::Update(void)
 {
 	UPDATE_CONTEXT context;
 
-	// デバッグ表示先を取得する。
+	//デバッグ表示先を取得する。
 	context.pDebug = CManager::GetDebugproc();
 
-	// キーボード入力を取得する。
+	//キーボード入力を取得する。
 	context.pInputKey = CManager::GetInputKeyboard();
 
-	// ゲームパッド入力を取得する。
+	//ゲームパッド入力を取得する。
 	context.pInputJoypad = CManager::GetInputJoypad();
 
-	// 現在のシーンを取得する。
+	//現在のシーンを取得する。
 	context.pScene = CManager::GetScene();
 
 	context.pPlayer = NULL;
@@ -236,7 +236,7 @@ void CCamera::UpdateInput(UPDATE_CONTEXT& context)
 		}
 		else
 		{
-			m_rot.x -= 2.0f; //Fキーでカメラ位置を高く
+			m_rot.x -= 2.0f;
 		}
 	}
 	if (context.pInputKey->GetPress(DIK_DOWN) == true)
@@ -251,7 +251,7 @@ void CCamera::UpdateInput(UPDATE_CONTEXT& context)
 		}
 		else
 		{
-			m_rot.x += 2.0f; //Rキーでカメラ位置を低く 
+			m_rot.x += 2.0f; 
 		}
 	}
 

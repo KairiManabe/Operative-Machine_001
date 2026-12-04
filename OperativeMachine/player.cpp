@@ -52,6 +52,7 @@
 #define HUMAN_SPEED     (1.0f)		 //人型の移動速度
 #define SPIDER_SPEED    (0.3f)		 //クモ型の移動速度（通常より下がる）
 #define CANNON_SPEED    (0.0f)		 //銃型の移動速度（移動不可にする）
+#define CANNON_BULLET_SPAWN_HEIGHT (15.0f) // 銃形態の弾の発射高さ。数値を変えると上下位置を調整できる。
 
 #define JUMP_POWER      (8.0f)		//ジャンプ力
 #define GRAVITY         (0.5f)		//重力
@@ -427,36 +428,47 @@ void CPlayer::Update(void)
 			SetMode(MODE_HUMAN);
 		}
 
-		//銃形態の時弾を発射できる
+				//銃形態の時弾を発射できる
 		if (CCrosshair::GetDisp() == true)
 		{
-			if (m_Mode == MODE_CANNON && (pScene->GetMode() == CScene::MODE_GAME || pScene->GetMode() == CScene::MODE_TUTORIAL))
+			// ゲームかチュートリアルの銃形態で、発射入力があった場合だけ処理する。
+			const bool isPlayScene = (pScene->GetMode() == CScene::MODE_GAME ||
+				pScene->GetMode() == CScene::MODE_TUTORIAL);
+			const bool isCannonMode = (m_Mode == MODE_CANNON);
+			const bool isFirePressed =
+				(pInputKeyboard != NULL && pInputKeyboard->GetTrigger(DIK_SPACE)) ||
+				(pInputJoypad != NULL && pInputJoypad->GetTrigger(JOYKEY_RB));
+
+			if (isCannonMode && isPlayScene && isFirePressed)
 			{
-				if (pInputKeyboard != NULL && pInputKeyboard->GetTrigger(DIK_SPACE) || pInputJoypad->GetTrigger(JOYKEY_RB))
+				//シーンがゲームかチュートリアルかによってGetするシーンを適応する
+				CCrosshair* pCrosshair = (pScene->GetMode() == CScene::MODE_GAME) ? CGame::GetCrosshair() : CTutorial::GetCrosshair();
+
+				//クロスヘアがないときは[CENTER_2DPOS]の値にする
+				D3DXVECTOR3 crosshairPos = (pCrosshair != NULL) ? pCrosshair->GetPosition() : CENTER_2DPOS;
+
+				//クロスヘア位置からカメラを通る照準レイを取得する。
+				D3DXVECTOR3 aimRay = pCamera->GetRayDirection(crosshairPos.x, crosshairPos.y);
+
+				//D3DXVec3LengthSq→ベクトルの二乗
+				if (D3DXVec3LengthSq(&aimRay) > 0.0001f)
 				{
-					//シーンがゲームかチュートリアルかによってGetするシーンを適応する
-					CCrosshair* pCrosshair = (pScene->GetMode() == CScene::MODE_GAME) ? CGame::GetCrosshair() : CTutorial::GetCrosshair();
+					//カメラの前方向を使い、プレイヤーの少し前に弾の発射位置を作る。
+					D3DXVECTOR3 cameraForward = pCamera->GetPositionR() - pCamera->GetPositionV();
+					D3DXVec3Normalize(&cameraForward, &cameraForward);
 
-					//クロスヘアがないときは[CENTER_2DPOS]の値にする
-					D3DXVECTOR3 crosshairPos = pCrosshair != NULL ? pCrosshair->GetPosition() : CENTER_2DPOS;
-					D3DXVECTOR3 aimRay = pCamera->GetRayDirection(crosshairPos.x, crosshairPos.y);
+					D3DXVECTOR3 bulletPos = m_pos + cameraForward * 35.0f;
+					bulletPos.y += CANNON_BULLET_SPAWN_HEIGHT;
 
-					//D3DXVec3LengthSq→ベクトルの二乗
-					if (D3DXVec3LengthSq(&aimRay) > 0.0001f)
-					{
-						D3DXVECTOR3 cameraForward = pCamera->GetPositionR() - pCamera->GetPositionV();
-						D3DXVec3Normalize(&cameraForward, &cameraForward);
+					//照準レイ上の目標点から、発射位置へ向かう弾の方向を計算する。
+					D3DXVECTOR3 aimPoint = pCamera->GetPositionV() + aimRay * BULLET_AIM_DISTANCE;
+					D3DXVECTOR3 direction = aimPoint - bulletPos;
+					const float distanceToStraight = D3DXVec3Length(&direction); //D3DXVec3Length→ベクトルの長さ
+					D3DXVec3Normalize(&direction, &direction);
 
-						D3DXVECTOR3 bulletPos = m_pos + cameraForward * 35.0f;
-						bulletPos.y += 45.0f;
-
-						D3DXVECTOR3 aimPoint = pCamera->GetPositionV() + aimRay * BULLET_AIM_DISTANCE;
-						D3DXVECTOR3 direction = aimPoint - bulletPos;
-                        const float distanceToStraight = D3DXVec3Length(&direction);	//D3DXVec3Length→ベクトルの長さ
-                        D3DXVec3Normalize(&direction, &direction);
-
-						CBullet::Create(bulletPos, D3DXVECTOR3(8.0f, 8.0f, 0.0f), direction * 55.0f, 120, aimRay * 55.0f, distanceToStraight);
-					}
+					//正規化した照準方向に弾速を掛けて弾を生成する。
+					CBullet::Create(bulletPos, D3DXVECTOR3(8.0f, 8.0f, 0.0f),
+						direction * 30.0f, 120, aimRay * 30.0f, distanceToStraight);
 				}
 			}
 		}

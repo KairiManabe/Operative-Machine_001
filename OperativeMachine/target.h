@@ -17,10 +17,12 @@
 
 //マクロ定義-------------------------------------------------------------------
 #define MAX_TARGET		(100)
-#define TARGET_FAN_ANGLE_DEGREES (75.0f)
-#define TARGET_FAN_FORWARD_OFFSET (100.0f)
-#define TARGET_WALL_CENTER_MAX_DIFF (220.0f) //距離差がこの値以上なら中央へ補正しない
-#define TARGET_PRIORITY	(4)		//自分のプライオリティを持っておく
+#define TARGET_FAN_ANGLE_DEGREES (90.0f)
+#define TARGET_FAN_RADIUS (250.0f)				//fanの半径。見た目と当たり判定を同じ値で拡縮する
+#define TARGET_FAN_TEXTURE_WIDTH (500.0f)
+#define TARGET_FAN_TEXTURE_HEIGHT (360.0f)
+#define TARGET_WALL_CENTER_MAX_DIFF (220.0f)	//距離差がこの値以上なら中央へ補正しない
+#define TARGET_PRIORITY	(4)						//自分のプライオリティを持っておく
 
 //前方宣言---------------------------------------------------------------------
 class CRange;		//敵の索敵範囲

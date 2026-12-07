@@ -79,7 +79,7 @@ CPlayer::CPlayer(int nPriority) :CObject(nPriority)
 
 	m_pos = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
 	m_size = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
-	m_rot = D3DXVECTOR3(0.0f, 1.57f, 0.0f);
+	m_rot = D3DXVECTOR3(0.0f, -1.57f, 0.0f);
 	m_move = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
 	m_col = D3DCOLOR_RGBA(255, 255, 255, 255);
 	m_bLand = false;

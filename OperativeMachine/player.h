@@ -68,6 +68,7 @@ public:
 	void LoadEnableString(char* aStrCpy, char* pStart);
 
 	void SetPosition(const D3DXVECTOR3 pos) { m_pos = pos; }
+	void SetRotation(const D3DXVECTOR3 rot) { m_rot = rot; }
 	void SetMode(const MODE mode);
 
 	D3DXVECTOR3 GetPosition(void) { return m_pos; }

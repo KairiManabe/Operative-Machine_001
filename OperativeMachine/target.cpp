@@ -202,13 +202,14 @@ HRESULT CTarget::Init(D3DXVECTOR3 pos, D3DXVECTOR3 size)
 	m_pMotion->Set(MOTIONTYPE_NEUTRAL, 15);
 
 	if (m_pRange == NULL && m_type == TYPE_FAN)
-	{//FANタイプの時
-		//敵の座標から少し前へずらす
+	{
+		// 半径を基準に、画像比率を保ったfanの描画サイズと位置を設定する。
+		const float fanHalfDepth = TARGET_FAN_RADIUS * 0.5f;
+		const float fanHalfWidth = fanHalfDepth * (TARGET_FAN_TEXTURE_WIDTH / TARGET_FAN_TEXTURE_HEIGHT);
 		D3DXVECTOR3 rangePos = m_pos;
-		rangePos.x -= sinf(m_rot.y) * TARGET_FAN_FORWARD_OFFSET;
-		rangePos.z -= cosf(m_rot.y) * TARGET_FAN_FORWARD_OFFSET;
-
-		m_pRange = CRange::Create(rangePos, D3DXVECTOR3(100.0f, 0.0f, 100.0f), m_rot, m_type);
+		rangePos.x -= sinf(m_rot.y) * fanHalfDepth;
+		rangePos.z -= cosf(m_rot.y) * fanHalfDepth;
+		m_pRange = CRange::Create(rangePos, D3DXVECTOR3(fanHalfWidth, 0.0f, fanHalfDepth), m_rot, m_type);
 	}
 
 	return S_OK;
@@ -306,28 +307,28 @@ void CTarget::Update(void)
 	float rightDistance;
 
 	//左右どれくらいの距離に壁があるかをとる
-	//							↓これは範囲
+	//							↓これは探す範囲
 	bool wall = DetectWallSides(500.0f, leftDistance, rightDistance);
 	float diff = leftDistance - rightDistance;
 
 	if (diff == 0.0f)
 	{
-		// 左右の距離が同じなので、移動しない。
+		//左右の距離が同じなので、移動しない。
 	}
 	else
 	{
 		if (fabsf(diff) >= TARGET_WALL_CENTER_MAX_DIFF)
 		{
-			// 距離差が設定値以上の場合は、ターゲットを補正しない。
+			//距離差が設定値以上の場合は、ターゲットを補正しない。
 		}
 		else if (wall && leftDistance >= 0.0f && rightDistance >= 0.0f && fabsf(diff) > 0.01f)
 		{
-			// 左右両側の壁が見つかった場合、距離差の半分だけ動かして中央に合わせる。
+			//左右両側の壁が見つかった場合、距離差の半分だけ動かして中央に合わせる。
 			const float moveToCenter = (rightDistance - leftDistance) * 0.5f;
 			m_pos.x += cosf(m_rot.y) * moveToCenter;
 			m_pos.z -= sinf(m_rot.y) * moveToCenter;
 
-			// 移動後の位置を、次の当たり判定と描画に使う中心座標へ反映する。
+			//移動後の位置を、次の当たり判定と描画に使う中心座標へ反映する。
 			m_Center.x = m_pos.x + (m_vtxMax.x + m_vtxMin.x) * 0.5f;
 			m_Center.z = m_pos.z + (m_vtxMax.z + m_vtxMin.z) * 0.5f;
 		}
@@ -338,9 +339,10 @@ void CTarget::Update(void)
 		D3DXVECTOR3 rangePos = m_pos;
 		if (m_type == TYPE_FAN)
 		{
-			rangePos.x -= sinf(m_rot.y) * TARGET_FAN_FORWARD_OFFSET;
+			const float fanHalfDepth = m_pRange->GetSize().z;
+			rangePos.x -= sinf(m_rot.y) * fanHalfDepth;
 			rangePos.y = 0.1f;
-			rangePos.z -= cosf(m_rot.y) * TARGET_FAN_FORWARD_OFFSET;
+			rangePos.z -= cosf(m_rot.y) * fanHalfDepth;
 		}
 		m_pRange->SetPosition(rangePos);
 	}
@@ -564,6 +566,7 @@ bool CTarget::DetectWallSides(float maxDistance, float& leftDistance, float& rig
 		m_pos.x + (m_vtxMin.x + m_vtxMax.x) * 0.5f,
 		m_pos.y + (m_vtxMin.y + m_vtxMax.y) * 0.5f,
 		m_pos.z + (m_vtxMin.z + m_vtxMax.z) * 0.5f);
+
 	const D3DXVECTOR3 leftDir(-cosf(m_rot.y), 0.0f, sinf(m_rot.y));
 	const D3DXVECTOR3 rightDir(cosf(m_rot.y), 0.0f, -sinf(m_rot.y));
 	const D3DXVECTOR3 leftEnd = rayStart + leftDir * maxDistance;

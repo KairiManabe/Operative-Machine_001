@@ -33,9 +33,8 @@
 
 #define CAMERA_CANNON_DIST   (80.0f)			//銃型時の距離
 #define CAMERA_CANNON_AT_Y   (30.0f)           //銃型時の注視点高さ
-#define CAMERA_CANNON_SHOULDER_OFFSET (32.0f)  //銃型時にカメラを肩側へずらす距離
+#define CAMERA_CANNON_SHOULDER_OFFSET (32.0f)  //銃型時にカメラを右側へずらす距離
 #define CAMERA_CANNON_AIM_DISTANCE    (200.0f) //銃型時にプレイヤー前方へ置く注視点の距離
-
 
 //人型とクモ型で、それぞれ独立して上下視点の高さ範囲を調整する。
 #define CAMERA_HUMAN_VERTICAL_MIN (-70.0f)
@@ -263,7 +262,7 @@ void CCamera::UpdateInput(UPDATE_CONTEXT& context)
 		const float pitch = D3DXToRadian(m_cannonVertOffset);
 		const float horizontalDist = m_angle.z * cosf(pitch);
 
-		//肩越し視点になるよう、注視点をプレイヤー前方へ置く
+		//TPS用視点になるよう、注視点をプレイヤー前方へ置く
 		m_posRDest.x = context.posPlayer.x + sinf(m_rot.y) * CAMERA_CANNON_AIM_DISTANCE;
 		m_posRDest.y = context.posPlayer.y + CAMERA_CANNON_AT_Y - tanf(pitch) * CAMERA_CANNON_AIM_DISTANCE;
 		m_posRDest.z = context.posPlayer.z + cosf(m_rot.y) * CAMERA_CANNON_AIM_DISTANCE;
@@ -388,7 +387,7 @@ void CCamera::UpdateStickInput(UPDATE_CONTEXT& context)
 				m_rot.y -= D3DX_PI * 2.0f;
 			}
 
-			//銃形態は専用の肩越し座標を使うため、通常形態の視点座標を直接更新しない。
+			//銃形態は専用のTPS用座標を使うため、通常形態の視点座標を直接更新しない。
 			if (context.bIsCannonMode == false)
 			{
 				float offsetDist = (context.pInputKey->GetPress(DIK_W) || context.pInputKey->GetPress(DIK_A) ||
@@ -439,7 +438,7 @@ void CCamera::UpdateKeyboardYaw(const UPDATE_CONTEXT& context)
 			m_rot.y -= D3DX_PI * 2.0f;
 		}
 
-		//銃形態は専用の肩越し座標を使うため、通常形態の視点座標を直接更新しない。
+		//銃形態は専用のTPS用座標を使うため、通常形態の視点座標を直接更新しない。
 		if (context.bIsCannonMode == false)
 		{
 			float offsetDist = (context.pInputKey->GetPress(DIK_W) || context.pInputKey->GetPress(DIK_A) ||
@@ -466,7 +465,7 @@ void CCamera::UpdateKeyboardYaw(const UPDATE_CONTEXT& context)
 			m_rot.y += D3DX_PI * 2.0f;
 		}
 
-		//銃形態は専用の肩越し座標を使うため、通常形態の視点座標を直接更新しない。
+		//銃形態は専用のTPS用座標を使うため、通常形態の視点座標を直接更新しない。
 		if (context.bIsCannonMode == false)
 		{
 			float offsetDist = (context.pInputKey->GetPress(DIK_W) || context.pInputKey->GetPress(DIK_A) ||
@@ -599,7 +598,7 @@ void CCamera::SetCamera(void)
 		D3DXToRadian(60.0f),		//視野角
 		(float)SCREEN_WIDTH / (float)SCREEN_HEIGHT,
 		10.0f,			//Z値の最小値
-		10000.0f);		//Z値の最大値
+		20000.0f);		//Z値の最大値
 
 	//プロジェクションマトリックスの設定
 	pDevice->SetTransform(D3DTS_PROJECTION, &m_mtxProjection);

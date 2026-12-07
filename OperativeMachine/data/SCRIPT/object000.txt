@@ -18,8 +18,9 @@ NUM_MODEL = 13
 #------------------------------------------------------------------------------
 OBJECTSET
 	TYPE = 0
-	POS = 0.0 0.0 0.0
+	POS = -4900.0 0.0 0.0
 	SIZE = 0.0 0.0 0.0
+	ROT = 0.0 -1.57 0.0
 END_SET
 
 #------------------------------------------------------------------------------
@@ -99,9 +100,9 @@ END_SET
 OBJECTSET
 	TYPE = 4
 	OBJECT_FILENAME = data/MODEL/object/wall002.x
-	POS = 0.0 0.0 200.0
+	POS = -5000.0 0.0 200.0
 	ROT = 0.0 0.0 0.0
-	WALL_COUNT = 13
+	WALL_COUNT = 5
 	WALL_DIRECTION = 1.0 0.0 0.0
 	WALL_SPACING = 400.0
 END_SET
@@ -109,9 +110,9 @@ END_SET
 OBJECTSET
 	TYPE = 4
 	OBJECT_FILENAME = data/MODEL/object/wall002.x
-	POS = 0.0 0.0 -200.0
+	POS =  -5000.0 0.0 -200.0
 	ROT = 0.0 0.0 0.0
-	WALL_COUNT = 13
+	WALL_COUNT = 5
 	WALL_DIRECTION = 1.0 0.0 0.0
 	WALL_SPACING = 400.0
 END_SET

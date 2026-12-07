@@ -26,6 +26,9 @@
 int CField::m_nIdxTexture = 0;
 int CField::m_nNumAll = 0;
 
+//マクロ定義-------------------------------------------------------------------
+#define FIELD_TEXSIZE		(25.0f)		//テクスチャの大きさ
+
 //=============================================================================
 //コンストラクタ
 CField::CField(int nPriority) :CObject(nPriority)
@@ -118,9 +121,9 @@ HRESULT CField::Init(D3DXVECTOR3 pos, D3DXVECTOR3 size)
 
 	//テクスチャ座標
 	pVtx[0].tex = D3DXVECTOR2(0.0f, 0.0f);
-	pVtx[1].tex = D3DXVECTOR2(12.0f, 0.0f);
-	pVtx[2].tex = D3DXVECTOR2(0.0f, 12.0f);
-	pVtx[3].tex = D3DXVECTOR2(12.0f, 12.0f);
+	pVtx[1].tex = D3DXVECTOR2(FIELD_TEXSIZE, 0.0f);
+	pVtx[2].tex = D3DXVECTOR2(0.0f, FIELD_TEXSIZE);
+	pVtx[3].tex = D3DXVECTOR2(FIELD_TEXSIZE, FIELD_TEXSIZE);
 
 	//頂点バッファのアンロック
 	m_pVtxBuff->Unlock();

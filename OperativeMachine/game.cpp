@@ -407,7 +407,7 @@ HRESULT CGame::LoadObject(const std::string& fileName)
 					switch (type)
 					{
 					case OBJECT_TYPE_PLAYER:
-						LoadPlayer(pos, size);
+						LoadPlayer(pos, rot, size);
 						break;
 					case OBJECT_TYPE_FIELD:
 						LoadField(aTexPath, pos, size, rot);
@@ -460,7 +460,7 @@ HRESULT CGame::LoadObject(const std::string& fileName)
 
 //=============================================================================
 //プレイヤー情報読み込み
-void CGame::LoadPlayer(D3DXVECTOR3 pos, D3DXVECTOR3 size)
+void CGame::LoadPlayer(D3DXVECTOR3 pos, D3DXVECTOR3 rot, D3DXVECTOR3 size)
 {
 	m_pPlayer = CPlayer::Create(pos, size);
 	CCamera* pCamera = CManager::GetCamera();
@@ -470,9 +470,10 @@ void CGame::LoadPlayer(D3DXVECTOR3 pos, D3DXVECTOR3 size)
 		D3DXVECTOR3 cameraRot = pCamera->GetRotation();
 
 		//プレイヤーの後ろから見る向きにする
-		cameraRot.y = m_pPlayer->GetRotation().y - D3DX_PI;
+		cameraRot.y = rot.y - D3DX_PI;
 
 		pCamera->SetRotation(cameraRot);
+		m_pPlayer->SetRotation(rot);
 	}
 }
 

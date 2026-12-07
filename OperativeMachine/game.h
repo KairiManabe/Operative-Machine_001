@@ -67,7 +67,7 @@ public:
 
 	HRESULT LoadObject(const std::string& fileName);
 	void LoadEnableString(char* aStrCpy, char* pStart);
-	void LoadPlayer(D3DXVECTOR3 pos, D3DXVECTOR3 size);
+	void LoadPlayer(D3DXVECTOR3 pos, D3DXVECTOR3 rot, D3DXVECTOR3 size);
 	void LoadField(const char* texPath, const D3DXVECTOR3 pos, const D3DXVECTOR3 size, const D3DXVECTOR3 rot);
 	void LoadWall(const char* texPath, const D3DXVECTOR3 pos, const D3DXVECTOR3 size, const D3DXVECTOR3 rot);
 	void LoadTarget(const D3DXVECTOR3 pos, const D3DXVECTOR3 rot);

@@ -62,7 +62,7 @@ HRESULT CRange::Load(void)
 	//テクスチャインデックスの取得
 	CTexture* pTexture = CManager::GetTexture();
 	m_nIdxTexture[CTarget::TYPE_RANGE] = pTexture->Register("data/TEXTURE/range000.png");
-	m_nIdxTexture[CTarget::TYPE_FAN] = pTexture->Register("data/TEXTURE/fan_shape.png");
+	m_nIdxTexture[CTarget::TYPE_FAN] = pTexture->Register("data/TEXTURE/fan_shape000.png");
 
 	return S_OK;
 }
@@ -353,14 +353,16 @@ bool CRange::CollisionFan(const D3DXVECTOR3& point, float yaw) const
 	const float forwardX = -sinf(yaw);
 	const float forwardZ = -cosf(yaw);
 
-	const float fanOriginX = m_pos.x - forwardX * TARGET_FAN_FORWARD_OFFSET;
-	const float fanOriginZ = m_pos.z - forwardZ * TARGET_FAN_FORWARD_OFFSET;
-	const float fanLength = m_size.x + TARGET_FAN_FORWARD_OFFSET;
+	const float fanOriginX = m_pos.x - forwardX * m_size.z;
+	const float fanOriginZ = m_pos.z - forwardZ * m_size.z;
+	const float fanLength = m_size.z * 2.0f;
 
 	//扇形の中心からプレイヤーまでのXZ方向ベクトルを求める。
 	const float dirX = point.x - fanOriginX;
 	const float dirZ = point.z - fanOriginZ;
 	const float distanceSq = dirX * dirX + dirZ * dirZ;
+
+
 
 	if (distanceSq > fanLength * fanLength)
 	{
@@ -376,6 +378,7 @@ bool CRange::CollisionFan(const D3DXVECTOR3& point, float yaw) const
 	//内積でターゲットの前方とプレイヤー方向の角度を比べる。
 	const float distance = sqrtf(distanceSq);
 	const float dot = forwardX * dirX + forwardZ * dirZ;
+	// サイズ変更後も扇の角度は90度に固定する。
 	const float cosHalfAngle = cosf(D3DXToRadian(TARGET_FAN_ANGLE_DEGREES * 0.5f));
 
 	//内積が境界値を下回れば扇の角度外とする。

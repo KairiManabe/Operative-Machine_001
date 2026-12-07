@@ -64,6 +64,7 @@ public:
 	static void SubTarget(CTarget* pTarget);
 	static int GetNumTarget(void) { return m_nCntTraget; }
 	static int GetNumModelWall(void) { return m_nCntModelWall; }
+	static int GetNumWall(void) { return m_nCntWall; }
 
 	HRESULT LoadObject(const std::string& fileName);
 	void LoadEnableString(char* aStrCpy, char* pStart);
@@ -89,7 +90,7 @@ private:
 	static CTarget* m_pTarget[30];
 	static CCrosshair* m_pCrosshair;
 
-	int m_nCntWall;
+	static int m_nCntWall;
 	static int m_nCntModelWall;
 	static int m_nCntTraget;
 };

@@ -24,6 +24,11 @@
 #define TARGET_FAN_TEXTURE_HEIGHT (360.0f)
 #define TARGET_WALL_CENTER_MAX_DIFF (220.0f)
 #define TARGET_WALL_MIN_DISTANCE (180.0f)		//距離差がこの値以上なら中央へ補正しない
+#define TARGET_MOVE_SPEED (1.0f)				//前進速度
+#define TARGET_FRONT_CHECK_DIST (150.0f)		//前方の壁を検知する距離
+#define TARGET_SIDE_CHECK_DIST (500.0f)			//左右の壁を調べる距離
+#define TARGET_SIDE_OPEN_DIST (300.0f)			//これより遠い(か壁なし)なら「開いている」とみなす
+#define TARGET_TURN_SPEED (0.06f)				//1フレームの旋回量(rad)
 #define TARGET_PRIORITY	(4)						//自分のプライオリティを持っておく
 
 //前方宣言---------------------------------------------------------------------
@@ -49,8 +54,15 @@ public:
 		TYPE_NONE = -1,
 		TYPE_RANGE,		//円形
 		TYPE_FAN,		//扇形
-		TYPE_MAX,		
+		TYPE_MAX,
 	}TYPE;
+
+	typedef enum
+	{
+		STATE_PATROL = 0,	//前進
+		STATE_TURN,			//その場で旋回
+		STATE_MAX,
+	}STATE;
 
 	static CTarget* Create(TYPE type, D3DXVECTOR3 pos, D3DXVECTOR3 rot);
 
@@ -66,6 +78,9 @@ public:
 
 	//左右へレイを飛ばし、壁までの距離を返す。未検出側の距離は -1.0f。
 	bool DetectWallSides(float maxDistance, float& leftDistance, float& rightDistance) const;
+
+	//指定方向へレイを飛ばし、壁までの距離を返す。見つからなければ -1.0f。
+	float DetectWallRay(const D3DXVECTOR3& dir, float maxDistance) const;
 
 	void SetPosition(const D3DXVECTOR3 pos) { m_pos = pos; }
 	void SetCollisionBounds(const D3DXVECTOR3& minBounds, const D3DXVECTOR3& maxBounds) { m_vtxMin = minBounds; m_vtxMax = maxBounds; }
@@ -128,6 +143,11 @@ private:
 	static CMotion::INFO m_aMotionInfo[MOTIONTYPE_MAX];
 
 	CRange* m_pRange;
+
+	void DecideTurn(void);		//壁にぶつかる前にどちらへ曲がるか決める
+	void UpdateTurn(void);		//目標の向きまで旋回する
+	STATE m_state;				//行動状態
+	float m_fTargetRotY;		//旋回の目標角度
 };
 
 #endif

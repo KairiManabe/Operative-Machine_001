@@ -33,7 +33,7 @@
 #define COLLISION_MODEL_H		(18.0f)
 
 //静的メンバ変数宣言-----------------------------------------------------------
-// モデル壁のワールド変換後のレイを、頂点範囲の箱に対して判定する。
+//モデル壁のワールド変換後のレイを、頂点範囲の箱に対して判定する。
 static bool RayIntersectsObjectXBounds(CObjectX* pWall, const D3DXVECTOR3& rayStart,
 	const D3DXVECTOR3& rayEnd, float* pOutDistance)
 {
@@ -104,6 +104,7 @@ static bool RayIntersectsObjectXBounds(CObjectX* pWall, const D3DXVECTOR3& raySt
 int CTarget::m_wallnum = 0;
 CTarget::MODEL_INFO CTarget::m_aModelInfo[30];
 CMotion::INFO CTarget::m_aMotionInfo[MOTIONTYPE_MAX];
+float CTarget::m_fFanRadius = TARGET_FAN_RADIUS;
 
 //=============================================================================
 //コンストラクタ
@@ -135,6 +136,7 @@ CTarget::CTarget(int nPriority) :CObject(nPriority)
 	m_nNumModel = 0;
 
 	m_pRange = NULL;
+	m_fFanRadius = TARGET_FAN_RADIUS;
 }
 
 //=============================================================================
@@ -203,8 +205,8 @@ HRESULT CTarget::Init(D3DXVECTOR3 pos, D3DXVECTOR3 size)
 
 	if (m_pRange == NULL && m_type == TYPE_FAN)
 	{
-		// 半径を基準に、画像比率を保ったfanの描画サイズと位置を設定する。
-		const float fanHalfDepth = TARGET_FAN_RADIUS * 0.5f;
+		//半径を基準に、画像比率を保ったfanの描画サイズと位置を設定する。
+		const float fanHalfDepth = m_fFanRadius * 0.5f;
 		const float fanHalfWidth = fanHalfDepth * (TARGET_FAN_TEXTURE_WIDTH / TARGET_FAN_TEXTURE_HEIGHT);
 		D3DXVECTOR3 rangePos = m_pos;
 		rangePos.x -= sinf(m_rot.y) * fanHalfDepth;
@@ -297,6 +299,17 @@ void CTarget::Update(void)
 		pPlayer = CTutorial::GetPlayer();
 	}
 
+	//使うかは決まってない++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+	//クモ型の時索敵範囲を縮める
+	if (pPlayer->GetMode() == CPlayer::MODE_SPIDER)
+	{
+		m_pRange->SetSize(CTarget::SetFanRadius(TARGET_FAN_RADIUS_SPIDER));
+	}
+	else
+	{
+		m_pRange->SetSize(CTarget::SetFanRadius(TARGET_FAN_RADIUS));
+	}
+
 	if (this != NULL)
 	{
 		m_pos.x -= sinf(m_rot.y);
@@ -381,6 +394,17 @@ void CTarget::Draw(void)
 	{
 		if (m_apModel[nCntModel] != NULL) m_apModel[nCntModel]->Draw();
 	}
+}
+
+//=============================================================================
+//扇形索敵範囲の設定
+D3DXVECTOR3 CTarget::SetFanRadius(const float radius)
+{
+	m_fFanRadius = radius;
+	const float fanHalfDepth = m_fFanRadius * 0.5f;
+	const float fanHalfWidth = fanHalfDepth * (TARGET_FAN_TEXTURE_WIDTH / TARGET_FAN_TEXTURE_HEIGHT);
+	
+	return D3DXVECTOR3(fanHalfWidth, 0.0f, fanHalfDepth);
 }
 
 //=============================================================================

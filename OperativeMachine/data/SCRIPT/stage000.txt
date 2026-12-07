@@ -11,7 +11,7 @@ SCRIPT			# この行は絶対消さないこと！
 #------------------------------------------------------------------------------
 # モデル数
 #------------------------------------------------------------------------------
-NUM_MODEL = 13
+NUM_MODEL = 15
 
 #------------------------------------------------------------------------------
 # プレイヤー
@@ -134,6 +134,26 @@ OBJECTSET
 	ROT = 0.0 1.57 0.0
 	WALL_COUNT = 12
 	WALL_DIRECTION = 0.0 0.0 -1.0
+	WALL_SPACING = 400.0
+END_SET
+
+OBJECTSET
+	TYPE = 4
+	OBJECT_FILENAME = data/MODEL/object/wall002.x
+	POS = 0.0 0.0 200.0
+	ROT = 0.0 0.0 0.0
+	WALL_COUNT = 13
+	WALL_DIRECTION = 1.0 0.0 0.0
+	WALL_SPACING = 400.0
+END_SET
+
+OBJECTSET
+	TYPE = 4
+	OBJECT_FILENAME = data/MODEL/object/wall002.x
+	POS = 0.0 0.0 -200.0
+	ROT = 0.0 0.0 0.0
+	WALL_COUNT = 13
+	WALL_DIRECTION = 1.0 0.0 0.0
 	WALL_SPACING = 400.0
 END_SET
 

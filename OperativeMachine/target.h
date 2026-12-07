@@ -19,6 +19,7 @@
 #define MAX_TARGET		(100)
 #define TARGET_FAN_ANGLE_DEGREES (90.0f)
 #define TARGET_FAN_RADIUS (250.0f)				//fan‚Ì”¼ŒaBŒ©‚½–Ú‚Æ“–‚½‚è”»’è‚ğ“¯‚¶’l‚ÅŠgk‚·‚é
+#define TARGET_FAN_RADIUS_SPIDER (150.0f)		//fan‚Ì”¼ŒaBƒNƒ‚Œ^‚Ì
 #define TARGET_FAN_TEXTURE_WIDTH (500.0f)
 #define TARGET_FAN_TEXTURE_HEIGHT (360.0f)
 #define TARGET_WALL_CENTER_MAX_DIFF (220.0f)	//‹——£·‚ª‚±‚Ì’lˆÈã‚È‚ç’†‰›‚Ö•â³‚µ‚È‚¢
@@ -66,15 +67,19 @@ public:
 	bool DetectWallSides(float maxDistance, float& leftDistance, float& rightDistance) const;
 
 	void SetPosition(const D3DXVECTOR3 pos) { m_pos = pos; }
-void SetCollisionBounds(const D3DXVECTOR3& minBounds, const D3DXVECTOR3& maxBounds) { m_vtxMin = minBounds; m_vtxMax = maxBounds; }
+	void SetCollisionBounds(const D3DXVECTOR3& minBounds, const D3DXVECTOR3& maxBounds) { m_vtxMin = minBounds; m_vtxMax = maxBounds; }
 	void SetColor(const D3DXCOLOR col) { m_col = col; }
+
 	D3DXVECTOR3 GetPosition(void) { return m_pos; }
 	D3DXVECTOR3 GetRotation(void) { return m_rot; }
 	D3DXVECTOR3 GetSize(void) { return m_size; }
 	LPD3DXMESH GetMesh(void) const { return m_pMesh; }
 	D3DXMATRIX GetWorldMatrix(void) const { return m_mtxWorld; }
 	TYPE GetType(void) const { return m_type; }
+
 	CRange* GetRange(void) { return m_pRange; }
+	static D3DXVECTOR3 SetFanRadius(const float radius);
+	static float GetFanRadius(void) { return m_fFanRadius; }
 
 	void DrawShadow(void);
 
@@ -108,6 +113,7 @@ private:
 	D3DXVECTOR3 m_enemyPos;	//“G‚Ì‰Ÿ‚µo‚µ—pƒƒ‚
 
 	static int m_wallnum;
+	static float m_fFanRadius;	//”¼Œa
 	int m_nFloating;			//•‚—Vã‰ºØ‚è‘Ö‚¦—p
 	float m_fInit;				//Y‚Ì‰ŠúˆÊ’u
 	bool m_bCollisionOld;		//“–‚½‚Á‚Ä‚¢‚½‚©

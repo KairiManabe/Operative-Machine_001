@@ -121,7 +121,7 @@ void CGame::Init(void)
 	//ÉNÉçÉXÉwÉAUIÇÃê∂ê¨
 	m_pCrosshair = CCrosshair::Create(CENTER_2DPOS, D3DXVECTOR3(20.0f, 20.0f, 0.0f), COLOR_NONE);
 
-	LoadObject("data/SCRIPT/object000.txt");
+	LoadObject("data/SCRIPT/stage000.txt");
 }
 
 //=============================================================================

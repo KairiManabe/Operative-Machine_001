@@ -180,7 +180,7 @@ void CRange::Update(void)
 	//壁との判定処理
 	for (int nCntWall = 0; nCntWall < MAX_WALL; nCntWall++)
 	{
-		// TYPE_FAN の位置は親ターゲットが管理するため、壁との押し戻しをしない。
+		//TYPE_FAN の位置は親ターゲットが管理するため、壁との押し戻しをしない。
 		if (m_type == CTarget::TYPE_FAN || pWall[nCntWall] == NULL)
 		{
 			continue;
@@ -191,35 +191,6 @@ void CRange::Update(void)
 		{
 			//当たり判定が起きている間は、常に壁の外へ押し戻す
 			m_pos = pWall[nCntWall]->GetEnemyPos();
-
-#if 0
-			//まだクールダウン中でなければ方向転換を行う
-			if (m_bTurn == false)
-			{
-				m_bTurn = true;
-
-				if (m_Type == CEnemy::TYPE_STRAIGHT)
-				{
-					//180度反転
-					m_rot.y += D3DX_PI;
-				}
-				else if (m_Type == CEnemy::TYPE_AROUND_RIGHT)
-				{
-					//右に90度回転 (+90度)
-					m_rot.y += (D3DX_PI * 0.5f);
-				}
-				else if (m_Type == CEnemy::TYPE_AROUND_LEFT)
-				{
-					//左に90度回転 (-90度)
-					m_rot.y -= (D3DX_PI * 0.5f);
-				}
-
-				//角度の正規化 (-π ～ +π の範囲に確実に納める)
-				while (m_rot.y > D3DX_PI)  m_rot.y -= (D3DX_PI * 2.0f);
-				while (m_rot.y < -D3DX_PI) m_rot.y += (D3DX_PI * 2.0f);
-			}
-
-#endif
 		}
 	}
 
@@ -292,7 +263,7 @@ void CRange::Draw(void)
 	float rotationY = m_rot.y;
 	if (m_type == CTarget::TYPE_FAN)
 	{
-	 rotationY += D3DX_PI;
+		rotationY += D3DX_PI;
 	}
 
 	D3DXMatrixRotationYawPitchRoll(&mtxRot,

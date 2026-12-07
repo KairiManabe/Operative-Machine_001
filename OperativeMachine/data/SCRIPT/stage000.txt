@@ -58,7 +58,7 @@ OBJECTSET
 	TEXTURE_FILENAME = data/TEXTURE/pillar000.jpg	# 壁
 	POS = 5000.0 0.0 0.0
 	SIZE = 5000.0 2000.0 0.0
-	ROT = 0.0 1.57.0 0.0
+	ROT = 0.0 1.57 0.0
 END_SET
 
 OBJECTSET
@@ -76,21 +76,21 @@ OBJECTSET
 	TYPE = 3
 	POS = 200.0 30.0 90.0
 	SIZE = 0.0 0.0 0.0
-	ROT = 0.0 -1.57.0 0.0
+	ROT = 0.0 -1.57 0.0
 END_SET
 
 OBJECTSET
 	TYPE = 3
 	POS = -400.0 30.0 300.0
 	SIZE = 0.0 0.0 0.0
-	ROT = 0.0 -1.57.0 0.0
+	ROT = 0.0 -1.57 0.0
 END_SET
 
 OBJECTSET
 	TYPE = 3
 	POS = -700.0 30.0 500.0
 	SIZE = 0.0 0.0 0.0
-	ROT = 0.0 -1.57.0 0.0
+	ROT = 0.0 -1.57 0.0
 END_SET
 
 #------------------------------------------------------------------------------

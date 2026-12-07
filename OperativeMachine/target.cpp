@@ -239,7 +239,7 @@ CTarget::CTarget(int nPriority) :CObject(nPriority)
 
 	m_pRange = NULL;
 	m_fFanRadius = TARGET_FAN_RADIUS;
-	m_state = STATE_PATROL;
+	m_state = STATE_TURN;
 	m_fTargetRotY = 0.0f;
 }
 

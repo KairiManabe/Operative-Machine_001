@@ -25,7 +25,7 @@
 #define TARGET_WALL_CENTER_MAX_DIFF (220.0f)
 #define TARGET_WALL_MIN_DISTANCE (180.0f)		//距離差がこの値以上なら中央へ補正しない
 #define TARGET_MOVE_SPEED (1.0f)				//前進速度
-#define TARGET_FRONT_CHECK_DIST (150.0f)		//前方の壁を検知する距離
+#define TARGET_FRONT_CHECK_DIST (250.0f)		//前方の壁を検知する距離
 #define TARGET_SIDE_CHECK_DIST (500.0f)			//左右の壁を調べる距離
 #define TARGET_SIDE_OPEN_DIST (300.0f)			//これより遠い(か壁なし)なら「開いている」とみなす
 #define TARGET_TURN_SPEED (0.06f)				//1フレームの旋回量(rad)
@@ -119,14 +119,14 @@ private:
 	DWORD m_dwNumMat;
 	D3DXMATRIX m_mtxWorld;
 	D3DXVECTOR3 m_vtxMin, m_vtxMax;		//モデルの最小値、最大値
-	D3DXVECTOR3 m_Center;	//オブジェクトの中心座標
-	D3DXVECTOR3 m_pos;		//位置
-	D3DXVECTOR3 m_move;		//位置
+	D3DXVECTOR3 m_Center;		//オブジェクトの中心座標
+	D3DXVECTOR3 m_pos;			//位置
+	D3DXVECTOR3 m_move;			//位置
 	D3DXVECTOR3 m_rot;
-	D3DXVECTOR3 m_size;		//サイズ
-	D3DXCOLOR m_col;		//色
-	TYPE m_type;			//オブジェクトのタイプ
-	D3DXVECTOR3 m_enemyPos;	//敵の押し出し用メモ
+	D3DXVECTOR3 m_size;			//サイズ
+	D3DXCOLOR m_col;			//色
+	TYPE m_type;				//オブジェクトのタイプ
+	D3DXVECTOR3 m_enemyPos;		//敵の押し出し用メモ
 
 	static int m_wallnum;
 	static float m_fFanRadius;	//半径

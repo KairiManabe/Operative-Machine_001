@@ -316,36 +316,47 @@ void CTarget::Update(void)
 		m_pos.z -= cosf(m_rot.y);
 	}
 
-	float leftDistance;
-	float rightDistance;
+	float leftDistance = -1.0f;
+    float rightDistance = -1.0f;
 
-	//左右どれくらいの距離に壁があるかをとる
-	//							↓これは探す範囲
+    //左右に壁がある場合は、まず壁の中央へ寄せる。
+	//							↓これは探す範囲   
+	const float wallRightX = cosf(m_rot.y);
+	const float wallRightZ = -sinf(m_rot.y);
 	bool wall = DetectWallSides(500.0f, leftDistance, rightDistance);
-	float diff = leftDistance - rightDistance;
+    const float diff = leftDistance - rightDistance;
 
-	if (diff == 0.0f)
-	{
-		//左右の距離が同じなので、移動しない。
-	}
-	else
-	{
-		if (fabsf(diff) >= TARGET_WALL_CENTER_MAX_DIFF)
-		{
-			//距離差が設定値以上の場合は、ターゲットを補正しない。
-		}
-		else if (wall && leftDistance >= 0.0f && rightDistance >= 0.0f && fabsf(diff) > 0.01f)
-		{
-			//左右両側の壁が見つかった場合、距離差の半分だけ動かして中央に合わせる。
-			const float moveToCenter = (rightDistance - leftDistance) * 0.5f;
-			m_pos.x += cosf(m_rot.y) * moveToCenter;
-			m_pos.z -= sinf(m_rot.y) * moveToCenter;
+    if (wall && leftDistance >= 0.0f && rightDistance >= 0.0f &&
+        fabsf(diff) < TARGET_WALL_CENTER_MAX_DIFF && fabsf(diff) > 0.01f)
+    {
+        const float moveToCenter = (rightDistance - leftDistance) * 0.5f;
+        m_pos.x += wallRightX * moveToCenter;
+        m_pos.z += wallRightZ * moveToCenter;
+    }
 
-			//移動後の位置を、次の当たり判定と描画に使う中心座標へ反映する。
-			m_Center.x = m_pos.x + (m_vtxMax.x + m_vtxMin.x) * 0.5f;
-			m_Center.z = m_pos.z + (m_vtxMax.z + m_vtxMin.z) * 0.5f;
-		}
-	}
+    //中央補正後の距離を測り直し、片側だけ近い場合は反対側へ離す。
+    wall = DetectWallSides(500.0f, leftDistance, rightDistance);
+    const bool leftWallTooClose = leftDistance >= 0.0f && leftDistance <= TARGET_WALL_MIN_DISTANCE;
+    const bool rightWallTooClose = rightDistance >= 0.0f && rightDistance <= TARGET_WALL_MIN_DISTANCE;
+   
+	//行ってほしい方向の逆になる(この処理はどちらか一方にでも壁があるとき一定距離離す処理)
+	/*if (leftWallTooClose && !rightWallTooClose)
+    {
+        const float moveAway = TARGET_WALL_MIN_DISTANCE - leftDistance;
+        m_pos.x += wallRightX * moveAway;
+        m_pos.z += wallRightZ * moveAway;
+    }
+    else if (rightWallTooClose && !leftWallTooClose)
+    {
+        const float moveAway = TARGET_WALL_MIN_DISTANCE - rightDistance;
+        m_pos.x -= wallRightX * moveAway;
+        m_pos.z -= wallRightZ * moveAway;
+    }*/
+
+    //移動後の中心座標を当たり判定と描画に反映する。
+    m_Center.x = m_pos.x + (m_vtxMax.x + m_vtxMin.x) * 0.5f;
+    m_Center.z = m_pos.z + (m_vtxMax.z + m_vtxMin.z) * 0.5f;
+    DetectWallSides(500.0f, leftDistance, rightDistance);
 
 	if (m_pRange != NULL)
 	{
@@ -373,11 +384,13 @@ void CTarget::Update(void)
 //描画
 void CTarget::Draw(void)
 {
+	//シャドーマトリックスの描画
 	DrawShadow();
 
 	D3DXMATRIX mtxRot, mtxTrans;
 	LPDIRECT3DDEVICE9 pDevice = CManager::GetRenderer()->GetDevice();
-
+	
+	//ワールドマトリックスの初期化
 	D3DXMatrixIdentity(&m_mtxWorld);
 
 	D3DXMatrixRotationYawPitchRoll(&mtxRot, m_rot.y, m_rot.x, m_rot.z);
@@ -391,7 +404,7 @@ void CTarget::Draw(void)
 	pDevice->SetTransform(D3DTS_WORLD, &m_mtxWorld);
 
 	for (int nCntModel = 0; nCntModel < m_nNumModel; nCntModel++)
-	{
+	{//モデルの描画
 		if (m_apModel[nCntModel] != NULL) m_apModel[nCntModel]->Draw();
 	}
 }

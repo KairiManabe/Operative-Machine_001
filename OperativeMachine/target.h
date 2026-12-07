@@ -22,7 +22,8 @@
 #define TARGET_FAN_RADIUS_SPIDER (150.0f)		//fanの半径。クモ型の時
 #define TARGET_FAN_TEXTURE_WIDTH (500.0f)
 #define TARGET_FAN_TEXTURE_HEIGHT (360.0f)
-#define TARGET_WALL_CENTER_MAX_DIFF (220.0f)	//距離差がこの値以上なら中央へ補正しない
+#define TARGET_WALL_CENTER_MAX_DIFF (220.0f)
+#define TARGET_WALL_MIN_DISTANCE (180.0f)		//距離差がこの値以上なら中央へ補正しない
 #define TARGET_PRIORITY	(4)						//自分のプライオリティを持っておく
 
 //前方宣言---------------------------------------------------------------------

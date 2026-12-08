@@ -378,6 +378,18 @@ bool CObjectX::HitBottom(const D3DXVECTOR3& posOld, D3DXVECTOR3* pPos, float fMo
 	const float halfWidthX = (m_vtxMax.x - m_vtxMin.x) * 0.5f + radius;
 	const float halfWidthZ = (m_vtxMax.z - m_vtxMin.z) * 0.5f + radius;
 
+	//前の位置が範囲の外だった時は、下をくぐっているのではなく、横から近づいているだけなので頭は打たない
+	//(横から押し当てながらジャンプした時に、下へ押し戻されるのを防ぐ)
+	const float oldRelativeX = posOld.x - m_Center.x;
+	const float oldRelativeZ = posOld.z - m_Center.z;
+	const float oldLocalX = oldRelativeX * cosf(m_rot.y) - oldRelativeZ * sinf(m_rot.y);
+	const float oldLocalZ = oldRelativeX * sinf(m_rot.y) + oldRelativeZ * cosf(m_rot.y);
+
+	if (fabsf(oldLocalX) >= halfWidthX - 0.01f || fabsf(oldLocalZ) >= halfWidthZ - 0.01f)
+	{
+		return false;
+	}
+
 	if (fabsf(localX) > halfWidthX || fabsf(localZ) > halfWidthZ)
 	{
 		return false;

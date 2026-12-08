@@ -542,7 +542,7 @@ void CGame::LoadObjectX(const CObjectX::TYPE type, const char* objPath, D3DXVECT
 	}
 	else if (type == CObjectX::TYPE_FLOOR)
 	{
-		if (m_nCntModelFloor < 0 || m_nCntModelFloor >= MAX_WALL)
+		if (m_nCntModelFloor < 0 || m_nCntModelFloor >= MAX_FLOOR)
 		{
 			return;
 		}

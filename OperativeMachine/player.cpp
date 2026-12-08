@@ -735,39 +735,55 @@ void CPlayer::Update(void)
 			}
 		}
 
-		//足場(モデルの床)の天面への着地
+		//足場(モデルの床)との判定
 		if (pScene->GetMode() == CScene::MODE_GAME)
 		{
 			CObjectX** pModelObj = CGame::GetModelFloor();
 			const int nNumModelObj = CGame::GetNumModelFloor();
+			const float fBodyHeight = (m_Mode == MODE_SPIDER) ? 30.0f : 120.0f;	//体の高さ
 
+			//着地:乗れる足場のうち、いちばん高い天面に乗る(最初に見つかったもので止めない)
+			bool bLanding = false;
+			float fLandY = 0.0f;
+			for (int nCntObj = 0; pModelObj != NULL && nCntObj < nNumModelObj; nCntObj++)
+			{
+				if (pModelObj[nCntObj] == NULL)
+				{
+					continue;
+				}
+
+				D3DXVECTOR3 testPos = m_pos;
+				if (pModelObj[nCntObj]->LandOnTop(m_posOld, &testPos, m_move.y, m_fCollisionSize) &&
+					(bLanding == false || testPos.y > fLandY))
+				{
+					bLanding = true;
+					fLandY = testPos.y;
+				}
+			}
+			if (bLanding)
+			{
+				m_pos.y = fLandY;
+				m_move.y = 0.0f;
+				m_bLand = false;		//このゲームでは false が接地中(ジャンプ可能)
+			}
+
+			//横から:体が板の厚みと重なる足場は、横へ押し出す(着地後の高さで判定する)
+			for (int nCntObj = 0; pModelObj != NULL && nCntObj < nNumModelObj; nCntObj++)
+			{
+				if (pModelObj[nCntObj] != NULL)
+				{
+					pModelObj[nCntObj]->PushOutSide(m_posOld, &m_pos, m_fCollisionSize, fBodyHeight);
+				}
+			}
+
+			//下から頭をぶつける
 			for (int nCntObj = 0; pModelObj != NULL && nCntObj < nNumModelObj; nCntObj++)
 			{
 				if (pModelObj[nCntObj] != NULL &&
-					pModelObj[nCntObj]->LandOnTop(m_posOld, &m_pos, m_move.y, m_fCollisionSize))
+					pModelObj[nCntObj]->HitBottom(m_posOld, &m_pos, m_move.y, m_fCollisionSize, fBodyHeight))
 				{
 					m_move.y = 0.0f;
-					m_bLand = false;		//このゲームでは false が接地中(ジャンプ可能)
 					break;
-				}
-
-				if (m_Mode == MODE_SPIDER)
-				{
-					// 下から頭をぶつける
-					if (pModelObj[nCntObj]->HitBottom(m_posOld, &m_pos, m_move.y, m_fCollisionSize, 30.0f))
-					{
-						m_move.y = 0.0f;
-						break;
-					}
-				}
-				else
-				{
-					// 下から頭をぶつける
-					if (pModelObj[nCntObj]->HitBottom(m_posOld, &m_pos, m_move.y, m_fCollisionSize, 100.0f))
-					{
-						m_move.y = 0.0f;
-						break;
-					}
 				}
 			}
 		}

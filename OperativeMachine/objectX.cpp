@@ -346,49 +346,118 @@ bool CObjectX::LandOnTop(const D3DXVECTOR3& posOld, D3DXVECTOR3* pPos, float fMo
 
 //=============================================================================
 //下からの当たり判定
-bool CObjectX::HitBottom(const D3DXVECTOR3& posOld,D3DXVECTOR3* pPos,float fMoveY,float radius,float playerHeight) const
+bool CObjectX::HitBottom(const D3DXVECTOR3& posOld, D3DXVECTOR3* pPos, float fMoveY, float radius, float playerHeight) const
 {
 	if (m_type != TYPE_FLOOR || pPos == NULL)
+	{
 		return false;
+	}
 
-	// 上昇中のみ
+	//上昇中のみ
 	if (fMoveY <= 0.0f)
+	{
 		return false;
+	}
 
-	// 床の下面
+	//床の下面
 	const float bottomY = m_pos.y + m_vtxMin.y;
 
-	// プレイヤーの頭の位置
-	const float oldHeadY = posOld.y + playerHeight;
-	const float newHeadY = pPos->y + playerHeight;
-
-	// 下面を下から上へ通過したか
-	if (oldHeadY > bottomY || newHeadY < bottomY)
+	//足が下面より下で、頭が下面に入り込んでいる時に押し戻す
+	//(「通過した瞬間」ではなく状態で見る。壁登りの +0.5 の持ち上げで抜けないようにする)
+	if (pPos->y >= bottomY || pPos->y + playerHeight <= bottomY)
+	{
 		return false;
+	}
 
-	// XZ範囲判定
+	//XZ範囲判定
 	const float relativeX = pPos->x - m_Center.x;
 	const float relativeZ = pPos->z - m_Center.z;
+	const float localX = relativeX * cosf(m_rot.y) - relativeZ * sinf(m_rot.y);
+	const float localZ = relativeX * sinf(m_rot.y) + relativeZ * cosf(m_rot.y);
 
-	const float localX =
-		relativeX * cosf(m_rot.y) - relativeZ * sinf(m_rot.y);
+	const float halfWidthX = (m_vtxMax.x - m_vtxMin.x) * 0.5f + radius;
+	const float halfWidthZ = (m_vtxMax.z - m_vtxMin.z) * 0.5f + radius;
 
-	const float localZ =
-		relativeX * sinf(m_rot.y) + relativeZ * cosf(m_rot.y);
-
-	const float halfWidthX =
-		(m_vtxMax.x - m_vtxMin.x) * 0.5f + radius;
-
-	const float halfWidthZ =
-		(m_vtxMax.z - m_vtxMin.z) * 0.5f + radius;
-
-	if (fabsf(localX) > halfWidthX ||
-		fabsf(localZ) > halfWidthZ)
+	if (fabsf(localX) > halfWidthX || fabsf(localZ) > halfWidthZ)
+	{
 		return false;
+	}
 
-	// 頭を床の下面に合わせて押し戻す
+	//頭を床の下面に合わせて押し戻す
 	pPos->y = bottomY - playerHeight;
+	return true;
+}
 
+//=============================================================================
+//足場(TYPE_FLOOR)の側面からの押し戻し。横移動で新しく重なった時だけ、前の位置があった側の辺へ戻す
+bool CObjectX::PushOutSide(const D3DXVECTOR3& posOld, D3DXVECTOR3* pPos, float radius, float playerHeight) const
+{
+	if (m_type != TYPE_FLOOR || pPos == NULL)
+	{
+		return false;
+	}
+
+	const float bottomY = m_pos.y + m_vtxMin.y;
+	const float topY = m_pos.y + m_vtxMax.y;
+
+	//足が天面の近く(段差の許容内)か上にいる時は、上に乗れるので押し戻さない
+	if (pPos->y >= topY - FLOOR_STEP_HEIGHT)
+	{
+		return false;
+	}
+
+	//頭が下面に届かない時は、板の下をくぐれる
+	if (pPos->y + playerHeight <= bottomY)
+	{
+		return false;
+	}
+
+	const float cosR = cosf(m_rot.y);
+	const float sinR = sinf(m_rot.y);
+
+	//プレイヤーの半径ぶん広げた矩形の半分の大きさ
+	const float halfX = (m_vtxMax.x - m_vtxMin.x) * 0.5f + radius;
+	const float halfZ = (m_vtxMax.z - m_vtxMin.z) * 0.5f + radius;
+
+	//今の位置(オブジェクトのローカル座標)
+	const float relativeX = pPos->x - m_Center.x;
+	const float relativeZ = pPos->z - m_Center.z;
+	float localX = relativeX * cosR - relativeZ * sinR;
+	float localZ = relativeX * sinR + relativeZ * cosR;
+
+	if (fabsf(localX) >= halfX || fabsf(localZ) >= halfZ)
+	{//重なっていない
+		return false;
+	}
+
+	//前の位置(オブジェクトのローカル座標)
+	const float oldRelativeX = posOld.x - m_Center.x;
+	const float oldRelativeZ = posOld.z - m_Center.z;
+	const float oldLocalX = oldRelativeX * cosR - oldRelativeZ * sinR;
+	const float oldLocalZ = oldRelativeX * sinR + oldRelativeZ * cosR;
+
+	//前の位置が、矩形の外側にどれだけ離れていたか(負なら、その軸では重なっていた)
+	const float separateX = fabsf(oldLocalX) - halfX;
+	const float separateZ = fabsf(oldLocalZ) - halfZ;
+
+	if (separateX < 0.0f && separateZ < 0.0f)
+	{//前から重なっていた(下をくぐっている最中など)。横には動かさず、下からの判定に任せる
+		return false;
+	}
+
+	//前の位置が離れていた側の辺まで戻す(反対側へ突き抜けない)
+	if (separateX >= separateZ)
+	{
+		localX = (oldLocalX >= 0.0f) ? halfX : -halfX;
+	}
+	else
+	{
+		localZ = (oldLocalZ >= 0.0f) ? halfZ : -halfZ;
+	}
+
+	//ワールド座標へ戻す
+	pPos->x = m_Center.x + localX * cosR + localZ * sinR;
+	pPos->z = m_Center.z - localX * sinR + localZ * cosR;
 	return true;
 }
 

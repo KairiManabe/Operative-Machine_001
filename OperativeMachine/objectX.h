@@ -56,6 +56,7 @@ public:
 
 	bool LandOnTop(const D3DXVECTOR3& posOld, D3DXVECTOR3* pPos, float fMoveY, float radius) const;
 	bool HitBottom(const D3DXVECTOR3& posOld, D3DXVECTOR3* pPos, float fMoveY, float radius, float playerHeight) const;
+	bool PushOutSide(const D3DXVECTOR3& posOld, D3DXVECTOR3* pPos, float radius, float playerHeight) const;	//ë´èÍÇÃë§ñ Ç©ÇÁâüÇµñﬂÇ∑
 	bool CollisionPlayer(void);
 	bool CollisionEnemy(D3DXVECTOR3 pos, D3DXVECTOR3 size);
 	//bool CollisionGoal(void);

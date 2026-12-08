@@ -750,6 +750,25 @@ void CPlayer::Update(void)
 					m_bLand = false;		//このゲームでは false が接地中(ジャンプ可能)
 					break;
 				}
+
+				if (m_Mode == MODE_SPIDER)
+				{
+					// 下から頭をぶつける
+					if (pModelObj[nCntObj]->HitBottom(m_posOld, &m_pos, m_move.y, m_fCollisionSize, 30.0f))
+					{
+						m_move.y = 0.0f;
+						break;
+					}
+				}
+				else
+				{
+					// 下から頭をぶつける
+					if (pModelObj[nCntObj]->HitBottom(m_posOld, &m_pos, m_move.y, m_fCollisionSize, 100.0f))
+					{
+						m_move.y = 0.0f;
+						break;
+					}
+				}
 			}
 		}
 	}

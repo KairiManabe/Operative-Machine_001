@@ -345,6 +345,54 @@ bool CObjectX::LandOnTop(const D3DXVECTOR3& posOld, D3DXVECTOR3* pPos, float fMo
 }
 
 //=============================================================================
+//下からの当たり判定
+bool CObjectX::HitBottom(const D3DXVECTOR3& posOld,D3DXVECTOR3* pPos,float fMoveY,float radius,float playerHeight) const
+{
+	if (m_type != TYPE_FLOOR || pPos == NULL)
+		return false;
+
+	// 上昇中のみ
+	if (fMoveY <= 0.0f)
+		return false;
+
+	// 床の下面
+	const float bottomY = m_pos.y + m_vtxMin.y;
+
+	// プレイヤーの頭の位置
+	const float oldHeadY = posOld.y + playerHeight;
+	const float newHeadY = pPos->y + playerHeight;
+
+	// 下面を下から上へ通過したか
+	if (oldHeadY > bottomY || newHeadY < bottomY)
+		return false;
+
+	// XZ範囲判定
+	const float relativeX = pPos->x - m_Center.x;
+	const float relativeZ = pPos->z - m_Center.z;
+
+	const float localX =
+		relativeX * cosf(m_rot.y) - relativeZ * sinf(m_rot.y);
+
+	const float localZ =
+		relativeX * sinf(m_rot.y) + relativeZ * cosf(m_rot.y);
+
+	const float halfWidthX =
+		(m_vtxMax.x - m_vtxMin.x) * 0.5f + radius;
+
+	const float halfWidthZ =
+		(m_vtxMax.z - m_vtxMin.z) * 0.5f + radius;
+
+	if (fabsf(localX) > halfWidthX ||
+		fabsf(localZ) > halfWidthZ)
+		return false;
+
+	// 頭を床の下面に合わせて押し戻す
+	pPos->y = bottomY - playerHeight;
+
+	return true;
+}
+
+//=============================================================================
 //プレイヤーとの当たり判定
 bool CObjectX::CollisionPlayer(void)
 {

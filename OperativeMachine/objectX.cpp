@@ -303,7 +303,8 @@ void CObjectX::SetPosition(const D3DXVECTOR3 pos)
 }
 
 //=============================================================================
-//足場(TYPE_FLOOR)の天面への着地判定。着地したら pPos のYを天面に合わせて true を返す
+//足場(TYPE_FLOOR)の天面への着地判定。
+//着地したら pPos のYを天面に合わせて true を返す
 bool CObjectX::LandOnTop(const D3DXVECTOR3& posOld, D3DXVECTOR3* pPos, float fMoveY, float radius) const
 {
 	if (m_type != TYPE_FLOOR || pPos == NULL)
@@ -362,6 +363,18 @@ bool CObjectX::HitBottom(const D3DXVECTOR3& posOld, D3DXVECTOR3* pPos, float fMo
 	//床の下面
 	const float bottomY = m_pos.y + m_vtxMin.y;
 
+	// 上昇中のみ
+	if (fMoveY <= 0.0f)
+	{
+		return false;
+	}
+
+	// 足が床下面より上にいる場合は衝突しない
+	if (pPos->y >= bottomY)
+	{
+		return false;
+	}
+
 	//足が下面より下で、頭が下面に入り込んでいる時に押し戻す
 	//(「通過した瞬間」ではなく状態で見る。壁登りの +0.5 の持ち上げで抜けないようにする)
 	if (pPos->y >= bottomY || pPos->y + playerHeight <= bottomY)
@@ -401,7 +414,8 @@ bool CObjectX::HitBottom(const D3DXVECTOR3& posOld, D3DXVECTOR3* pPos, float fMo
 }
 
 //=============================================================================
-//足場(TYPE_FLOOR)の側面からの押し戻し。横移動で新しく重なった時だけ、前の位置があった側の辺へ戻す
+//足場(TYPE_FLOOR)の側面からの押し戻し。
+//横移動で新しく重なった時だけ、前の位置があった側の辺へ戻す
 bool CObjectX::PushOutSide(const D3DXVECTOR3& posOld, D3DXVECTOR3* pPos, float radius, float playerHeight) const
 {
 	if (m_type != TYPE_FLOOR || pPos == NULL)

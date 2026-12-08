@@ -62,14 +62,16 @@ CObject3D* CGame::m_pObject3D[256] = { NULL };
 CMeshField* CGame::m_pMeshField = NULL;
 CEnergy* CGame::m_pEnergy = NULL;
 CObjectX* CGame::m_apObjxWall[MAX_WALL] = { NULL };
+CObjectX* CGame::m_apObjxFloor[MAX_FLOOR] = { NULL };
 CWall* CGame::m_pWall[10] = { NULL };
 CField* CGame::m_pField = NULL;
 CTarget* CGame::m_pTarget[30] = { NULL };
 CCrosshair* CGame::m_pCrosshair = NULL;
 
 int CGame::m_nCntTraget = 0;
-int CGame::m_nCntModelWall = 0; 
-int CGame::m_nCntWall = 0; 
+int CGame::m_nCntModelWall = 0;
+int CGame::m_nCntModelFloor = 0;
+int CGame::m_nCntWall = 0;
 
 //=============================================================================
 //コンストラクタ
@@ -77,6 +79,7 @@ CGame::CGame() :CScene(CScene::MODE_GAME)
 {
 	m_nCntWall = 0;
 	m_nCntModelWall = 0;
+	m_nCntModelFloor = 0;
 }
 
 //=============================================================================
@@ -514,18 +517,36 @@ void CGame::LoadObjectX(const CObjectX::TYPE type, const char* objPath, D3DXVECT
 		return;
 	}
 
-	if (m_nCntModelWall < 0 || m_nCntModelWall >= MAX_WALL)
+	if (type == CObjectX::TYPE_WALL)
 	{
-		return;
-	}
+		if (m_nCntModelWall < 0 || m_nCntModelWall >= MAX_WALL)
+		{
+			return;
+		}
 
-	if (m_apObjxWall[m_nCntModelWall] != NULL)
+		if (m_apObjxWall[m_nCntModelWall] != NULL)
+		{
+			return;
+		}
+
+		m_apObjxWall[m_nCntModelWall] = CObjectX::Create(type, objPath, pos, rot);;
+		m_nCntModelWall++;
+	}
+	else if (type == CObjectX::TYPE_FLOOR)
 	{
-		return;
-	}
+		if (m_nCntModelFloor < 0 || m_nCntModelFloor >= MAX_WALL)
+		{
+			return;
+		}
 
-	m_apObjxWall[m_nCntModelWall] = CObjectX::Create(type, objPath, pos, rot);;
-	m_nCntModelWall++;
+		if (m_apObjxFloor[m_nCntModelFloor] != NULL)
+		{
+			return;
+		}
+
+		m_apObjxFloor[m_nCntModelFloor] = CObjectX::Create(type, objPath, pos, rot);;
+		m_nCntModelFloor++;
+	}
 }
 
 //=============================================================================

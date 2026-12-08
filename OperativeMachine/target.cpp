@@ -485,6 +485,7 @@ void CTarget::Update(void)
 			rangePos.z -= cosf(m_rot.y) * fanHalfDepth;
 		}
 		m_pRange->SetPosition(rangePos);
+		m_pRange->SetRotation(m_rot);
 	}
 
 	CManager::GetDebugproc()->PrintDebugProc("\n¶%.2f | ‰E%.2f\n", leftDistance, rightDistance);

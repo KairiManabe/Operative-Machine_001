@@ -32,6 +32,7 @@
 #define COLLISION_MODEL_W		(15.0f)
 #define COLLISION_MODEL_H		(10.0f)
 #define TRANSPARENCY			(0.25f)
+#define FLOOR_STEP_HEIGHT	(20.0f)		//この高さまでの段差は、歩き込みや飛び乗りで上がれる
 
 //静的メンバ変数宣言-----------------------------------------------------------
 bool CObjectX::m_bWallClim = false;
@@ -302,7 +303,49 @@ void CObjectX::SetPosition(const D3DXVECTOR3 pos)
 }
 
 //=============================================================================
-//プレイヤーとの当たり判定	****(斜めの時当たり判定が逆向きになってるかも)****
+//足場(TYPE_FLOOR)の天面への着地判定。着地したら pPos のYを天面に合わせて true を返す
+bool CObjectX::LandOnTop(const D3DXVECTOR3& posOld, D3DXVECTOR3* pPos, float fMoveY, float radius) const
+{
+	if (m_type != TYPE_FLOOR || pPos == NULL)
+	{
+		return false;
+	}
+
+	//上昇中は着地しない(下から飛び上がった時に、板の上へ引き上げられないようにする)
+	if (fMoveY > 0.0f)
+	{
+		return false;
+	}
+
+	//天面の高さ
+	const float topY = m_pos.y + m_vtxMax.y;
+
+	//前の位置が天面より上(段差の許容分は下でもよい)で、今の位置が天面以下の時だけ着地
+	if (posOld.y < topY - FLOOR_STEP_HEIGHT || pPos->y > topY)
+	{
+		return false;
+	}
+
+	//天面の矩形(オブジェクトのローカル座標)の内側にいるか(プレイヤーの半径ぶん広げる)
+	const float relativeX = pPos->x - m_Center.x;
+	const float relativeZ = pPos->z - m_Center.z;
+	const float localX = relativeX * cosf(m_rot.y) - relativeZ * sinf(m_rot.y);
+	const float localZ = relativeX * sinf(m_rot.y) + relativeZ * cosf(m_rot.y);
+
+	const float halfWidthX = (m_vtxMax.x - m_vtxMin.x) * 0.5f + radius;
+	const float halfWidthZ = (m_vtxMax.z - m_vtxMin.z) * 0.5f + radius;
+
+	if (fabsf(localX) > halfWidthX || fabsf(localZ) > halfWidthZ)
+	{
+		return false;
+	}
+
+	pPos->y = topY;
+	return true;
+}
+
+//=============================================================================
+//プレイヤーとの当たり判定
 bool CObjectX::CollisionPlayer(void)
 {
 	//シーンの取得

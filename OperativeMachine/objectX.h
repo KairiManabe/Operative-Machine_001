@@ -15,6 +15,7 @@
 
 //マクロ定義-------------------------------------------------------------------
 #define MAX_WALL	(500)
+#define MAX_FLOOR	(500)
 
 //前方宣言---------------------------------------------------------------------
 class CRange;		//敵の索敵範囲
@@ -53,6 +54,7 @@ public:
 	D3DXMATRIX GetWorldMatrix(void) const { return m_mtxWorld; }
 	TYPE GetType(void) const { return m_type; }
 
+	bool LandOnTop(const D3DXVECTOR3& posOld, D3DXVECTOR3* pPos, float fMoveY, float radius) const;
 	bool CollisionPlayer(void);
 	bool CollisionEnemy(D3DXVECTOR3 pos, D3DXVECTOR3 size);
 	//bool CollisionGoal(void);

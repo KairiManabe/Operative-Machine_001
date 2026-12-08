@@ -721,6 +721,24 @@ void CPlayer::Update(void)
 				}
 			}
 		}
+
+		//足場(モデルの床)の天面への着地
+		if (pScene->GetMode() == CScene::MODE_GAME)
+		{
+			CObjectX** pModelObj = CGame::GetModelFloor();
+			const int nNumModelObj = CGame::GetNumModelFloor();
+
+			for (int nCntObj = 0; pModelObj != NULL && nCntObj < nNumModelObj; nCntObj++)
+			{
+				if (pModelObj[nCntObj] != NULL &&
+					pModelObj[nCntObj]->LandOnTop(m_posOld, &m_pos, m_move.y, m_fCollisionSize))
+				{
+					m_move.y = 0.0f;
+					m_bLand = false;		//このゲームでは false が接地中(ジャンプ可能)
+					break;
+				}
+			}
+		}
 	}
 	else
 	{

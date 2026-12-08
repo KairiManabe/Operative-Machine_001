@@ -14,7 +14,7 @@
 #include "bullet.h"
 
 //マクロ定義-------------------------------------------------------------------
-#define MAX_WALL	(100)
+#define MAX_WALL	(500)
 
 //前方宣言---------------------------------------------------------------------
 class CRange;		//敵の索敵範囲
@@ -28,7 +28,8 @@ public:
 
 	typedef enum
 	{
-		TYPE_WALL = 0,
+		TYPE_WALL = 0,	//壁
+		TYPE_FLOOR,		//床
 		TYPE_CEILING,	//天井
 		TYPE_GOAL,		//仮
 	}TYPE;

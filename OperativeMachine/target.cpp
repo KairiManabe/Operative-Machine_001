@@ -102,7 +102,6 @@ static bool RayIntersectsObjectXBounds(CObjectX* pWall, const D3DXVECTOR3& raySt
 	}
 	return true;
 }
-
 //角度を-PI～PIの範囲に収める。
 static float NormalizeAngle(float angle)
 {
@@ -116,13 +115,12 @@ static float NormalizeAngle(float angle)
 	}
 	return angle;
 }
-
 //ポリゴン壁の情報(レイ判定に必要な分だけ)
 struct POLYGON_WALL
 {
 	D3DXVECTOR3 pos;	//中心位置
 	D3DXVECTOR3 rot;	//向き
-	float fWidth;		//横幅(全幅)
+	float fWidth;		//横幅(中心から片側の長さ。スクリプトのSIZE.xと同じ)
 };
 
 //シーンが管理するポリゴン壁を取り出す。取り出した数を返す。
@@ -139,8 +137,8 @@ static int GetPolygonWalls(POLYGON_WALL* pOut, int maxCount)
 	int wallCount = 0;
 	if (pScene->GetMode() == CScene::MODE_GAME)
 	{
-		walls = CGame::GetWall();			//ポリゴン壁の配列を返す関数
-		wallCount = CGame::GetNumWall();	//その数を返す関数
+		walls = CGame::GetWall();			//★要確認:ポリゴン壁の配列を返す関数
+		wallCount = CGame::GetNumWall();	//★要確認:その数を返す関数
 	}
 	//チュートリアルにもポリゴン壁があるなら、ここにMODE_TUTORIALの分も書く。
 
@@ -154,7 +152,7 @@ static int GetPolygonWalls(POLYGON_WALL* pOut, int maxCount)
 
 		pOut[outCount].pos = walls[index]->GetPosition();	//★要確認
 		pOut[outCount].rot = walls[index]->GetRotation();	//★要確認
-		pOut[outCount].fWidth = walls[index]->GetSize().x;	//★要確認:x が全幅でなければ変換する
+		pOut[outCount].fWidth = walls[index]->GetSize().x;	//★要確認:SIZE.xは中心から片側の長さ
 		++outCount;
 	}
 	return outCount;
@@ -191,7 +189,7 @@ static bool RayIntersectsPolygonWall(const POLYGON_WALL& wall, const D3DXVECTOR3
 	}
 
 	const float hitX = localStart.x + localDirection.x * t;
-	if (fabsf(hitX) > wall.fWidth * 0.5f)
+	if (fabsf(hitX) > wall.fWidth)
 	{//壁の横幅の外
 		return false;
 	}
@@ -239,7 +237,7 @@ CTarget::CTarget(int nPriority) :CObject(nPriority)
 
 	m_pRange = NULL;
 	m_fFanRadius = TARGET_FAN_RADIUS;
-	m_state = STATE_TURN;
+	m_state = STATE_PATROL;
 	m_fTargetRotY = 0.0f;
 }
 
@@ -487,7 +485,6 @@ void CTarget::Update(void)
 			rangePos.z -= cosf(m_rot.y) * fanHalfDepth;
 		}
 		m_pRange->SetPosition(rangePos);
-		m_pRange->SetRotation(m_rot);
 	}
 
 	CManager::GetDebugproc()->PrintDebugProc("\n左%.2f | 右%.2f\n", leftDistance, rightDistance);

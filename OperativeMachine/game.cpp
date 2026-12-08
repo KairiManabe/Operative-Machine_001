@@ -147,6 +147,14 @@ void CGame::Uninit(void)
 		m_apObjxWall[nCntWall] = NULL;
 	}
 
+	//”z—ñ”‚ğæ“¾
+	int nFloorNum = sizeof(m_apObjxFloor) / sizeof(m_apObjxFloor[0]);
+
+	for (int nCntFloor = 0; nCntFloor < nFloorNum; nCntFloor++)
+	{//NULL‚É‚·‚é
+		m_apObjxFloor[nCntFloor] = NULL;
+	}
+
 	//BGM‚ğ’â~
 	CSound::StopSound(CSound::SOUND_LABEL_GAMEBGM);
 

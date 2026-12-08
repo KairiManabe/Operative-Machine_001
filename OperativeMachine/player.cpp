@@ -721,6 +721,19 @@ void CPlayer::Update(void)
 				}
 			}
 		}
+	}
+	else
+	{
+		CField *pField = CGame::GetField();
+		if (pField != NULL)
+		{
+			if (pField->CollisionPlayer() == true && m_pos.y <= pField->GetHeight() && pField->GetType() == CObject3D::TYPE_FLOOR)
+			{
+				m_pos.y = pField->GetHeight();
+				m_move.y = 0.0f;
+				m_bLand = false;
+			}
+		}
 
 		//足場(モデルの床)の天面への着地
 		if (pScene->GetMode() == CScene::MODE_GAME)
@@ -737,19 +750,6 @@ void CPlayer::Update(void)
 					m_bLand = false;		//このゲームでは false が接地中(ジャンプ可能)
 					break;
 				}
-			}
-		}
-	}
-	else
-	{
-		CField *pField = CGame::GetField();
-		if (pField != NULL)
-		{
-			if (pField->CollisionPlayer() == true && m_pos.y <= pField->GetHeight() && pField->GetType() == CObject3D::TYPE_FLOOR)
-			{
-				m_pos.y = pField->GetHeight();
-				m_move.y = 0.0f;
-				m_bLand = false;
 			}
 		}
 	}

@@ -426,6 +426,12 @@ bool CObjectX::PushOutSide(const D3DXVECTOR3& posOld, D3DXVECTOR3* pPos, float r
 	const float bottomY = m_pos.y + m_vtxMin.y;
 	const float topY = m_pos.y + m_vtxMax.y;
 
+	// Allow an underside hit to be resolved by HitBottom instead of pushing the player sideways.
+	if (pPos->y > posOld.y && pPos->y < bottomY && pPos->y + playerHeight > bottomY)
+	{
+		return false;
+	}
+
 	//足が天面の近く(段差の許容内)か上にいる時は、上に乗れるので押し戻さない
 	if (pPos->y >= topY - FLOOR_STEP_HEIGHT)
 	{
@@ -462,15 +468,18 @@ bool CObjectX::PushOutSide(const D3DXVECTOR3& posOld, D3DXVECTOR3* pPos, float r
 	const float oldLocalX = oldRelativeX * cosR - oldRelativeZ * sinR;
 	const float oldLocalZ = oldRelativeX * sinR + oldRelativeZ * cosR;
 
+	const float modelHalfX = (m_vtxMax.x - m_vtxMin.x) * 0.5f;
+	const float modelHalfZ = (m_vtxMax.z - m_vtxMin.z) * 0.5f;
+	if (fabsf(oldLocalX) < modelHalfX && fabsf(oldLocalZ) < modelHalfZ)
+	{
+		return false;
+	}
+
 	//前の位置が、矩形の外側にどれだけ離れていたか(負なら、その軸では重なっていた)
 	const float separateX = fabsf(oldLocalX) - halfX;
 	const float separateZ = fabsf(oldLocalZ) - halfZ;
 
-	if (separateX < 0.0f && separateZ < 0.0f)
-	{//前から重なっていた(下をくぐっている最中など)。横には動かさず、下からの判定に任せる
-		return false;
-	}
-
+	
 	//前の位置が離れていた側の辺まで戻す(反対側へ突き抜けない)
 	if (separateX >= separateZ)
 	{
@@ -548,6 +557,43 @@ bool CObjectX::CollisionPlayer(void)
 	float diffZ = localPlayerZ - closestZ;
 	//プレイヤーと最近接点との距離の二乗を計算する
 	float distanceSq = (diffX * diffX) + (diffZ * diffZ);
+
+	// Sweep the player path so diagonal movement cannot cross a thin wall in one frame.
+	if (m_type == TYPE_WALL && distanceSq > playerRadius * playerRadius)
+	{
+		const D3DXVECTOR3 oldPos = pPlayer->GetPosOld();
+		const float oldRelX = oldPos.x - m_Center.x;
+		const float oldRelZ = oldPos.z - m_Center.z;
+		const float oldLocalX = oldRelX * cosf(m_rot.y) - oldRelZ * sinf(m_rot.y);
+		const float oldLocalZ = oldRelX * sinf(m_rot.y) + oldRelZ * cosf(m_rot.y);
+		const float travelX = localPlayerX - oldLocalX;
+		const float travelZ = localPlayerZ - oldLocalZ;
+		const float travelLength = sqrtf(travelX * travelX + travelZ * travelZ);
+		const float sampleStep = max(1.0f, playerRadius * 0.5f);
+		const int sampleCount = min(512, max(1, (int)ceilf(travelLength / sampleStep)));
+		for (int sample = 1; sample <= sampleCount; ++sample)
+		{
+			const float t = (float)sample / (float)sampleCount;
+			const float sampleX = oldLocalX + travelX * t;
+			const float sampleZ = oldLocalZ + travelZ * t;
+			const float nearX = max(minX, min(sampleX, maxX));
+			const float nearZ = max(minZ, min(sampleZ, maxZ));
+			const float sampleDiffX = sampleX - nearX;
+			const float sampleDiffZ = sampleZ - nearZ;
+			const float sampleDistanceSq = sampleDiffX * sampleDiffX + sampleDiffZ * sampleDiffZ;
+			if (sampleDistanceSq <= playerRadius * playerRadius)
+			{
+				localPlayerX = sampleX;
+				localPlayerZ = sampleZ;
+				closestX = nearX;
+				closestZ = nearZ;
+				diffX = sampleDiffX;
+				diffZ = sampleDiffZ;
+				distanceSq = sampleDistanceSq;
+				break;
+			}
+		}
+	}
 
 	if (distanceSq <= (playerRadius * playerRadius))
 	{

@@ -80,10 +80,19 @@ public:
 	static MODE GetMode(void) { return m_Mode; }
 	static bool GetChangeNow(void) { return m_bChangeMode; }
 
-	void SetClimbingWall(bool bClimb) { m_bClimbingWall = bClimb; }
+	void SetClimbingWall(bool bClimb)
+	{
+		m_bClimbingWall = bClimb;
+		if (!bClimb)
+		{
+			m_vWallNormal = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
+			m_vWallForward = D3DXVECTOR3(0.0f, 1.0f, 0.0f);
+		}
+	}
 	bool IsClimbingWall(void) const { return m_bClimbingWall; }
+	void SetWallClimbing(const D3DXVECTOR3& wallNormal);
 
-	void ClimbUp(float speed);
+	void ClimbUp(float speed, bool sideMove = false);
 	void RotateTarget(float& currentRotY, float targetRotY, float speed);
 private:
 	D3DXVECTOR3 m_pos;
@@ -108,7 +117,10 @@ private:
 	static MODE m_Mode;				//プレイヤーのモード
 	static bool m_bChangeMode;		//モード変形中
 
+	bool m_bWallSideMoving;
 	bool m_bClimbingWall;   // 壁登り中フラグ
+	D3DXVECTOR3 m_vWallNormal;
+	D3DXVECTOR3 m_vWallForward;
 
 	float m_targetRotY;		// 移動目標のY軸回転角度
 };

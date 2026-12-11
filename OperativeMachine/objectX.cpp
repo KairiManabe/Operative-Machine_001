@@ -570,7 +570,7 @@ bool CObjectX::CollisionPlayer(void)
 		const float travelX = localPlayerX - oldLocalX;
 		const float travelZ = localPlayerZ - oldLocalZ;
 		const float travelLength = sqrtf(travelX * travelX + travelZ * travelZ);
-		const float sampleStep = max(1.0f, playerRadius * 0.5f);
+		const float sampleStep = max(0.5f, playerRadius * 0.1f);
 		const int sampleCount = min(512, max(1, (int)ceilf(travelLength / sampleStep)));
 		for (int sample = 1; sample <= sampleCount; ++sample)
 		{
@@ -608,32 +608,55 @@ bool CObjectX::CollisionPlayer(void)
 
 		if (playerInside)
 		{
-			//各辺までの距離を調べ、最短の押し出し方向を選ぶ
-			float toMinX = localPlayerX - minX;
-			float toMaxX = maxX - localPlayerX;
-			float toMinZ = localPlayerZ - minZ;
-			float toMaxZ = maxZ - localPlayerZ;
-			float nearestEdge = toMinX;
+			const D3DXVECTOR3 oldPos = pPlayer->GetPosOld();
+			const float oldRelX = oldPos.x - m_Center.x;
+			const float oldRelZ = oldPos.z - m_Center.z;
+			const float oldLocalX = oldRelX * cosf(m_rot.y) - oldRelZ * sinf(m_rot.y);
+			const float oldLocalZ = oldRelX * sinf(m_rot.y) + oldRelZ * cosf(m_rot.y);
+			const float outsideX = max(minX - oldLocalX, oldLocalX - maxX);
+			const float outsideZ = max(minZ - oldLocalZ, oldLocalZ - maxZ);
+			float nearestEdge;
 
-			dirX = -1.0f;
-			if (toMaxX < nearestEdge)
+			if (outsideX > 0.0f || outsideZ > 0.0f)
 			{
-				nearestEdge = toMaxX;
-				dirX = 1.0f;
+				if (outsideX >= outsideZ)
+				{
+					dirX = oldLocalX >= maxX ? 1.0f : -1.0f;
+					nearestEdge = dirX > 0.0f ? maxX - localPlayerX : localPlayerX - minX;
+				}
+				else
+				{
+					dirZ = oldLocalZ >= maxZ ? 1.0f : -1.0f;
+					nearestEdge = dirZ > 0.0f ? maxZ - localPlayerZ : localPlayerZ - minZ;
+				}
 			}
-			if (toMinZ < nearestEdge)
+			else
 			{
-				nearestEdge = toMinZ;
-				dirX = 0.0f;
-				dirZ = -1.0f;
-			}
-			if (toMaxZ < nearestEdge)
-			{
-				nearestEdge = toMaxZ;
-				dirX = 0.0f;
-				dirZ = 1.0f;
-			}
+				float toMinX = localPlayerX - minX;
+				float toMaxX = maxX - localPlayerX;
+				float toMinZ = localPlayerZ - minZ;
+				float toMaxZ = maxZ - localPlayerZ;
+				nearestEdge = toMinX;
 
+				dirX = -1.0f;
+				if (toMaxX < nearestEdge)
+				{
+					nearestEdge = toMaxX;
+					dirX = 1.0f;
+				}
+				if (toMinZ < nearestEdge)
+				{
+					nearestEdge = toMinZ;
+					dirX = 0.0f;
+					dirZ = -1.0f;
+				}
+				if (toMaxZ < nearestEdge)
+				{
+					nearestEdge = toMaxZ;
+					dirX = 0.0f;
+					dirZ = 1.0f;
+				}
+			}
 			overlap = playerRadius + nearestEdge;
 		}
 		else
@@ -653,17 +676,25 @@ bool CObjectX::CollisionPlayer(void)
 		//プレイヤーが壁に向かって移動しているか確認する
 		float moveSpeedXZSq = playerMove.x * playerMove.x + playerMove.z * playerMove.z;
 		bool bIsMovingTowardsWall = false;
+		bool bIsMovingAlongWall = false;
 
-		if (moveSpeedXZSq > 0.0001f && distance > 0.0f)
+		if (moveSpeedXZSq > 0.0001f && (distance > 0.0f || playerInside))
 		{
 			//プレイヤーの移動ベクトルを壁のローカル座標系に変換する
 			float localMoveX = playerMove.x * cosf(m_rot.y) - playerMove.z * sinf(m_rot.y);
 			float localMoveZ = playerMove.x * sinf(m_rot.y) + playerMove.z * cosf(m_rot.y);
 			//内積が負の場合、壁に向かって移動している
-			float dot = (diffX * localMoveX) + (diffZ * localMoveZ);
-			if (dot < 0.0f)
+			float normalMove = (dirX * localMoveX) + (dirZ * localMoveZ);
+			float tangentMove = (-dirZ * localMoveX) + (dirX * localMoveZ);
+			float moveLength = sqrtf(moveSpeedXZSq);
+			float normalThreshold = moveLength * 0.35f;
+			if (normalMove < -normalThreshold)
 			{
 				bIsMovingTowardsWall = true;
+			}
+			if (fabsf(tangentMove) > normalThreshold)
+			{
+				bIsMovingAlongWall = true;
 			}
 		}
 
@@ -683,14 +714,14 @@ bool CObjectX::CollisionPlayer(void)
 
 		//押し戻した位置をプレイヤーに反映する
 		pPlayer->SetPosition(pos);
-		if (m_type == TYPE_WALL && pPlayer->GetMode() == CPlayer::MODE_SPIDER && bIsMovingTowardsWall)
+		if (m_type == TYPE_WALL && pPlayer->GetMode() == CPlayer::MODE_SPIDER && (bIsMovingTowardsWall || bIsMovingAlongWall))
 		{
 			//壁登りフラグを立てて、Y軸上昇速度をセット
 			m_bWallClim = true;
-			pPlayer->ClimbUp(2.0f);
+			D3DXVECTOR3 wallNormal(dirX * origCos + dirZ * origSin, 0.0f, -dirX * origSin + dirZ * origCos);
+			pPlayer->SetWallClimbing(wallNormal);
 
 			//地上判定で床にめり込まないよう、位置を少しだけ上にする
-			pos.y += 0.5f;
 			pPlayer->SetPosition(pos);
 		}
 

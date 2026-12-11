@@ -89,6 +89,9 @@ CPlayer::CPlayer(int nPriority) :CObject(nPriority)
 	m_fCollisionSize = 25.0f;
 
 	m_bClimbingWall = false;
+	m_bWallSideMoving = false;
+	m_vWallNormal = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
+	m_vWallForward = D3DXVECTOR3(0.0f, 1.0f, 0.0f);
 	m_nIdxModel = 0;
 }
 
@@ -226,8 +229,26 @@ void CPlayer::Draw(void)
 	D3DXMatrixIdentity(&m_mtxWorld);
 
 	//向きを反映
-	D3DXMatrixRotationYawPitchRoll(&mtxRot,
-		m_rot.y, m_rot.x, m_rot.z);
+	if (m_bClimbingWall)
+	{
+		D3DXVECTOR3 wallRight;
+		D3DXVec3Cross(&wallRight, &m_vWallForward, &m_vWallNormal);
+		D3DXVec3Normalize(&wallRight, &wallRight);
+		D3DXMatrixIdentity(&mtxRot);
+		mtxRot._11 = wallRight.x;
+		mtxRot._12 = wallRight.y;
+		mtxRot._13 = wallRight.z;
+		mtxRot._21 = m_vWallNormal.x;
+		mtxRot._22 = m_vWallNormal.y;
+		mtxRot._23 = m_vWallNormal.z;
+		mtxRot._31 = -m_vWallForward.x;
+		mtxRot._32 = -m_vWallForward.y;
+		mtxRot._33 = -m_vWallForward.z;
+	}
+	else
+	{
+		D3DXMatrixRotationYawPitchRoll(&mtxRot, m_rot.y, m_rot.x, m_rot.z);
+	}
 
 	D3DXMatrixMultiply(&m_mtxWorld, &m_mtxWorld, &mtxRot);
 
@@ -474,6 +495,7 @@ void CPlayer::Update(void)
 		}
 		float rotSpeed = 0.15f; //振り向き速度（数値が大きいほど早い）
 
+		const D3DXVECTOR3 moveBeforeInput = m_move;
 		//キーボード入力(移動判定)+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 		if (m_Mode != MODE_CANNON &&
 			(pScene->GetMode() == CScene::MODE_GAME || pScene->GetMode() == CScene::MODE_TUTORIAL))
@@ -675,10 +697,52 @@ void CPlayer::Update(void)
 		//ジャンプ判定
 		if (m_Mode != MODE_CANNON)
 		{
+			if (m_bClimbingWall && m_Mode == MODE_SPIDER && m_bLand == false)
+			{
+				const float tangentX = -m_vWallNormal.z;
+				const float tangentZ = m_vWallNormal.x;
+				const float normalSpeed = m_move.x * m_vWallNormal.x + m_move.z * m_vWallNormal.z;
+				const float sideInputSpeed = (m_move.x - moveBeforeInput.x) * tangentX + (m_move.z - moveBeforeInput.z) * tangentZ;
+				const float normalInputSpeed = (m_move.x - moveBeforeInput.x) * m_vWallNormal.x + (m_move.z - moveBeforeInput.z) * m_vWallNormal.z;
+				const float sideSpeed = (m_move.x * tangentX + m_move.z * tangentZ) + sideInputSpeed * 0.5f;
+				float wallVerticalSpeed = -normalSpeed - normalInputSpeed * 0.5f;
+				if (m_pos.y >= 560.0f && wallVerticalSpeed > 0.0f)
+				{
+					wallVerticalSpeed = 0.0f;
+				}
+				m_move.x = tangentX * sideSpeed;
+				m_move.z = tangentZ * sideSpeed;
+				const float wallForwardLength = sqrtf(sideSpeed * sideSpeed + wallVerticalSpeed * wallVerticalSpeed);
+				if (wallForwardLength > 0.001f)
+				{
+					m_vWallForward = D3DXVECTOR3(tangentX * sideSpeed, wallVerticalSpeed, tangentZ * sideSpeed) * (1.0f / wallForwardLength);
+				}
+				m_move.y = wallVerticalSpeed;
+
+				if (fabsf(sideSpeed) > 0.001f)
+				{
+					RotateTarget(m_rot.y, atan2f(-m_move.x, -m_move.z), rotSpeed);
+					m_rot.x = atan2f(wallVerticalSpeed, fabsf(sideSpeed));
+				}
+				else if (fabsf(wallVerticalSpeed) > 0.001f)
+				{
+					RotateTarget(m_rot.y, atan2f(m_vWallNormal.x, m_vWallNormal.z), rotSpeed);
+					m_rot.x = wallVerticalSpeed > 0.0f ? D3DX_PI / 2.0f : -D3DX_PI / 2.0f;
+				}
+				m_rot.z = 0.0f;
+			}
+
 			if ((pInputKeyboard->GetTrigger(DIK_SPACE) == true && m_bLand == false) || (pInputJoypad->GetTrigger(JOYKEY_A) && m_bLand == false))
 			{
+				if (m_bClimbingWall)
+				{
+					m_move.y = 0.0f;
+				}
 				m_move.y += 10.0f;
 				m_bLand = true;
+				m_bClimbingWall = false;
+				m_vWallNormal = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
+				m_vWallForward = D3DXVECTOR3(0.0f, 1.0f, 0.0f);
 			}
 		}
 	}
@@ -690,10 +754,9 @@ void CPlayer::Update(void)
 	}
 
 	//移動量の適用と重力処理
-	if (m_bClimbingWall)
+	if (m_bClimbingWall && m_bLand == false)
 	{
-		m_rot.x = 1.57f;
-		m_bLand = false;
+		m_rot.z = 0.0f;
 	}
 	else if(m_Mode != MODE_CANNON)
 	{
@@ -705,7 +768,7 @@ void CPlayer::Update(void)
 	m_pos += m_move;
 
 	//リセット
-	m_bClimbingWall = false;
+	m_bWallSideMoving = false;
 
 	if (pScene->GetMode() != CScene::MODE_GAME)
 	{
@@ -718,6 +781,12 @@ void CPlayer::Update(void)
 					m_pos.y = pObj3D[nCntField]->GetHeight();
 					m_move.y = 0.0f;
 					m_bLand = false;
+					if (m_bClimbingWall)
+					{
+						SetClimbingWall(false);
+						m_move.x = 0.0f;
+						m_move.z = 0.0f;
+					}
 				}
 			}
 		}
@@ -732,6 +801,12 @@ void CPlayer::Update(void)
 				m_pos.y = pField->GetHeight();
 				m_move.y = 0.0f;
 				m_bLand = false;
+				if (m_bClimbingWall)
+				{
+					SetClimbingWall(false);
+					m_move.x = 0.0f;
+					m_move.z = 0.0f;
+				}
 			}
 		}
 
@@ -765,6 +840,12 @@ void CPlayer::Update(void)
 				m_pos.y = fLandY;
 				m_move.y = 0.0f;
 				m_bLand = false;		//このゲームでは false が接地中(ジャンプ可能)
+				if (m_bClimbingWall)
+				{
+					SetClimbingWall(false);
+					m_move.x = 0.0f;
+					m_move.z = 0.0f;
+				}
 			}
 
 			//横から:体が板の厚みと重なる足場は、横へ押し出す(着地後の高さで判定する)
@@ -845,6 +926,13 @@ void CPlayer::SetMode(const MODE mode)
 {
 	m_Mode = mode;
 	m_bChangeMode = true;
+	m_bClimbingWall = false;
+	m_bWallSideMoving = false;
+	m_vWallNormal = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
+	m_vWallForward = D3DXVECTOR3(0.0f, 1.0f, 0.0f);
+	m_rot.x = 0.0f;
+	m_rot.z = 0.0f;
+	m_move.y = 0.0f;
 
 	//一応変型音
 	CSound::PlaySound(CSound::SOUND_LASBEL_TRANS000);
@@ -1034,24 +1122,47 @@ void CPlayer::DrawShadow(void)
 
 //=============================================================================
 //壁登り中のY軸移動速度を設定する関数
-void CPlayer::ClimbUp(float speed)
+//void CPlayer::ClimbUp(float speed, bool sideMove)
+//{
+//	if (m_Mode != MODE_SPIDER || m_bLand)
+//	{
+//		return;
+//	}
+//
+//	if (m_pos.y <= 560.0f)
+//	{
+//		m_bClimbingWall = true;		//壁登り状態にする
+//		m_bWallSideMoving = sideMove;
+//		m_move.y = sideMove ? 0.0f : speed;			//Y軸移動量(速度)を直接セット
+//	}
+//	else
+//	{//560.0fを超えたら速度を0にして上限でストップさせる
+//		m_pos.y = 560.0f;
+//		m_move.y = 0.0f;
+//	}
+//}
+
+void CPlayer::SetWallClimbing(const D3DXVECTOR3& wallNormal)
 {
-	if (m_Mode != MODE_SPIDER)
+	if (m_Mode != MODE_SPIDER || m_bLand)
 	{
 		return;
 	}
-
-	if (m_pos.y <= 560.0f)
+	D3DXVECTOR3 normal(wallNormal.x, 0.0f, wallNormal.z);
+	const float normalLength = D3DXVec3Length(&normal);
+	if (normalLength <= 0.0001f)
 	{
-		m_bClimbingWall = true;		//壁登り状態にする
-		m_move.y = speed;			//Y軸移動量(速度)を直接セット
+		return;
 	}
-	else
-	{//560.0fを超えたら速度を0にして上限でストップさせる
-		m_pos.y = 560.0f;
-		m_move.y = 0.0f;
+	if (!m_bClimbingWall)
+	{
+		m_vWallForward = D3DXVECTOR3(0.0f, 1.0f, 0.0f);
 	}
+	m_vWallNormal = normal * (1.0f / normalLength);
+	m_move.y = 0.0f;
+	m_bClimbingWall = true;
 }
+
 
 //=============================================================================
 // 目標の角度へ向かって慣性回転させる関数

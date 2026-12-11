@@ -426,8 +426,17 @@ bool CObjectX::PushOutSide(const D3DXVECTOR3& posOld, D3DXVECTOR3* pPos, float r
 	const float bottomY = m_pos.y + m_vtxMin.y;
 	const float topY = m_pos.y + m_vtxMax.y;
 
-	// Allow an underside hit to be resolved by HitBottom instead of pushing the player sideways.
-	if (pPos->y > posOld.y && pPos->y < bottomY && pPos->y + playerHeight > bottomY)
+	// Leave upward underside contacts to HitBottom only when its previous-position check can succeed.
+	const float cosR = cosf(m_rot.y);
+	const float sinR = sinf(m_rot.y);
+	const float oldRelativeX = posOld.x - m_Center.x;
+	const float oldRelativeZ = posOld.z - m_Center.z;
+	const float oldLocalX = oldRelativeX * cosR - oldRelativeZ * sinR;
+	const float oldLocalZ = oldRelativeX * sinR + oldRelativeZ * cosR;
+	const float modelHalfX = (m_vtxMax.x - m_vtxMin.x) * 0.5f;
+	const float modelHalfZ = (m_vtxMax.z - m_vtxMin.z) * 0.5f;
+	if (pPos->y > posOld.y && pPos->y < bottomY && pPos->y + playerHeight > bottomY &&
+		 fabsf(oldLocalX) < modelHalfX && fabsf(oldLocalZ) < modelHalfZ)
 	{
 		return false;
 	}
@@ -443,9 +452,6 @@ bool CObjectX::PushOutSide(const D3DXVECTOR3& posOld, D3DXVECTOR3* pPos, float r
 	{
 		return false;
 	}
-
-	const float cosR = cosf(m_rot.y);
-	const float sinR = sinf(m_rot.y);
 
 	//プレイヤーの半径ぶん広げた矩形の半分の大きさ
 	const float halfX = (m_vtxMax.x - m_vtxMin.x) * 0.5f + radius;
@@ -463,13 +469,8 @@ bool CObjectX::PushOutSide(const D3DXVECTOR3& posOld, D3DXVECTOR3* pPos, float r
 	}
 
 	//前の位置(オブジェクトのローカル座標)
-	const float oldRelativeX = posOld.x - m_Center.x;
-	const float oldRelativeZ = posOld.z - m_Center.z;
-	const float oldLocalX = oldRelativeX * cosR - oldRelativeZ * sinR;
-	const float oldLocalZ = oldRelativeX * sinR + oldRelativeZ * cosR;
 
-	const float modelHalfX = (m_vtxMax.x - m_vtxMin.x) * 0.5f;
-	const float modelHalfZ = (m_vtxMax.z - m_vtxMin.z) * 0.5f;
+
 	if (fabsf(oldLocalX) < modelHalfX && fabsf(oldLocalZ) < modelHalfZ)
 	{
 		return false;

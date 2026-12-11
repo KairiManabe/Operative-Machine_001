@@ -85,12 +85,14 @@ public:
 		m_bClimbingWall = bClimb;
 		if (!bClimb)
 		{
+			m_bWallContact = false;
 			m_vWallNormal = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
 			m_vWallForward = D3DXVECTOR3(0.0f, 1.0f, 0.0f);
 		}
 	}
 	bool IsClimbingWall(void) const { return m_bClimbingWall; }
 	void SetWallClimbing(const D3DXVECTOR3& wallNormal);
+	void JumpAtWallTop(float speed);
 
 	void ClimbUp(float speed, bool sideMove = false);
 	void RotateTarget(float& currentRotY, float targetRotY, float speed);
@@ -119,6 +121,7 @@ private:
 
 	bool m_bWallSideMoving;
 	bool m_bClimbingWall;   // •Ç“o‚è’†ƒtƒ‰ƒO
+	bool m_bWallContact;
 	D3DXVECTOR3 m_vWallNormal;
 	D3DXVECTOR3 m_vWallForward;
 

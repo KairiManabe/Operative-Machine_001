@@ -89,6 +89,7 @@ CPlayer::CPlayer(int nPriority) :CObject(nPriority)
 	m_fCollisionSize = 25.0f;
 
 	m_bClimbingWall = false;
+	m_bWallContact = false;
 	m_bWallSideMoving = false;
 	m_vWallNormal = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
 	m_vWallForward = D3DXVECTOR3(0.0f, 1.0f, 0.0f);
@@ -278,6 +279,11 @@ void CPlayer::Draw(void)
 //プレイヤーの更新
 void CPlayer::Update(void)
 {
+	if (m_bClimbingWall && !m_bWallContact)
+	{
+		SetClimbingWall(false);
+	}
+	m_bWallContact = false;
 	m_posOld = m_pos;
 
 	//取得
@@ -701,15 +707,74 @@ void CPlayer::Update(void)
 			{
 				const float tangentX = -m_vWallNormal.z;
 				const float tangentZ = m_vWallNormal.x;
-				const float normalSpeed = m_move.x * m_vWallNormal.x + m_move.z * m_vWallNormal.z;
-				const float sideInputSpeed = (m_move.x - moveBeforeInput.x) * tangentX + (m_move.z - moveBeforeInput.z) * tangentZ;
-				const float normalInputSpeed = (m_move.x - moveBeforeInput.x) * m_vWallNormal.x + (m_move.z - moveBeforeInput.z) * m_vWallNormal.z;
-				const float sideSpeed = (m_move.x * tangentX + m_move.z * tangentZ) + sideInputSpeed * 0.5f;
-				float wallVerticalSpeed = -normalSpeed - normalInputSpeed * 0.5f;
-				if (m_pos.y >= 560.0f && wallVerticalSpeed > 0.0f)
+
+				const float inputDeltaX = m_move.x - moveBeforeInput.x;
+				const float inputDeltaZ = m_move.z - moveBeforeInput.z;
+				const float cameraSin = sinf(rotCamera.y);
+				const float cameraCos = cosf(rotCamera.y);
+				const float cameraInputForward = inputDeltaX * cameraSin + inputDeltaZ * cameraCos;
+				const float cameraInputRight = inputDeltaX * cameraCos - inputDeltaZ * cameraSin;
+				D3DXVECTOR3 cameraForward = pCamera->GetPositionR() - pCamera->GetPositionV();
+				if (D3DXVec3LengthSq(&cameraForward) > 0.0001f)
 				{
-					wallVerticalSpeed = 0.0f;
+									D3DXVec3Normalize(&cameraForward, &cameraForward);
 				}
+				else
+				{
+									cameraForward = D3DXVECTOR3(cameraSin, 0.0f, cameraCos);
+				}
+				D3DXVECTOR3 worldUp(0.0f, 1.0f, 0.0f);
+				D3DXVECTOR3 cameraRight;
+				D3DXVec3Cross(&cameraRight, &worldUp, &cameraForward);
+				if (D3DXVec3LengthSq(&cameraRight) > 0.0001f)
+				{
+									D3DXVec3Normalize(&cameraRight, &cameraRight);
+				}
+				else
+				{
+									cameraRight = D3DXVECTOR3(cameraCos, 0.0f, -cameraSin);
+				}
+				D3DXVECTOR3 cameraUp;
+				D3DXVec3Cross(&cameraUp, &cameraForward, &cameraRight);
+				if (D3DXVec3LengthSq(&cameraUp) > 0.0001f)
+				{
+									D3DXVec3Normalize(&cameraUp, &cameraUp);
+				}
+				float rightSide = cameraRight.x * tangentX + cameraRight.z * tangentZ;
+				float rightUp = cameraRight.y;
+				float rightLength = sqrtf(rightSide * rightSide + rightUp * rightUp);
+				if (rightLength <= 0.001f)
+				{
+					rightUp = -(cameraRight.x * m_vWallNormal.x + cameraRight.z * m_vWallNormal.z);
+					rightLength = fabsf(rightUp);
+				}
+				if (rightLength > 0.001f)
+				{
+					rightSide /= rightLength;
+					rightUp /= rightLength;
+				}
+				float forwardSide = cameraUp.x * tangentX + cameraUp.z * tangentZ;
+				float forwardUp = cameraUp.y;
+				float forwardLength = sqrtf(forwardSide * forwardSide + forwardUp * forwardUp);
+				if (forwardLength <= 0.001f)
+				{
+					forwardUp = -(cameraUp.x * m_vWallNormal.x + cameraUp.z * m_vWallNormal.z);
+					forwardLength = fabsf(forwardUp);
+				}
+				if (forwardLength > 0.001f)
+				{
+					forwardSide /= forwardLength;
+					forwardUp /= forwardLength;
+				}
+				const float desiredSide = cameraInputRight * rightSide + cameraInputForward * forwardSide;
+				const float desiredUp = cameraInputRight * rightUp + cameraInputForward * forwardUp;
+				const float desiredLength = sqrtf(desiredSide * desiredSide + desiredUp * desiredUp);
+				const float inputLength = sqrtf(cameraInputRight * cameraInputRight + cameraInputForward * cameraInputForward);
+				const float wallSpeed = inputLength * 6.0f;
+				const float wallSpeedScale = desiredLength > 0.0001f ? wallSpeed / desiredLength : 0.0f;
+				const float sideSpeed = desiredSide * wallSpeedScale;
+				float wallVerticalSpeed = desiredUp * wallSpeedScale;
+
 				m_move.x = tangentX * sideSpeed;
 				m_move.z = tangentZ * sideSpeed;
 				const float wallForwardLength = sqrtf(sideSpeed * sideSpeed + wallVerticalSpeed * wallVerticalSpeed);
@@ -741,6 +806,7 @@ void CPlayer::Update(void)
 				m_move.y += 10.0f;
 				m_bLand = true;
 				m_bClimbingWall = false;
+	m_bWallContact = false;
 				m_vWallNormal = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
 				m_vWallForward = D3DXVECTOR3(0.0f, 1.0f, 0.0f);
 			}
@@ -927,6 +993,7 @@ void CPlayer::SetMode(const MODE mode)
 	m_Mode = mode;
 	m_bChangeMode = true;
 	m_bClimbingWall = false;
+	m_bWallContact = false;
 	m_bWallSideMoving = false;
 	m_vWallNormal = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
 	m_vWallForward = D3DXVECTOR3(0.0f, 1.0f, 0.0f);
@@ -1161,6 +1228,20 @@ void CPlayer::SetWallClimbing(const D3DXVECTOR3& wallNormal)
 	m_vWallNormal = normal * (1.0f / normalLength);
 	m_move.y = 0.0f;
 	m_bClimbingWall = true;
+	m_bWallContact = true;
+}
+
+void CPlayer::JumpAtWallTop(float speed)
+{
+	if (m_Mode != MODE_SPIDER || !m_bClimbingWall || m_bLand)
+	{
+		return;
+	}
+	SetClimbingWall(false);
+	m_move.x = 0.0f;
+	m_move.z = 0.0f;
+	m_move.y = speed;
+	m_bLand = true;
 }
 
 

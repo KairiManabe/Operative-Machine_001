@@ -525,8 +525,36 @@ bool CObjectX::CollisionPlayer(void)
 	D3DXVECTOR3 pos = pPlayer->GetPosition();
 
 	//プレイヤーが壁の高さの範囲内にいるか
-	if (pos.y < m_pos.y + m_vtxMin.y || pos.y >  m_pos.y + m_vtxMax.y)
+	const float wallMinY = m_pos.y + m_vtxMin.y;
+	const float wallMaxY = m_pos.y + m_vtxMax.y;
+	if (pos.y < wallMinY)
 	{
+		return false;
+	}
+	if (pos.y > wallMaxY)
+	{
+		if (m_type == TYPE_WALL && pPlayer->GetMode() == CPlayer::MODE_SPIDER && pPlayer->IsClimbingWall())
+		{
+			const D3DXVECTOR3 oldPos = pPlayer->GetPosOld();
+			if (oldPos.y <= wallMaxY)
+			{
+				const float radius = pPlayer->GetCollsionSize();
+				const float relativeX = pos.x - m_Center.x;
+				const float relativeZ = pos.z - m_Center.z;
+				const float localX = relativeX * cosf(m_rot.y) - relativeZ * sinf(m_rot.y);
+				const float localZ = relativeX * sinf(m_rot.y) + relativeZ * cosf(m_rot.y);
+				const float halfX = (m_vtxMax.x - m_vtxMin.x) * 0.5f;
+				const float halfZ = (m_vtxMax.z - m_vtxMin.z) * 0.5f;
+				const float closestX = max(-halfX, min(localX, halfX));
+				const float closestZ = max(-halfZ, min(localZ, halfZ));
+				const float diffX = localX - closestX;
+				const float diffZ = localZ - closestZ;
+				if (diffX * diffX + diffZ * diffZ <= radius * radius)
+				{
+					pPlayer->JumpAtWallTop(4.0f);
+				}
+			}
+		}
 		return false;
 	}
 
@@ -714,7 +742,7 @@ bool CObjectX::CollisionPlayer(void)
 
 		//押し戻した位置をプレイヤーに反映する
 		pPlayer->SetPosition(pos);
-		if (m_type == TYPE_WALL && pPlayer->GetMode() == CPlayer::MODE_SPIDER && (bIsMovingTowardsWall || bIsMovingAlongWall))
+		if (m_type == TYPE_WALL && pPlayer->GetMode() == CPlayer::MODE_SPIDER && (bIsMovingTowardsWall || bIsMovingAlongWall || pPlayer->IsClimbingWall()))
 		{
 			//壁登りフラグを立てて、Y軸上昇速度をセット
 			m_bWallClim = true;

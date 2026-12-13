@@ -182,11 +182,15 @@ void CBullet::Update(void)
 
     CObjectX** walls = NULL;
     int wallCount = 0;
+    CObjectX** floors = NULL;
+    int floorCount = 0;
     CScene* pScene = CManager::GetScene();
     if (pScene->GetMode() == CScene::MODE_GAME)
     {
         walls = CGame::GetModelWall();
         wallCount = CGame::GetNumModelWall();
+        floors = CGame::GetModelFloor();
+        floorCount = CGame::GetNumModelFloor();
     }
 
     //1フレーム分の移動を細かく確認
@@ -213,6 +217,14 @@ void CBullet::Update(void)
             }
         }
 
+        for (int nCntFloor = 0; nCntFloor < floorCount; nCntFloor++)
+        {
+            if (floors[nCntFloor] != NULL && floors[nCntFloor]->CollisionBullet(this) == true)
+            {
+                Uninit();
+                return;
+            }
+        }
         //ポリゴン壁も同じ移動サンプル位置で調べ、すり抜けを防ぐ
         for (int nCntWall = 0; nCntWall < CWall::GetNumAll(); nCntWall++)
         {

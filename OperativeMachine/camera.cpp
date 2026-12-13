@@ -44,7 +44,7 @@
 
 //eŒ^‚Í-‚Ì•û‚ªã‚ðŒü‚­
 #define CAMERA_CANNON_VERTICAL_MAX (-25.0f)
-#define CAMERA_CANNON_VERTICAL_MIN (5.0f)
+#define CAMERA_CANNON_VERTICAL_MIN (20.0f)
 #define CAMERA_CANNON_MOVESPEED		(0.1f)		//eŒ`‘ÔŽž‚ÌƒJƒƒ‰‘¬“x
 
 //=============================================================================

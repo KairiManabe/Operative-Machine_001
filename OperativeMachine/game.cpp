@@ -68,6 +68,7 @@ CField* CGame::m_pField = NULL;
 CTarget* CGame::m_pTarget[30] = { NULL };
 CCrosshair* CGame::m_pCrosshair = NULL;
 
+int CGame::m_nClearTime = 0;
 int CGame::m_nCntTraget = 0;
 int CGame::m_nCntModelWall = 0;
 int CGame::m_nCntModelFloor = 0;
@@ -91,7 +92,8 @@ CGame::~CGame()
 //=============================================================================
 //初期化
 void CGame::Init(void)
-{ 
+{
+	m_nClearTime = 0; 
 	//カメラ情報の初期化
 	CManager::GetCamera()->SetAll(D3DXVECTOR3(0.0f, CAMERA_ANGLE_PY, -700.0f - CAMERA_ANGLE_PZ),
 		D3DXVECTOR3(0.0f, 30.0f, -950.0f),
@@ -186,6 +188,24 @@ void CGame::Update(void)
 	}
 
 	CManager::GetDebugproc()->PrintDebugProc("\nターゲットの数:%d\n", m_nCntTraget);
+}
+
+int CGame::GetClearTime(void)
+{
+	return m_nClearTime;
+}
+
+void CGame::RecordClearTime(void)
+{
+	if (m_pTimer == NULL)
+	{
+		return;
+	}
+	m_nClearTime = 180 - m_pTimer->GetTimer();
+	if (m_nClearTime < 1)
+	{
+		m_nClearTime = 1;
+	}
 }
 
 //=============================================================================

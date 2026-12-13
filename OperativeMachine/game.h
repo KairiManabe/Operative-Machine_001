@@ -50,6 +50,8 @@ public:
 	static CBullet* GetBullet(void) { return m_pBullet; }
 	static CScore* GetScore(void) { return m_pScore; }
 	static CTimer* GetTimer(void) { return m_pTimer; }
+	static int GetClearTime(void);
+	static void RecordClearTime(void);
 	static CEffect* GetEffect(void) { return m_pEffect; }
 	static CParticle* GeParticle(void) { return m_pParticle; }
 	static CObject3D** GetObject3D(void) { return &m_pObject3D[0]; }
@@ -96,6 +98,7 @@ private:
 	static int m_nCntWall;
 	static int m_nCntModelWall;
 	static int m_nCntModelFloor;
+	static int m_nClearTime;
 	static int m_nCntTraget;
 };
 

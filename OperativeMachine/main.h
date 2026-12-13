@@ -25,6 +25,7 @@
 #pragma comment(lib,"dxguid.lib")	//DirectXコンポネント使用に必要
 #pragma comment(lib,"dinput8.lib")
 #pragma comment(lib,"xinput.lib")	//ジョイパッド処理に必要
+#pragma comment(lib,"Ws2_32.lib")
 
 //マクロ定義
 #define CLASS_NAME			"windowClass"			//ウィンドウクラスの名前

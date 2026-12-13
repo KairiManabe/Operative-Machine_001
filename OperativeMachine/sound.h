@@ -29,6 +29,8 @@ public:
 		SOUND_LASBEL_FAILEDSE,		// failedSE(敵の索敵範囲に当たったとき)
 		SOUND_LASBEL_TRANS000,		// 変型時のSE1
 		SOUND_LASBEL_TRANS001,		// 変型時のSE2
+		SOUND_LABEL_RANKIN,
+		SOUND_LABEL_UNRANK,
 		SOUND_LABEL_MAX,
 	} SOUND_LABEL;
 
@@ -44,6 +46,7 @@ public:
 	HRESULT Init(HWND hWnd);
 	void Uninit(void);
 	static HRESULT PlaySound(SOUND_LABEL label);
+	static HRESULT PlaySound_(SOUND_LABEL label) { return PlaySound(label); }
 	static void StopSound(SOUND_LABEL label);
 	static void StopSound(void);
 	HRESULT CheckChunk(HANDLE hFile, DWORD format, DWORD* pChunkSize, DWORD* pChunkDataPosition);
@@ -60,6 +63,8 @@ private:
 		{"data/SE/failed000.wav", 0},				// failedSE(敵の索敵範囲に当たったとき)
 		{"data/SE/transform000.wav", 0},				// 変型時に鳴らすSE1
 		{"data/SE/transform001.wav", 0},				// 変型時に鳴らすSE2
+		{"data/SE/transform001.wav", 0},
+		{"data/SE/failed000.wav", 0}
 	};
 
 	IXAudio2* m_pXAudio2;									// XAudio2オブジェクトへのインターフェイス

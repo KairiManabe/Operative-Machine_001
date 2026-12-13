@@ -1,6 +1,6 @@
 //=============================================================================
 // 
-// リザルト処理[result.h]
+// リザルト[result.h]
 // Author : 眞鍋快陸
 // 
 //=============================================================================
@@ -9,11 +9,16 @@
 
 //インクルードファイル---------------------------------------------------------
 #include "scene.h"
+#include "main.h"
+#include "protocol_ranking.h"
+#include <vector>
+
+//マクロ定義-------------------------------------------------------------------
+#define MAX_RANKING		(5)		//ランキング順位数
 
 //前方宣言---------------------------------------------------------------------
-class CPlayer;			//プレイヤー
-class CObjectX;			//Xオブジェクト
-class CObject3D;		//3Dオブジェクト
+class CTextureUI;		//UI
+class CScore;			//スコア
 
 //タイトルクラス---------------------------------------------------------------
 class CResult : public CScene
@@ -27,13 +32,19 @@ public:
 	void Update(void);
 	void Draw(void);
 
-	static CPlayer* GetPlayer(void) { return m_pPlayer; }
-	static CObjectX* GetObjectX(void) { return m_pObjectX; }
-	static CObject3D** GetObject3D(void) { return &m_pObject3D[0]; }
+	static bool LaunchExternalExe(void);
+	static void StopServer(void);
+	static bool IsRunning(void);
 private:
-	static CPlayer* m_pPlayer;
-	static CObjectX* m_pObjectX;
-	static CObject3D* m_pObject3D[256];
+	static CTextureUI* m_pTextureUI[5];
+	static CScore* m_pScore[MAX_RANKING];
+	bool m_bOK;				//正常にサーバーに接続できていたら
+	int m_nNewScore;		//新しいスコアを保持
+	int m_nNewRankIn;		//新しいスコアがランクインしたランク
+	COMMAND_TYPE m_Command;
+	int m_nRankingScore[MAX_RANKING];	//取得したランキング
+
+	static HANDLE m_hProcess;		//サーバーのプロセスハンドル
 };
 
 #endif

@@ -187,6 +187,7 @@
     <ClCompile Include="score.cpp" />
     <ClCompile Include="sound.cpp" />
     <ClCompile Include="target.cpp" />
+    <ClCompile Include="tcp_client.cpp" />
     <ClCompile Include="texture.cpp" />
     <ClCompile Include="textureUI.cpp" />
     <ClCompile Include="timer.cpp" />
@@ -229,6 +230,7 @@
     <ClInclude Include="particle.h" />
     <ClInclude Include="pause.h" />
     <ClInclude Include="player.h" />
+    <ClInclude Include="protocol_ranking.h" />
     <ClInclude Include="rand.h" />
     <ClInclude Include="range.h" />
     <ClInclude Include="renderer.h" />
@@ -237,6 +239,7 @@
     <ClInclude Include="score.h" />
     <ClInclude Include="sound.h" />
     <ClInclude Include="target.h" />
+    <ClInclude Include="tcp_client.h" />
     <ClInclude Include="texture.h" />
     <ClInclude Include="textureUI.h" />
     <ClInclude Include="timer.h" />

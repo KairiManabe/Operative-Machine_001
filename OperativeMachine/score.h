@@ -37,6 +37,8 @@ public:
 	D3DXVECTOR3 GetPosition(void) { return D3DXVECTOR3(0, 0, 0); }
 	D3DXVECTOR3 GetSize(void) { return D3DXVECTOR3(0, 0, 0); }
 	void AddScore(int nScore);
+	void SetScore(int nScore) { m_nScore = nScore; m_bTimeFormat = false; }
+	void SetTime(int nSeconds) { m_nScore = nSeconds; m_bTimeFormat = true; }
 private:
 	CNumber* m_apNumber[NUM_SCORE];
 	D3DXVECTOR3 m_pos;		//位置
@@ -45,6 +47,7 @@ private:
 	int m_nInterval;		//数字の数
 	int m_nNumber;			//数字の数
 	int m_nScore;			//カウンター
+	bool m_bTimeFormat;
 };
 
 #endif

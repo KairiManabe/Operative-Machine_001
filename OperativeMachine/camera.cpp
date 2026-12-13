@@ -171,7 +171,7 @@ void CCamera::SetMode(UPDATE_CONTEXT& context)
 		}
 		else if (context.pScene->GetMode() == CScene::MODE_RESULT)
 		{//リザルトシーンの時
-			context.pPlayer = CResult::GetPlayer();
+			context.pPlayer = NULL;
 		}
 	}
 

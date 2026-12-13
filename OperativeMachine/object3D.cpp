@@ -208,7 +208,7 @@ void CObject3D::Update(void)
 	}
 	else if (pScene->GetMode() == CScene::MODE_RESULT && pPlayer == NULL)
 	{//リザルトシーン
-		pPlayer = CResult::GetPlayer();
+		pPlayer = NULL;
 	}
 
 	CInputKeyboard* pInputKeyboard = CManager::GetInputKeyboard();
@@ -339,7 +339,7 @@ bool CObject3D::CollisionPlayer(void)
 	}
 	else if (pScene->GetMode() == CScene::MODE_RESULT && pPlayer == NULL)
 	{//リザルトシーン
-		pPlayer = CResult::GetPlayer();
+		pPlayer = NULL;
 	}
 
 	if (pPlayer != NULL)

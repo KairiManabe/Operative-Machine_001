@@ -330,7 +330,7 @@ void CPlayer::Update(void)
 	}
 	else if (pScene->GetMode() == CScene::MODE_RESULT)
 	{
-		pObj3D = CResult::GetObject3D();
+		pObj3D = NULL;
 	}
 
 	D3DXVECTOR3 CameraAngle = pCamera->GetAngle();

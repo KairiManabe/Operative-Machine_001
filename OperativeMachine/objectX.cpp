@@ -188,6 +188,7 @@ void CObjectX::Update(void)
 
 	if (m_type == TYPE_GOAL && CollisionPlayer() == true && pScene->GetMode() == CScene::MODE_GAME)
 	{//ƒQ[ƒ€‚¾‚Á‚½‚çƒNƒŠƒA
+		CGame::RecordClearTime();
 		pFade->SetFade(CScene::MODE_CLEAR);
 	}
 	else if (m_type == TYPE_WALL && CollisionPlayer() == true)

@@ -102,6 +102,51 @@ static bool RayIntersectsObjectXBounds(CObjectX* pWall, const D3DXVECTOR3& raySt
 	}
 	return true;
 }
+static bool ObjectXBoundsOverlapHeight(CObjectX* pObject, float minY, float maxY)
+{
+	if (pObject == NULL)
+	{
+		return false;
+	}
+	const float objectMinY = pObject->GetPosition().y + pObject->GetMinBounds().y;
+	const float objectMaxY = pObject->GetPosition().y + pObject->GetMaxBounds().y;
+	return maxY > objectMinY && minY < objectMaxY;
+}
+static bool RayIntersectsObjectXBoundsWithinHeight(CObjectX* pObject, const D3DXVECTOR3& rayStart,
+	const D3DXVECTOR3& rayEnd, float minY, float maxY, float* pOutDistance)
+{
+	const float sampleY[5] =
+	{
+		minY,
+		minY + (maxY - minY) * 0.25f,
+		minY + (maxY - minY) * 0.5f,
+		minY + (maxY - minY) * 0.75f,
+		maxY
+	};
+	float nearest = -1.0f;
+	for (int sample = 0; sample < 5; ++sample)
+	{
+		D3DXVECTOR3 sampleStart = rayStart;
+		D3DXVECTOR3 sampleEnd = rayEnd;
+		sampleStart.y = sampleY[sample];
+		sampleEnd.y = sampleY[sample];
+		float hitDistance = 0.0f;
+		if (RayIntersectsObjectXBounds(pObject, sampleStart, sampleEnd, &hitDistance) &&
+			(nearest < 0.0f || hitDistance < nearest))
+		{
+			nearest = hitDistance;
+		}
+	}
+	if (nearest < 0.0f)
+	{
+		return false;
+	}
+	if (pOutDistance != NULL)
+	{
+		*pOutDistance = nearest;
+	}
+	return true;
+}
 //角度を-PI～PIの範囲に収める。
 static float NormalizeAngle(float angle)
 {
@@ -729,6 +774,8 @@ bool CTarget::DetectWallSides(float maxDistance, float& leftDistance, float& rig
 	//現在のシーンが管理するモデル壁の配列から調べる。
 	CObjectX** walls = NULL;
 	int wallCount = 0;
+	CObjectX** floors = NULL;
+	int floorCount = 0;
 	CScene* pScene = CManager::GetScene();
 	if (pScene == NULL)
 	{
@@ -738,6 +785,8 @@ bool CTarget::DetectWallSides(float maxDistance, float& leftDistance, float& rig
 	{
 		walls = CGame::GetModelWall();
 		wallCount = CGame::GetNumModelWall();
+		floors = CGame::GetModelFloor();
+		floorCount = CGame::GetNumModelFloor();
 	}
 	else if (pScene->GetMode() == CScene::MODE_TUTORIAL)
 	{
@@ -771,6 +820,27 @@ bool CTarget::DetectWallSides(float maxDistance, float& leftDistance, float& rig
 	}
 
 	//ポリゴン壁も同じレイで調べる。
+	for (int index = 0; floors != NULL && index < floorCount; ++index)
+	{
+		CObjectX* pFloor = floors[index];
+		if (pFloor == NULL || pFloor->GetType() != CObjectX::TYPE_FLOOR ||
+			!ObjectXBoundsOverlapHeight(pFloor, m_pos.y + m_vtxMin.y, m_pos.y + m_vtxMax.y + 2.0f))
+		{
+			continue;
+		}
+
+		float hitDistance = 0.0f;
+		if (RayIntersectsObjectXBoundsWithinHeight(pFloor, rayStart, leftEnd, m_pos.y + m_vtxMin.y, m_pos.y + m_vtxMax.y + 2.0f, &hitDistance) &&
+			(leftDistance < 0.0f || hitDistance < leftDistance))
+		{
+			leftDistance = hitDistance;
+		}
+		if (RayIntersectsObjectXBoundsWithinHeight(pFloor, rayStart, rightEnd, m_pos.y + m_vtxMin.y, m_pos.y + m_vtxMax.y + 2.0f, &hitDistance) &&
+			(rightDistance < 0.0f || hitDistance < rightDistance))
+		{
+			rightDistance = hitDistance;
+		}
+	}
 	POLYGON_WALL polygonWalls[256];
 	const int polygonCount = GetPolygonWalls(polygonWalls, 256);
 	for (int index = 0; index < polygonCount; ++index)
@@ -809,6 +879,8 @@ float CTarget::DetectWallRay(const D3DXVECTOR3& dir, float maxDistance) const
 	//現在のシーンが管理するモデル壁の配列から調べる。
 	CObjectX** walls = NULL;
 	int wallCount = 0;
+	CObjectX** floors = NULL;
+	int floorCount = 0;
 	CScene* pScene = CManager::GetScene();
 	if (pScene == NULL)
 	{
@@ -818,6 +890,8 @@ float CTarget::DetectWallRay(const D3DXVECTOR3& dir, float maxDistance) const
 	{
 		walls = CGame::GetModelWall();
 		wallCount = CGame::GetNumModelWall();
+		floors = CGame::GetModelFloor();
+		floorCount = CGame::GetNumModelFloor();
 	}
 	else if (pScene->GetMode() == CScene::MODE_TUTORIAL)
 	{
@@ -845,6 +919,22 @@ float CTarget::DetectWallRay(const D3DXVECTOR3& dir, float maxDistance) const
 		}
 	}
 	//ポリゴン壁も同じレイで調べ、モデル壁より近ければ更新する。
+	for (int index = 0; floors != NULL && index < floorCount; ++index)
+	{
+		CObjectX* pFloor = floors[index];
+		if (pFloor == NULL || pFloor->GetType() != CObjectX::TYPE_FLOOR ||
+			!ObjectXBoundsOverlapHeight(pFloor, m_pos.y + m_vtxMin.y, m_pos.y + m_vtxMax.y + 2.0f))
+		{
+			continue;
+		}
+
+		float hitDistance = 0.0f;
+		if (RayIntersectsObjectXBoundsWithinHeight(pFloor, rayStart, rayEnd, m_pos.y + m_vtxMin.y, m_pos.y + m_vtxMax.y + 2.0f, &hitDistance) &&
+			(nearest < 0.0f || hitDistance < nearest))
+		{
+			nearest = hitDistance;
+		}
+	}
 	POLYGON_WALL polygonWalls[256];
 	const int polygonCount = GetPolygonWalls(polygonWalls, 256);
 	for (int index = 0; index < polygonCount; ++index)

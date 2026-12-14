@@ -52,7 +52,8 @@
 #define HUMAN_SPEED			(1.0f)		 //人型の移動速度
 #define SPIDER_SPEED		(0.3f)		 //クモ型の移動速度（通常より下がる）
 // 壁登り中の移動速度を調整する値。
-#define WALL_CLIMB_SPEED	(10.0f)
+#define WALL_CLIMB_SPEED	(6.0f)
+#define WALL_CLIMB_CONTACT_GRACE_FRAMES (2)
 #define CANNON_SPEED		(0.0f)		 //銃型の移動速度（移動不可にする）
 #define CANNON_BULLET_SPAWN_HEIGHT (15.0f) // 銃形態の弾の発射高さ。数値を変えると上下位置を調整できる。
 
@@ -92,6 +93,7 @@ CPlayer::CPlayer(int nPriority) :CObject(nPriority)
 
 	m_bClimbingWall = false;
 	m_bWallContact = false;
+	m_nWallContactMiss = 0;
 	m_bWallSideMoving = false;
 	m_vWallNormal = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
 	m_vWallForward = D3DXVECTOR3(0.0f, 1.0f, 0.0f);
@@ -281,9 +283,20 @@ void CPlayer::Draw(void)
 //プレイヤーの更新
 void CPlayer::Update(void)
 {
-	if (m_bClimbingWall && !m_bWallContact)
+	if (m_bClimbingWall)
 	{
-		SetClimbingWall(false);
+		if (m_bWallContact)
+		{
+			m_nWallContactMiss = 0;
+		}
+		else if (++m_nWallContactMiss > WALL_CLIMB_CONTACT_GRACE_FRAMES)
+		{
+			SetClimbingWall(false);
+		}
+	}
+	else
+	{
+		m_nWallContactMiss = 0;
 	}
 	m_bWallContact = false;
 	m_posOld = m_pos;
@@ -721,6 +734,7 @@ void CPlayer::Update(void)
 				m_bLand = true;
 				m_bClimbingWall = false;
 				m_bWallContact = false;
+				m_nWallContactMiss = 0;
 				m_vWallNormal = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
 				m_vWallForward = D3DXVECTOR3(0.0f, 1.0f, 0.0f);
 			}
@@ -908,6 +922,7 @@ void CPlayer::SetMode(const MODE mode)
 	m_bChangeMode = true;
 	m_bClimbingWall = false;
 	m_bWallContact = false;
+	m_nWallContactMiss = 0;
 	m_bWallSideMoving = false;
 	m_vWallNormal = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
 	m_vWallForward = D3DXVECTOR3(0.0f, 1.0f, 0.0f);
@@ -1235,6 +1250,7 @@ void CPlayer::SetWallClimbing(const D3DXVECTOR3& wallNormal)
 	m_move.y = 0.0f;
 	m_bClimbingWall = true;
 	m_bWallContact = true;
+	m_nWallContactMiss = 0;
 }
 
 //=============================================================================

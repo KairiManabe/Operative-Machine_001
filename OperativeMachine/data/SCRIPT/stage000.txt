@@ -1,267 +1,295 @@
 #==============================================================================
 # Operative Machine / Stage 000
-# BLACKWOOD MANSION
-# This file uses the project's existing OBJECTSET format.
-# TYPE: 0=Player, 1=Field, 2=Wall, 3=Target, 4=ModelWall, 6=ModelFloor
-# A wall gap is a doorway; 440 spacing between 400-wide wall pieces leaves
-# a 40-unit slit that the smaller spider form can pass through.
+# ブラックウッド邸（広めの2階構成・修正版）
+#
+# このスクリプトは既存のOBJECTSET形式を使用する。
+# TYPE：0=プレイヤー、1=フィールド、3=ターゲット、4=モデル壁、6=モデル床
+# wall002.x：幅400、高さ400の壁モデル
+# floor100.x：400×400、厚さ20の床モデル
+#
+# 1階の外周を広く取り、玄関・各部屋の開口部には上部の壁を追加する。
+# 階段は床モデルを少しずつ高さ・位置を変えて重ね、既存の段差処理を利用する。
+# 2階床は階段の進行先をふさがない位置に置き、上り切った先に踊り場を設ける。
 #==============================================================================
 SCRIPT
 
-NUM_MODEL = 25
+NUM_MODEL = 27
 
-# Player start: main entrance
+# プレイヤー開始位置：南側玄関前
 OBJECTSET
-	TYPE = 0
-	POS = 0.0 0.0 -1030.0
-	SIZE = 25.0 120.0 25.0
-	ROT = 0.0000 0.0000 0.0000
+    TYPE = 0
+    POS = 0.0 0.0 -1900.0
+    SIZE = 0.0 0.0 0.0
+    ROT = 0.0000 0.0000 0.0000
 END_SET
 
-# Main ground floor
+# 1階の床：外周より少し広くする
 OBJECTSET
-	TYPE = 1
-	TEXTURE_FILENAME = data/TEXTURE/floor101.png
-	POS = 0.0 0.0 0.0
-	SIZE = 1800.0 0.0 1400.0
-	ROT = 0.0000 0.0000 0.0000
+    TYPE = 1
+    TEXTURE_FILENAME = data/TEXTURE/floor101.png
+    POS = 0.0 0.0 0.0
+    SIZE = 2400.0 0.0 2000.0
+    ROT = 0.0000 0.0000 0.0000
 END_SET
 
-# Stationary turning guard in the east target room
+# 玄関ホールの警備ターゲット
 OBJECTSET
-	TYPE = 3
-	POS = 1050.0 70.0 760.0
-	ROT = 0.0000 3.1416 0.0000
+    TYPE = 3
+    POS = 0.0 70.0 -500.0
+    ROT = 0.0000 3.1416 0.0000
 END_SET
 
-# East wing guard
+# 西側廊下の警備ターゲット
 OBJECTSET
-	TYPE = 3
-	POS = 1050.0 70.0 250.0
-	ROT = 0.0000 0.0000 0.0000
+    TYPE = 3
+    POS = -1200.0 70.0 200.0
+    ROT = 0.0000 1.5708 0.0000
 END_SET
 
-# West wing guard
+# 東側廊下の警備ターゲット
 OBJECTSET
-	TYPE = 3
-	POS = -1050.0 70.0 250.0
-	ROT = 0.0000 1.5708 0.0000
+    TYPE = 3
+    POS = 1200.0 70.0 200.0
+    ROT = 0.0000 4.7124 0.0000
 END_SET
 
-# Grand hall guard
+# 2階奥の警備ターゲット
 OBJECTSET
-	TYPE = 3
-	POS = 0.0 70.0 250.0
-	ROT = 0.0000 3.1416 0.0000
+    TYPE = 3
+    POS = 800.0 470.0 1000.0
+    ROT = 0.0000 3.1416 0.0000
 END_SET
 
-# South exterior wall - west side; entrance gap at center
+# 南外周壁・玄関左側（玄関幅800の開口を残す）
 OBJECTSET
-	TYPE = 4
-	OBJECT_FILENAME = data/MODEL/object/wall002.x
-	POS = -1200.0 0.0 -1200.0
-	ROT = 0.0000 0.0000 0.0000
-	WALL_COUNT = 3
-	WALL_DIRECTION = 1.000 0.000 0.000
-	WALL_SPACING = 400.0
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    POS = -1800.0 0.0 -1600.0
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 4
+    WALL_DIRECTION = 1.000 0.000 0.000
+    WALL_SPACING = 400.0
 END_SET
 
-# South exterior wall - east side; no door object
+# 南外周壁・玄関右側
 OBJECTSET
-	TYPE = 4
-	OBJECT_FILENAME = data/MODEL/object/wall002.x
-	POS = 400.0 0.0 -1200.0
-	ROT = 0.0000 0.0000 0.0000
-	WALL_COUNT = 3
-	WALL_DIRECTION = 1.000 0.000 0.000
-	WALL_SPACING = 400.0
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    POS = 600.0 0.0 -1600.0
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 4
+    WALL_DIRECTION = 1.000 0.000 0.000
+    WALL_SPACING = 400.0
 END_SET
 
-# North exterior wall
+# 南玄関の上部壁：開口の上に重ねて入口らしい形にする
 OBJECTSET
-	TYPE = 4
-	OBJECT_FILENAME = data/MODEL/object/wall002.x
-	POS = -1200.0 0.0 1200.0
-	ROT = 0.0000 0.0000 0.0000
-	WALL_COUNT = 7
-	WALL_DIRECTION = 1.000 0.000 0.000
-	WALL_SPACING = 400.0
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    POS = -200.0 400.0 -1600.0
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 2
+    WALL_DIRECTION = 1.000 0.000 0.000
+    WALL_SPACING = 400.0
 END_SET
 
-# West exterior wall
+# 北外周壁
 OBJECTSET
-	TYPE = 4
-	OBJECT_FILENAME = data/MODEL/object/wall002.x
-	POS = -1600.0 0.0 -800.0
-	ROT = 0.0000 1.5708 0.0000
-	WALL_COUNT = 5
-	WALL_DIRECTION = 0.000 0.000 1.000
-	WALL_SPACING = 400.0
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    POS = -1800.0 0.0 1600.0
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 10
+    WALL_DIRECTION = 1.000 0.000 0.000
+    WALL_SPACING = 400.0
 END_SET
 
-# East exterior wall
+# 西外周壁
 OBJECTSET
-	TYPE = 4
-	OBJECT_FILENAME = data/MODEL/object/wall002.x
-	POS = 1600.0 0.0 -800.0
-	ROT = 0.0000 1.5708 0.0000
-	WALL_COUNT = 5
-	WALL_DIRECTION = 0.000 0.000 1.000
-	WALL_SPACING = 400.0
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    POS = -2000.0 0.0 -1200.0
+    ROT = 0.0000 1.5708 0.0000
+    WALL_COUNT = 7
+    WALL_DIRECTION = 0.000 0.000 1.000
+    WALL_SPACING = 400.0
 END_SET
 
-# West wing partition with 40-unit spider passages
+# 東外周壁
 OBJECTSET
-	TYPE = 4
-	OBJECT_FILENAME = data/MODEL/object/wall002.x
-	POS = -600.0 0.0 -800.0
-	ROT = 0.0000 1.5708 0.0000
-	WALL_COUNT = 5
-	WALL_DIRECTION = 0.000 0.000 1.000
-	WALL_SPACING = 440.0
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    POS = 2000.0 0.0 -1200.0
+    ROT = 0.0000 1.5708 0.0000
+    WALL_COUNT = 7
+    WALL_DIRECTION = 0.000 0.000 1.000
+    WALL_SPACING = 400.0
 END_SET
 
-# East wing partition with 40-unit spider passages
+# 玄関ホールと奥の部屋を分ける壁・左側
 OBJECTSET
-	TYPE = 4
-	OBJECT_FILENAME = data/MODEL/object/wall002.x
-	POS = 600.0 0.0 -800.0
-	ROT = 0.0000 1.5708 0.0000
-	WALL_COUNT = 5
-	WALL_DIRECTION = 0.000 0.000 1.000
-	WALL_SPACING = 440.0
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    POS = -1800.0 0.0 -400.0
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 4
+    WALL_DIRECTION = 1.000 0.000 0.000
+    WALL_SPACING = 400.0
 END_SET
 
-# West cross wall, doorway-sized opening toward grand hall
+# 玄関ホールと奥の部屋を分ける壁・右側
 OBJECTSET
-	TYPE = 4
-	OBJECT_FILENAME = data/MODEL/object/wall002.x
-	POS = -1200.0 0.0 0.0
-	ROT = 0.0000 0.0000 0.0000
-	WALL_COUNT = 2
-	WALL_DIRECTION = 1.000 0.000 0.000
-	WALL_SPACING = 400.0
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    POS = 600.0 0.0 -400.0
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 4
+    WALL_DIRECTION = 1.000 0.000 0.000
+    WALL_SPACING = 400.0
 END_SET
 
-# East cross wall, doorway-sized opening toward grand hall
+# 中央通路の入口上部：左右の壁だけでは低く見えるため上に壁を足す
 OBJECTSET
-	TYPE = 4
-	OBJECT_FILENAME = data/MODEL/object/wall002.x
-	POS = 400.0 0.0 0.0
-	ROT = 0.0000 0.0000 0.0000
-	WALL_COUNT = 2
-	WALL_DIRECTION = 1.000 0.000 0.000
-	WALL_SPACING = 400.0
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    POS = -200.0 400.0 -400.0
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 2
+    WALL_DIRECTION = 1.000 0.000 0.000
+    WALL_SPACING = 400.0
 END_SET
 
-# West kitchen/storage partition
+# 西側の部屋を仕切る壁
 OBJECTSET
-	TYPE = 4
-	OBJECT_FILENAME = data/MODEL/object/wall002.x
-	POS = -1200.0 0.0 400.0
-	ROT = 0.0000 0.0000 0.0000
-	WALL_COUNT = 2
-	WALL_DIRECTION = 1.000 0.000 0.000
-	WALL_SPACING = 400.0
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    POS = -800.0 0.0 0.0
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 6
+    WALL_DIRECTION = 0.000 0.000 1.000
+    WALL_SPACING = 400.0
 END_SET
 
-# East target-room barrier with 40-unit spider vent
+# 東側の部屋を仕切る壁
 OBJECTSET
-	TYPE = 4
-	OBJECT_FILENAME = data/MODEL/object/wall002.x
-	POS = 840.0 0.0 400.0
-	ROT = 0.0000 0.0000 0.0000
-	WALL_COUNT = 2
-	WALL_DIRECTION = 1.000 0.000 0.000
-	WALL_SPACING = 440.0
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    POS = 800.0 0.0 0.0
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 6
+    WALL_DIRECTION = 0.000 0.000 1.000
+    WALL_SPACING = 400.0
 END_SET
 
-# Target room west return wall
+# 西側の仕切りに蜘蛛用の通り抜け隙間を設ける
 OBJECTSET
-	TYPE = 4
-	OBJECT_FILENAME = data/MODEL/object/wall002.x
-	POS = 1200.0 0.0 400.0
-	ROT = 0.0000 1.5708 0.0000
-	WALL_COUNT = 2
-	WALL_DIRECTION = 0.000 0.000 1.000
-	WALL_SPACING = 400.0
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    POS = -1200.0 0.0 800.0
+    ROT = 0.0000 1.5708 0.0000
+    WALL_COUNT = 3
+    WALL_DIRECTION = 0.000 0.000 1.000
+    WALL_SPACING = 440.0
 END_SET
 
-# Target room north partition
+# 東側の仕切りに蜘蛛用の通り抜け隙間を設ける
 OBJECTSET
-	TYPE = 4
-	OBJECT_FILENAME = data/MODEL/object/wall002.x
-	POS = 800.0 0.0 1000.0
-	ROT = 0.0000 0.0000 0.0000
-	WALL_COUNT = 2
-	WALL_DIRECTION = 1.000 0.000 0.000
-	WALL_SPACING = 400.0
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    POS = 1200.0 0.0 800.0
+    ROT = 0.0000 1.5708 0.0000
+    WALL_COUNT = 3
+    WALL_DIRECTION = 0.000 0.000 1.000
+    WALL_SPACING = 440.0
 END_SET
 
-# Second-floor bedroom/corridor divider with spider slits
+# 2階西側の壁
 OBJECTSET
-	TYPE = 4
-	OBJECT_FILENAME = data/MODEL/object/wall002.x
-	POS = -600.0 400.0 -400.0
-	ROT = 0.0000 1.5708 0.0000
-	WALL_COUNT = 3
-	WALL_DIRECTION = 0.000 0.000 1.000
-	WALL_SPACING = 440.0
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    POS = -1200.0 400.0 400.0
+    ROT = 0.0000 1.5708 0.0000
+    WALL_COUNT = 4
+    WALL_DIRECTION = 0.000 0.000 1.000
+    WALL_SPACING = 400.0
 END_SET
 
-# Second-floor study divider with spider slits
+# 2階東側の壁
 OBJECTSET
-	TYPE = 4
-	OBJECT_FILENAME = data/MODEL/object/wall002.x
-	POS = -800.0 400.0 0.0
-	ROT = 0.0000 0.0000 0.0000
-	WALL_COUNT = 3
-	WALL_DIRECTION = 1.000 0.000 0.000
-	WALL_SPACING = 440.0
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    POS = 1200.0 400.0 400.0
+    ROT = 0.0000 1.5708 0.0000
+    WALL_COUNT = 4
+    WALL_DIRECTION = 0.000 0.000 1.000
+    WALL_SPACING = 400.0
 END_SET
 
-# Second floor - north row
+# 2階奥の仕切り壁・左側
 OBJECTSET
-	TYPE = 6
-	OBJECT_FILENAME = data/MODEL/object/floor100.x
-	POS = -1000.0 400.0 -600.0
-	ROT = 0.0000 0.0000 0.0000
-	WALL_COUNT = 5
-	WALL_DIRECTION = 1.000 0.000 0.000
-	WALL_SPACING = 400.0
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    POS = -800.0 400.0 1200.0
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 3
+    WALL_DIRECTION = 1.000 0.000 0.000
+    WALL_SPACING = 400.0
 END_SET
 
-# Second floor - south row
+# 2階奥の仕切り壁・右側
 OBJECTSET
-	TYPE = 6
-	OBJECT_FILENAME = data/MODEL/object/floor100.x
-	POS = -1000.0 400.0 -200.0
-	ROT = 0.0000 0.0000 0.0000
-	WALL_COUNT = 5
-	WALL_DIRECTION = 1.000 0.000 0.000
-	WALL_SPACING = 400.0
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    POS = 400.0 400.0 1200.0
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 3
+    WALL_DIRECTION = 1.000 0.000 0.000
+    WALL_SPACING = 400.0
 END_SET
 
-# Second-floor balcony/landing over the grand hall
+# 2階床・北側の列
 OBJECTSET
-	TYPE = 6
-	OBJECT_FILENAME = data/MODEL/object/floor100.x
-	POS = -600.0 400.0 200.0
-	ROT = 0.0000 0.0000 0.0000
-	WALL_COUNT = 4
-	WALL_DIRECTION = 1.000 0.000 0.000
-	WALL_SPACING = 400.0
+    TYPE = 6
+    OBJECT_FILENAME = data/MODEL/object/floor100.x
+    POS = -1000.0 400.0 800.0
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 6
+    WALL_DIRECTION = 1.000 0.000 0.000
+    WALL_SPACING = 400.0
 END_SET
 
-# Staircase: eight stepped floor models leading to the second floor
+# 2階床・中央の列
 OBJECTSET
-	TYPE = 6
-	OBJECT_FILENAME = data/MODEL/object/floor100.x
-	POS = -600.0 0.0 -1000.0
-	ROT = 0.0000 0.0000 0.0000
-	WALL_COUNT = 8
-	WALL_DIRECTION = 0.000 0.250 1.000
-	WALL_SPACING = 200.0
+    TYPE = 6
+    OBJECT_FILENAME = data/MODEL/object/floor100.x
+    POS = -1000.0 400.0 400.0
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 6
+    WALL_DIRECTION = 1.000 0.000 0.000
+    WALL_SPACING = 400.0
+END_SET
+
+# 2階床・階段上の踊り場。階段の出口を塞がないよう南側に配置
+OBJECTSET
+    TYPE = 6
+    OBJECT_FILENAME = data/MODEL/object/floor100.x
+    POS = -600.0 400.0 0.0
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 4
+    WALL_DIRECTION = 1.000 0.000 0.000
+    WALL_SPACING = 400.0
+END_SET
+
+# 階段：床モデルを80ずつ前進、20ずつ上げて並べる
+# 既存の20以下の段差処理を使う想定。最上段はY=400の2階床に接続する。
+OBJECTSET
+    TYPE = 6
+    OBJECT_FILENAME = data/MODEL/object/floor100.x
+    POS = -600.0 0.0 -1600.0
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 21
+    WALL_DIRECTION = 0.000 0.250 1.000
+    WALL_SPACING = 80.0
 END_SET
 
 END_SCRIPT

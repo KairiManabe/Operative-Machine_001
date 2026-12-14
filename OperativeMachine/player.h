@@ -88,6 +88,7 @@ public:
 		if (!bClimb)
 		{
 			m_bWallContact = false;
+			m_nWallContactMiss = 0;
 			m_vWallNormal = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
 			m_vWallForward = D3DXVECTOR3(0.0f, 1.0f, 0.0f);
 		}
@@ -124,6 +125,7 @@ private:
 	bool m_bWallSideMoving;
 	bool m_bClimbingWall;   // •Ç“o‚è’†ƒtƒ‰ƒO
 	bool m_bWallContact;
+	int m_nWallContactMiss;
 	D3DXVECTOR3 m_vWallNormal;
 	D3DXVECTOR3 m_vWallForward;
 

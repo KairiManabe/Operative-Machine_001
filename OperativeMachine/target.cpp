@@ -275,6 +275,9 @@ CTarget::CTarget(int nPriority) :CObject(nPriority)
 	m_bCollisionOld = false;
 	m_nCollisionCounter = 0;
 	m_bEnable = true;
+	 m_bDying = false;
+	 m_nDeathTimer = 0;
+	 m_fDeathVelocity = 0.0f;
 	m_nWalkTimer = 0;
 	m_pMotion = NULL;
 	memset(&m_apModel[0], NULL, sizeof(m_apModel));
@@ -418,6 +421,89 @@ void CTarget::Update(void)
 {
 	if (!m_bEnable)
 	{
+		return;
+	}
+	if (m_bDying)
+	{
+		const float previousY = m_pos.y;
+		m_fDeathVelocity += 0.35f;
+		m_pos.y -= m_fDeathVelocity;
+		m_rot.x += 0.07f;
+		m_rot.z += 0.11f;
+
+		CScene* pDeathScene = CManager::GetScene();
+		if (pDeathScene != NULL && pDeathScene->GetMode() == CScene::MODE_GAME && m_fDeathVelocity > 0.0f)
+		{
+			CObjectX** floors = CGame::GetModelFloor();
+			const int floorCount = CGame::GetNumModelFloor();
+			bool landed = false;
+			float landingY = 0.0f;
+			for (int index = 0; floors != NULL && index < floorCount; ++index)
+			{
+				CObjectX* floor = floors[index];
+				if (floor == NULL || floor->GetType() != CObjectX::TYPE_FLOOR)
+				{
+					continue;
+				}
+
+				const D3DXVECTOR3 floorPos = floor->GetPosition();
+				const D3DXVECTOR3 floorMin = floor->GetMinBounds();
+				const D3DXVECTOR3 floorMax = floor->GetMaxBounds();
+				const float floorTop = floorPos.y + floorMax.y;
+				if (previousY < floorTop || m_pos.y > floorTop || (landed && floorTop <= landingY))
+				{
+					continue;
+				}
+
+				const D3DXVECTOR3 floorCenter(
+					floorPos.x + (floorMin.x + floorMax.x) * 0.5f,
+					floorPos.y,
+					floorPos.z + (floorMin.z + floorMax.z) * 0.5f);
+				const float relativeX = m_pos.x - floorCenter.x;
+				const float relativeZ = m_pos.z - floorCenter.z;
+				const float localX = relativeX * cosf(floor->GetRotation().y) - relativeZ * sinf(floor->GetRotation().y);
+				const float localZ = relativeX * sinf(floor->GetRotation().y) + relativeZ * cosf(floor->GetRotation().y);
+				const float halfX = (floorMax.x - floorMin.x) * 0.5f + COLLISION_MODEL_W;
+				const float halfZ = (floorMax.z - floorMin.z) * 0.5f + COLLISION_MODEL_W;
+				if (fabsf(localX) <= halfX && fabsf(localZ) <= halfZ)
+				{
+					landed = true;
+					landingY = floorTop;
+				}
+			}
+			if (landed)
+			{
+				if (m_fDeathVelocity > 0.35f)
+				{
+					D3DXVECTOR3 impactPos = m_pos;
+					impactPos.y = landingY + 2.0f;
+					CEffect::Create(CEffect::TEX_CIRCLE, impactPos, D3DXVECTOR3(0.0f, 0.0f, 0.0f), D3DXVECTOR3(40.0f, 40.0f, 0.0f), COLOR_THIN_ORANGE, 8);
+				}
+				m_pos.y = landingY;
+				m_fDeathVelocity = 0.0f;
+			}
+		}
+
+		if (m_nDeathTimer % 2 == 0)
+		{
+			for (int spark = 0; spark < 7; ++spark)
+			{
+				const float angle = static_cast<float>(rand() % 628) * 0.01f;
+				const float speed = 1.5f + static_cast<float>(rand() % 25) * 0.1f;
+				D3DXVECTOR3 sparkPos = m_pos;
+				sparkPos.x += cosf(angle) * static_cast<float>(rand() % 31 - 15);
+				sparkPos.y += (m_vtxMin.y + m_vtxMax.y) * 0.5f + static_cast<float>(rand() % 31 - 15);
+				sparkPos.z += sinf(angle) * static_cast<float>(rand() % 31 - 15);
+				const D3DXVECTOR3 sparkMove(cosf(angle) * speed, static_cast<float>(rand() % 31 - 15) * 0.2f, sinf(angle) * speed);
+				const D3DXCOLOR sparkColor = (spark % 2 == 0) ? COLOR_YELLOW : COLOR_THIN_ORANGE;
+				CEffect::Create(CEffect::TEX_DIAMOND, sparkPos, sparkMove, D3DXVECTOR3(6.0f, 30.0f, 0.0f), sparkColor, 7);
+			}
+		}
+		--m_nDeathTimer;
+		if (m_nDeathTimer <= 0)
+		{
+			Uninit();
+		}
 		return;
 	}
 
@@ -695,13 +781,32 @@ bool CTarget::CollisionVigilanceRange(void)
 void CTarget::DethTarget(void)
 {
 	//既に無効化されている場合はスキップ
-	if (!m_bEnable)
+	if (!m_bEnable || m_bDying)
 	{
 		return;
 	}
 
+	 m_bDying = true;
+	 m_nDeathTimer = 36;
+	 m_fDeathVelocity = -2.5f;
+	D3DXVECTOR3 flashPos = m_pos;
+	flashPos.y += (m_vtxMin.y + m_vtxMax.y) * 0.5f;
+	CEffect::Create(CEffect::TEX_CIRCLE, flashPos, D3DXVECTOR3(0.0f, 0.0f, 0.0f), D3DXVECTOR3(55.0f, 55.0f, 0.0f), COLOR_YELLOW, 8);
+	for (int spark = 0; spark < 18; ++spark)
+	{
+		const float angle = static_cast<float>(rand() % 628) * 0.01f;
+		const float speed = 2.0f + static_cast<float>(rand() % 30) * 0.1f;
+		const D3DXVECTOR3 sparkMove(cosf(angle) * speed, static_cast<float>(rand() % 41 - 20) * 0.1f, sinf(angle) * speed);
+		const D3DXCOLOR sparkColor = (spark % 2 == 0) ? COLOR_YELLOW : COLOR_THIN_ORANGE;
+		CEffect::Create(CEffect::TEX_DIAMOND, flashPos, sparkMove, D3DXVECTOR3(7.0f, 34.0f, 0.0f), sparkColor, 9);
+	}
+	 if (m_pRange != NULL)
+	 {
+		 m_pRange->Uninit();
+		 m_pRange = NULL;
+	}
+
 	//自身の終了処理
-	Uninit();
 
 	//カウント処理-----------------------------------------
 	//プレイヤーの取得
@@ -733,7 +838,6 @@ void CTarget::DethTarget(void)
 	/*if (m_type == TYPE_HUMAN1)
 	{*/
 	//パーティクル
-	CParticle::CreateModel(CParticle::TYPE_DETH_HUMAN2, m_pos, 0, 1);
 
 	//SE再生
 	//CSound::PlaySound_(CSound::SOUND_LABEL_HUMAN_DETH);
@@ -1005,7 +1109,7 @@ void CTarget::UpdateTurn(void)
 //弾の当たり判定
 bool CTarget::CollisionBullet(const D3DXVECTOR3& start, const D3DXVECTOR3& end, float radius) const
 {
-	if (!m_bEnable || radius < 0.0f)
+	if (!m_bEnable || m_bDying || radius < 0.0f)
 	{
 		return false;
 	}
@@ -1166,6 +1270,11 @@ void CTarget::DrawShadow(void)
 //プレイヤーとの当たり判定
 bool CTarget::CollisionPlayer(void)
 {
+	if (!m_bEnable || m_bDying)
+	{
+		return false;
+	}
+
 	//プレイヤーとシーンの取得
 	CScene* pScene = CManager::GetScene();
 	CPlayer* pPlayer = NULL;

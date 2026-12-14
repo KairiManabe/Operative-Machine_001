@@ -134,7 +134,10 @@ private:
 	float m_fInit;				//Yの初期位置
 	bool m_bCollisionOld;		//当たっていたか
 	int m_nCollisionCounter;	//コリジョン用カウンター
-	bool m_bEnable;				//有効フラグ
+	bool m_bEnable;				//有効フラグ
+	bool m_bDying;
+	int m_nDeathTimer;
+	float m_fDeathVelocity;
 	CModel* m_apModel[30];
 	CMotion* m_pMotion;
 	int m_nNumModel;

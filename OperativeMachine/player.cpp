@@ -559,7 +559,7 @@ void CPlayer::Update(void)
 				if (m_Mode == MODE_HUMAN)
 				{
 					//毎フレームまたはジャンプ/移動時に呼び出し
-					D3DXVECTOR3 footPos = m_pos; // プレイヤーの位置
+					D3DXVECTOR3 footPos = m_pos; //プレイヤーの位置
 
 					//足元からジェットを噴射
 					CParticle::Create(CEffect::TEX_CIRCLE, CParticle::TYPE_JETT,

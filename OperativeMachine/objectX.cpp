@@ -32,7 +32,7 @@
 #define COLLISION_MODEL_W		(15.0f)
 #define COLLISION_MODEL_H		(10.0f)
 #define TRANSPARENCY			(0.25f)
-#define FLOOR_STEP_HEIGHT	(20.0f)		//この高さまでの段差は、歩き込みや飛び乗りで上がれる
+#define FLOOR_STEP_HEIGHT		(20.0f)		//この高さまでの段差は、歩き込みや飛び乗りで上がれる
 
 //静的メンバ変数宣言-----------------------------------------------------------
 bool CObjectX::m_bWallClim = false;

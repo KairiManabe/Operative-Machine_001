@@ -552,6 +552,7 @@ static bool CheckRayToObjectXBounds(CObjectX* pObjX, const D3DXVECTOR3& rayStart
 	}
 	return true;
 }
+
 void CCamera::WallRayCamera(const D3DXVECTOR3& posPlayer)
 {
 	//壁判定・遮蔽物回避(レイキャスト)
@@ -594,7 +595,57 @@ void CCamera::WallRayCamera(const D3DXVECTOR3& posPlayer)
 			}
 		}
 	}
+	int nWallAll = 0;			//壁の総数
+	int nWallUpper = 0;			//2階の壁(Y>=300)の数
+	int nFlagAll = 0;			//透過した壁の数
+	int nFlagUpper = 0;			//透過した2階の壁の数
+	int nMeshHitUpper = 0;		//2階の壁でメッシュ判定が当たった数
+	int nBoundsHitUpper = 0;	//2階の壁で範囲判定が当たった数
 
+	for (int nPriority = 0; nPriority < PRIORITY_MAX; nPriority++)
+	{
+		for (CObject* pObj = CObject::GetTop(nPriority); pObj != NULL; pObj = pObj->GetNext())
+		{
+			CObjectX* pObjX = dynamic_cast<CObjectX*>(pObj);
+			if (pObjX == NULL || pObjX->GetType() != CObjectX::TYPE_WALL)
+			{
+				continue;
+			}
+
+			const bool bUpper = (pObjX->GetPosition().y >= 300.0f);
+			nWallAll++;
+			if (bUpper)
+			{
+				nWallUpper++;
+			}
+
+			float hitDist = 0.0f;
+			const bool bMesh = CheckRayToCamera(pObjX->GetMesh(), pObjX->GetWorldMatrix(), rayStart, m_posV, &hitDist);
+			const bool bBounds = CheckRayToObjectXBounds(pObjX, rayStart, m_posV);
+
+			if (bMesh || bBounds)
+			{
+				nFlagAll++;
+				if (bUpper)
+				{
+					nFlagUpper++;
+				}
+			}
+			if (bUpper && bMesh)
+			{
+				nMeshHitUpper++;
+			}
+			if (bUpper && bBounds)
+			{
+				nBoundsHitUpper++;
+			}
+		}
+}
+
+	CManager::GetDebugproc()->PrintDebugProc(
+		"\n[壁透過] 壁 %d枚(2階 %d枚) / 透過 %d枚(2階 %d枚)\n[壁透過] 2階壁のレイ命中 メッシュ%d 範囲%d\n[壁透過] レイ開始Y %.1f / カメラY %.1f / プレイヤーY %.1f\n",
+		nWallAll, nWallUpper, nFlagAll, nFlagUpper, nMeshHitUpper, nBoundsHitUpper,
+		rayStart.y, m_posV.y, posPlayer.y);
 	//従来のカメラ押し出し処理は、壁モデルの透過に置き換えたため無効化して残す。
 #if 0
 	if (bHitAny == true)

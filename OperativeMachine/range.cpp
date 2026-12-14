@@ -238,7 +238,7 @@ void CRange::Update(void)
 		}
 	}
 
-	CManager::GetDebugproc()->PrintDebugProc("õ“G”ÍˆÍ‚ÌŒü‚« Y[%.2f]\n", m_rot.y);
+	//CManager::GetDebugproc()->PrintDebugProc("õ“G”ÍˆÍ‚ÌŒü‚« Y[%.2f]\n", m_rot.y);
 }
 
 //=============================================================================

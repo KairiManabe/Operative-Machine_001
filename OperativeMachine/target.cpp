@@ -606,7 +606,7 @@ void CTarget::Update(void)
 		m_pRange->SetRotation(m_rot);
 	}
 
-	CManager::GetDebugproc()->PrintDebugProc("\nç∂%.2f | âE%.2f\n", leftDistance, rightDistance);
+	//CManager::GetDebugproc()->PrintDebugProc("\nç∂%.2f | âE%.2f\n", leftDistance, rightDistance);
 
 	if (CollisionPlayer() == true && m_bCollisionOld != true)
 	{

@@ -16,20 +16,22 @@
 #include "load.h"
 
 //マクロ定義-------------------------------------------------------------------
-#define SIZE_F1			(30)		//ポリゴンサイズ
-#define SIZE_F2			(400)		//ポリゴンサイズ
-#define PLAYER_POSY		(0.0f)
-#define PLAYER_HEAD		(100.0f)
-#define MAX_PLAYER_MODEL	(40)	//モデル(パーツ)の最大数
+#define SIZE_F1				(30)		//ポリゴンサイズ
+#define SIZE_F2				(400)		//ポリゴンサイズ
+#define PLAYER_POSY			(0.0f)
+#define PLAYER_HEAD			(100.0f)
+#define MAX_PLAYER_MODEL	(40)		//モデル(パーツ)の最大数
 
-#define PLAYER_WALK		(0.35f)		//プレイヤーの速度調整
-#define PLAYER_ACTION	(0.1f)		//プレイヤーの仮アクション速度(前に転ぶから)
+#define PLAYER_WALK			(0.35f)		//プレイヤーの速度調整
+#define PLAYER_ACTION		(0.1f)		//プレイヤーの仮アクション速度(前に転ぶから)
 
-#define PLAYER_MOVEROT	(-0.3f)		//プレイヤーが進んだ時の傾き
+#define PLAYER_MOVEROT		(-0.3f)		//プレイヤーが進んだ時の傾き
 
-#define PLAYER_PRIORITY	(2)			//自分のプライオリティを持っておく
+#define PLAYER_PRIORITY		(2)			//自分のプライオリティを持っておく
 
 //プレイヤークラス-------------------------------------------------------------
+class CCamera;
+
 class CPlayer:public CObject
 {
 public:
@@ -93,8 +95,8 @@ public:
 	bool IsClimbingWall(void) const { return m_bClimbingWall; }
 	void SetWallClimbing(const D3DXVECTOR3& wallNormal);
 	void JumpAtWallTop(float speed);
+	void UpdateWallClimbMovement(const D3DXVECTOR3& moveBeforeInput, const D3DXVECTOR3& rotCamera, CCamera* pCamera, float rotSpeed);
 
-	void ClimbUp(float speed, bool sideMove = false);
 	void RotateTarget(float& currentRotY, float targetRotY, float speed);
 private:
 	D3DXVECTOR3 m_pos;

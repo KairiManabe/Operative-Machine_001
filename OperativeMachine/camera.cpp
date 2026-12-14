@@ -45,7 +45,7 @@
 //銃型は-の方が上を向く
 #define CAMERA_CANNON_VERTICAL_MAX (-25.0f)
 #define CAMERA_CANNON_VERTICAL_MIN (20.0f)
-#define CAMERA_CANNON_MOVESPEED		(0.1f)		//銃形態時のカメラ速度
+#define CAMERA_CANNON_MOVESPEED		(0.2f)		//銃形態時のカメラ速度
 
 //=============================================================================
 //コンストラクタ

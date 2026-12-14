@@ -360,6 +360,7 @@ HRESULT CTarget::Init(D3DXVECTOR3 pos, D3DXVECTOR3 size)
 		const float fanHalfDepth = m_fFanRadius * 0.5f;
 		const float fanHalfWidth = fanHalfDepth * (TARGET_FAN_TEXTURE_WIDTH / TARGET_FAN_TEXTURE_HEIGHT);
 		D3DXVECTOR3 rangePos = m_pos;
+		rangePos.y = m_pos.y - 70.0f;
 		rangePos.x -= sinf(m_rot.y) * fanHalfDepth;
 		rangePos.z -= cosf(m_rot.y) * fanHalfDepth;
 		m_pRange = CRange::Create(rangePos, D3DXVECTOR3(fanHalfWidth, 0.0f, fanHalfDepth), m_rot, m_type);
@@ -598,7 +599,7 @@ void CTarget::Update(void)
 		{
 			const float fanHalfDepth = m_pRange->GetSize().z;
 			rangePos.x -= sinf(m_rot.y) * fanHalfDepth;
-			rangePos.y = 0.1f;
+			rangePos.y = m_pos.y - 70.0f;
 			rangePos.z -= cosf(m_rot.y) * fanHalfDepth;
 		}
 		m_pRange->SetPosition(rangePos);
@@ -686,7 +687,7 @@ void CTarget::SetStageControlPose(const D3DXVECTOR3 pos, const D3DXVECTOR3 rot)
 			const float fanHalfDepth = m_pRange->GetSize().z;
 
 			rangePos.x -= sinf(m_rot.y) * fanHalfDepth;
-			rangePos.y = 0.1f;
+			rangePos.y = m_pos.y - 70.0f;
 			rangePos.z -= cosf(m_rot.y) * fanHalfDepth;
 		}
 
@@ -1326,7 +1327,8 @@ bool CTarget::CollisionPlayer(void)
 	//プレイヤーが高さの範囲内にいるか
 	if (m_type == TYPE_FAN)
 	{//FANタイプの時は扇形の当たり判定にする
-		if (pos.y > 100.0f)
+		const float fanHeight = m_pRange->GetPosition().y;
+		if (fabsf(pos.y - fanHeight) > 100.0f)
 		{
 			return false;
 		}

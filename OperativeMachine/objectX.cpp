@@ -37,6 +37,80 @@
 //静的メンバ変数宣言-----------------------------------------------------------
 bool CObjectX::m_bWallClim = false;
 int CObjectX::m_wallnum = 0;
+static bool HasConnectedWallAbove(CObjectX* pCurrentWall, CPlayer* pPlayer, CScene* pScene, float currentWallTop)
+{
+    CObjectX** walls = NULL;
+    int wallCount = 0;
+
+    if (pScene->GetMode() == CScene::MODE_GAME)
+    {
+        walls = CGame::GetModelWall();
+        wallCount = CGame::GetNumModelWall();
+    }
+    else if (pScene->GetMode() == CScene::MODE_TUTORIAL)
+    {
+        walls = CTutorial::GetObjectXWall();
+        wallCount = MAX_WALL;
+    }
+
+    if (walls == NULL)
+    {
+        return false;
+    }
+
+    const D3DXVECTOR3 playerPos = pPlayer->GetPosition();
+    const float playerRadius = pPlayer->GetCollsionSize();
+
+    for (int i = 0; i < wallCount; ++i)
+    {
+        CObjectX* pUpperWall = walls[i];
+        if (pUpperWall == NULL)
+        {
+            if (pScene->GetMode() == CScene::MODE_TUTORIAL)
+            {
+                break;
+            }
+            continue;
+        }
+        if (pUpperWall == pCurrentWall || pUpperWall->GetType() != CObjectX::TYPE_WALL)
+        {
+            continue;
+        }
+
+        const D3DXVECTOR3 upperMin = pUpperWall->GetMinBounds();
+        const D3DXVECTOR3 upperMax = pUpperWall->GetMaxBounds();
+        const D3DXVECTOR3 upperPos = pUpperWall->GetPosition();
+        if (fabsf((upperPos.y + upperMin.y) - currentWallTop) > 1.0f)
+        {
+            continue;
+        }
+
+        const float yaw = pUpperWall->GetRotation().y;
+        const float cosine = cosf(yaw);
+        const float sine = sinf(yaw);
+        const float localCenterX = (upperMin.x + upperMax.x) * 0.5f;
+        const float localCenterZ = (upperMin.z + upperMax.z) * 0.5f;
+        const float centerX = upperPos.x + localCenterX * cosine + localCenterZ * sine;
+        const float centerZ = upperPos.z - localCenterX * sine + localCenterZ * cosine;
+        const float relativeX = playerPos.x - centerX;
+        const float relativeZ = playerPos.z - centerZ;
+        const float localX = relativeX * cosine - relativeZ * sine;
+        const float localZ = relativeX * sine + relativeZ * cosine;
+        const float halfX = (upperMax.x - upperMin.x) * 0.5f;
+        const float halfZ = (upperMax.z - upperMin.z) * 0.5f;
+        const float closestX = max(-halfX, min(localX, halfX));
+        const float closestZ = max(-halfZ, min(localZ, halfZ));
+        const float diffX = localX - closestX;
+        const float diffZ = localZ - closestZ;
+
+        if (diffX * diffX + diffZ * diffZ <= playerRadius * playerRadius)
+        {
+            return true;
+        }
+    }
+
+    return false;
+}
 
 //=============================================================================
 //コンストラクタ
@@ -550,7 +624,8 @@ bool CObjectX::CollisionPlayer(void)
 				const float closestZ = max(-halfZ, min(localZ, halfZ));
 				const float diffX = localX - closestX;
 				const float diffZ = localZ - closestZ;
-				if (diffX * diffX + diffZ * diffZ <= radius * radius)
+				if (diffX * diffX + diffZ * diffZ <= radius * radius &&
+					!HasConnectedWallAbove(this, pPlayer, pScene, wallMaxY))
 				{
 					pPlayer->JumpAtWallTop(4.0f);
 				}

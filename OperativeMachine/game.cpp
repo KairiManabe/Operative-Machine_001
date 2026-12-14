@@ -17,6 +17,7 @@
 #include "pause.h"
 #include "sound.h"
 #include "load.h"
+#include "StageController.h"
 
 #include "camera.h"
 #include "number.h"
@@ -128,6 +129,9 @@ void CGame::Init(void)
 	m_pCrosshair = CCrosshair::Create(CENTER_2DPOS, D3DXVECTOR3(20.0f, 20.0f, 0.0f), COLOR_NONE);
 
 	LoadObject("data/SCRIPT/stage000.txt");
+	
+	//Stage 000専用コントローラー
+	CStageController::Create();
 }
 
 //=============================================================================

@@ -586,20 +586,6 @@ void CTarget::Update(void)
 	const bool leftWallTooClose = leftDistance >= 0.0f && leftDistance <= TARGET_WALL_MIN_DISTANCE;
 	const bool rightWallTooClose = rightDistance >= 0.0f && rightDistance <= TARGET_WALL_MIN_DISTANCE;
 
-	//行ってほしい方向の逆になる(この処理はどちらか一方にでも壁があるとき一定距離離す処理)
-	/*if (leftWallTooClose && !rightWallTooClose)
-	{
-		const float moveAway = TARGET_WALL_MIN_DISTANCE - leftDistance;
-		m_pos.x += wallRightX * moveAway;
-		m_pos.z += wallRightZ * moveAway;
-	}
-	else if (rightWallTooClose && !leftWallTooClose)
-	{
-		const float moveAway = TARGET_WALL_MIN_DISTANCE - rightDistance;
-		m_pos.x -= wallRightX * moveAway;
-		m_pos.z -= wallRightZ * moveAway;
-	}*/
-
 	//移動後の中心座標を当たり判定と描画に反映する。
 	m_Center.x = m_pos.x + (m_vtxMax.x + m_vtxMin.x) * 0.5f;
 	m_Center.z = m_pos.z + (m_vtxMax.z + m_vtxMin.z) * 0.5f;
@@ -666,6 +652,47 @@ D3DXVECTOR3 CTarget::SetFanRadius(const float radius)
 	const float fanHalfWidth = fanHalfDepth * (TARGET_FAN_TEXTURE_WIDTH / TARGET_FAN_TEXTURE_HEIGHT);
 
 	return D3DXVECTOR3(fanHalfWidth, 0.0f, fanHalfDepth);
+}
+
+//=============================================================================
+// ステージコントローラーから位置・向きを反映する
+void CTarget::SetStageControlPose(const D3DXVECTOR3 pos, const D3DXVECTOR3 rot)
+{
+	if (!m_bEnable || m_bDying)
+	{
+		return;
+	}
+
+	m_pos = pos;
+	m_rot = rot;
+
+	m_fTargetRotY = rot.y;
+	m_state = STATE_PATROL;
+
+	// ターゲットの中心座標を更新
+	m_Center.x =
+		m_pos.x + (m_vtxMax.x + m_vtxMin.x) * 0.5f;
+
+	m_Center.z =
+		m_pos.z + (m_vtxMax.z + m_vtxMin.z) * 0.5f;
+
+	// 索敵範囲の位置と向きも同期する
+	if (m_pRange != NULL)
+	{
+		D3DXVECTOR3 rangePos = m_pos;
+
+		if (m_type == TYPE_FAN)
+		{
+			const float fanHalfDepth = m_pRange->GetSize().z;
+
+			rangePos.x -= sinf(m_rot.y) * fanHalfDepth;
+			rangePos.y = 0.1f;
+			rangePos.z -= cosf(m_rot.y) * fanHalfDepth;
+		}
+
+		m_pRange->SetPosition(rangePos);
+		m_pRange->SetRotation(m_rot);
+	}
 }
 
 //=============================================================================

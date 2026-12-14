@@ -97,6 +97,15 @@ public:
 	static D3DXVECTOR3 SetFanRadius(const float radius);
 	static float GetFanRadius(void) { return m_fFanRadius; }
 
+	//ステージ制御用
+	void SetStageControlPose(const D3DXVECTOR3 pos, const D3DXVECTOR3 rot);
+
+	//ステージ制御が可能か
+	bool IsStageControlAvailable(void) const
+	{
+		return m_bEnable && !m_bDying;
+	}
+
 	void DrawShadow(void);
 
 	bool IsEnable(void) const { return m_bEnable; }

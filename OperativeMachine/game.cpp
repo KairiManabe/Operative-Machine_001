@@ -466,7 +466,7 @@ HRESULT CGame::LoadObject(const std::string& fileName)
 							ObjXPos.x += ObjXDirection.x * ObjXSpacing * ObjXIndex;
 							ObjXPos.y += ObjXDirection.y * ObjXSpacing * ObjXIndex;
 							ObjXPos.z += ObjXDirection.z * ObjXSpacing * ObjXIndex;
-							LoadObjectX(objType, aObjPath, ObjXPos, rot);
+							LoadObjectX(objType, aObjPath, ObjXPos, rot, size);
 						}
 					}
 					break;
@@ -542,7 +542,7 @@ void CGame::LoadTarget(const D3DXVECTOR3 pos, const D3DXVECTOR3 rot)
 
 //=============================================================================
 //objectXèÓïÒì«Ç›çûÇ›
-void CGame::LoadObjectX(const CObjectX::TYPE type, const char* objPath, D3DXVECTOR3 pos, D3DXVECTOR3 rot)
+void CGame::LoadObjectX(const CObjectX::TYPE type, const char* objPath, D3DXVECTOR3 pos, D3DXVECTOR3 rot, D3DXVECTOR3 scale)
 {
 	if (objPath == NULL)
 	{
@@ -561,7 +561,7 @@ void CGame::LoadObjectX(const CObjectX::TYPE type, const char* objPath, D3DXVECT
 			return;
 		}
 
-		m_apObjxWall[m_nCntModelWall] = CObjectX::Create(type, objPath, pos, rot);;
+		m_apObjxWall[m_nCntModelWall] = CObjectX::Create(type, objPath, pos, rot, scale);;
 		m_nCntModelWall++;
 	}
 	else if (type == CObjectX::TYPE_FLOOR)
@@ -576,7 +576,7 @@ void CGame::LoadObjectX(const CObjectX::TYPE type, const char* objPath, D3DXVECT
 			return;
 		}
 
-		m_apObjxFloor[m_nCntModelFloor] = CObjectX::Create(type, objPath, pos, rot);;
+		m_apObjxFloor[m_nCntModelFloor] = CObjectX::Create(type, objPath, pos, rot, scale);;
 		m_nCntModelFloor++;
 	}
 }

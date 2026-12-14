@@ -143,34 +143,34 @@ void CTutorial::Init(void)
 	for (float fPosX = -600.0f; fPosX <= 600.0f; fPosX += 400.0f)
 	{
 		if (wallIdx < maxWallCount)
-			m_apObjxWall[wallIdx++] = CObjectX::Create(CObjectX::TYPE_WALL, MODEL_WALL, D3DXVECTOR3(fPosX, 0.0f, -600.0f), D3DXVECTOR3(0.0f, 0.0f, 0.0f));
+			m_apObjxWall[wallIdx++] = CObjectX::Create(CObjectX::TYPE_WALL, MODEL_WALL, D3DXVECTOR3(fPosX, 0.0f, -600.0f), D3DXVECTOR3(0.0f, 0.0f, 0.0f), D3DXVECTOR3(0.0f, 0.0f, 0.0f));
 	}
 
 	for (float fPosX = -600.0f; fPosX <= 600.0f; fPosX += 400.0f)
 	{
 		if (wallIdx < maxWallCount)
-			m_apObjxWall[wallIdx++] = CObjectX::Create(CObjectX::TYPE_WALL, MODEL_WALL, D3DXVECTOR3(fPosX, 0.0f, 1800.0f), D3DXVECTOR3(0.0f, 0.0f, 0.0f));
+			m_apObjxWall[wallIdx++] = CObjectX::Create(CObjectX::TYPE_WALL, MODEL_WALL, D3DXVECTOR3(fPosX, 0.0f, 1800.0f), D3DXVECTOR3(0.0f, 0.0f, 0.0f), D3DXVECTOR3(0.0f, 0.0f, 0.0f));
 	}
 
 	for (float fPosZ = -200.0f; fPosZ <= 1400.0f; fPosZ += 400.0f)
 	{
 		if (wallIdx < maxWallCount)
-			m_apObjxWall[wallIdx++] = CObjectX::Create(CObjectX::TYPE_WALL, MODEL_WALL, D3DXVECTOR3(-600.0f, 0.0f, fPosZ), D3DXVECTOR3(0.0f, 1.57f, 0.0f));
+			m_apObjxWall[wallIdx++] = CObjectX::Create(CObjectX::TYPE_WALL, MODEL_WALL, D3DXVECTOR3(-600.0f, 0.0f, fPosZ), D3DXVECTOR3(0.0f, 1.57f, 0.0f), D3DXVECTOR3(0.0f, 0.0f, 0.0f));
 	}
 
 	for (float fPosZ = -200.0f; fPosZ <= 1400.0f; fPosZ += 400.0f)
 	{
 		if (wallIdx < maxWallCount)
-			m_apObjxWall[wallIdx++] = CObjectX::Create(CObjectX::TYPE_WALL, MODEL_WALL, D3DXVECTOR3(600.0f, 0.0f, fPosZ), D3DXVECTOR3(0.0f, 1.57f, 0.0f));
+			m_apObjxWall[wallIdx++] = CObjectX::Create(CObjectX::TYPE_WALL, MODEL_WALL, D3DXVECTOR3(600.0f, 0.0f, fPosZ), D3DXVECTOR3(0.0f, 1.57f, 0.0f), D3DXVECTOR3(0.0f, 0.0f, 0.0f));
 	}
 
-	//通路全体を塞ぐように配置し、越えるアクションを強制・学習させます
+	//通路全体を塞ぐように配置し、越えるアクションを強制・学習さる
 	for (float fPosX = -400.0f; fPosX <= 400.0f; fPosX += 400.0f)
 	{
 		if (wallIdx < maxWallCount)
 		{
 			//Y座標を-70.0fに下げて低く設置
-			m_apObjxWall[wallIdx++] = CObjectX::Create(CObjectX::TYPE_WALL, MODEL_WALL, D3DXVECTOR3(fPosX, -70.0f, 600.0f), D3DXVECTOR3(0.0f, 0.0f, 0.0f));
+			m_apObjxWall[wallIdx++] = CObjectX::Create(CObjectX::TYPE_WALL, MODEL_WALL, D3DXVECTOR3(fPosX, -70.0f, 600.0f), D3DXVECTOR3(0.0f, 0.0f, 0.0f), D3DXVECTOR3(0.0f, 0.0f, 0.0f));
 		}
 	}
 

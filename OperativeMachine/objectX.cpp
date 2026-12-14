@@ -130,6 +130,7 @@ CObjectX::CObjectX(int nPriority) :CObject(nPriority)
 	m_move = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
 	m_rot = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
 	m_size = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
+	m_scale = D3DXVECTOR3(1.0f, 1.0f, 1.0f);
 	m_col = D3DCOLOR_RGBA(255, 255, 255, 255);
 	m_bCameraTransparent = false; //初期状態では壁を透過しない
 	m_pFileName = {};
@@ -144,7 +145,7 @@ CObjectX::~CObjectX()
 
 //=============================================================================
 //モデルの生成
-CObjectX* CObjectX::Create(TYPE type, const std::string& fileName, D3DXVECTOR3 pos, D3DXVECTOR3 rot)
+CObjectX* CObjectX::Create(TYPE type, const std::string& fileName, D3DXVECTOR3 pos, D3DXVECTOR3 rot, D3DXVECTOR3 scale)
 {
 	//プレイヤー
 	CObjectX* pObjX = NULL;
@@ -159,6 +160,9 @@ CObjectX* CObjectX::Create(TYPE type, const std::string& fileName, D3DXVECTOR3 p
 			//各種代入
 			pObjX->m_pos = pos;
 			pObjX->m_rot = rot;
+			pObjX->m_scale = D3DXVECTOR3(scale.x == 0.0f ? 1.0f : scale.x,
+				scale.y == 0.0f ? 1.0f : scale.y,
+				scale.z == 0.0f ? 1.0f : scale.z);
 			pObjX->m_pFileName = fileName;
 			pObjX->m_type = type;
 
@@ -187,8 +191,8 @@ HRESULT CObjectX::Init(D3DXVECTOR3 pos, D3DXVECTOR3 size)
 	CModelManager::MODEL_DATA* pModelData = pModelManager->GetModelData(m_nIdxModel);
 	if (pModelData != NULL)
 	{
-		m_vtxMax = pModelData->vtxMax;
-		m_vtxMin = pModelData->vtxMin;
+		m_vtxMax = D3DXVECTOR3(pModelData->vtxMax.x * m_scale.x, pModelData->vtxMax.y * m_scale.y, pModelData->vtxMax.z * m_scale.z);
+		m_vtxMin = D3DXVECTOR3(pModelData->vtxMin.x * m_scale.x, pModelData->vtxMin.y * m_scale.y, pModelData->vtxMin.z * m_scale.z);
 	}
 
 	return S_OK;
@@ -293,10 +297,12 @@ void CObjectX::Draw(void)
 	//デバイスの取得
 	LPDIRECT3DDEVICE9 pDevice = renderer->GetDevice();
 
-	D3DXMATRIX mtxRot, mtxTrans;					//計算用マトリックス
+	D3DXMATRIX mtxScale, mtxRot, mtxTrans;					//計算用マトリックス
 
 	//ワールドマトリックスの初期化
 	D3DXMatrixIdentity(&m_mtxWorld);
+	D3DXMatrixScaling(&mtxScale, m_scale.x, m_scale.y, m_scale.z);
+	D3DXMatrixMultiply(&m_mtxWorld, &m_mtxWorld, &mtxScale);
 
 	//向きを反映
 	D3DXMatrixRotationYawPitchRoll(&mtxRot,

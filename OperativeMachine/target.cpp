@@ -599,7 +599,7 @@ void CTarget::Update(void)
 		{
 			const float fanHalfDepth = m_pRange->GetSize().z;
 			rangePos.x -= sinf(m_rot.y) * fanHalfDepth;
-			rangePos.y = m_pos.y - 70.0f;
+			rangePos.y = m_pos.y - 69.0f;
 			rangePos.z -= cosf(m_rot.y) * fanHalfDepth;
 		}
 		m_pRange->SetPosition(rangePos);
@@ -1332,7 +1332,44 @@ bool CTarget::CollisionPlayer(void)
 		{
 			return false;
 		}
-		return m_pRange->CollisionFan(pos, m_rot.y);
+		if (!m_pRange->CollisionFan(pos, m_rot.y))
+		{
+			return false;
+		}
+
+		D3DXVECTOR3 rayStart(m_pos.x, m_pos.y + (m_vtxMin.y + m_vtxMax.y) * 0.5f, m_pos.z);
+		D3DXVECTOR3 rayEnd = pos;
+		rayEnd.y += (pPlayer->GetMode() == CPlayer::MODE_SPIDER) ? 15.0f : 70.0f;
+		CObjectX** walls = NULL;
+		int wallCount = 0;
+		if (pScene->GetMode() == CScene::MODE_GAME)
+		{
+			walls = CGame::GetModelWall();
+			wallCount = CGame::GetNumModelWall();
+		}
+		else if (pScene->GetMode() == CScene::MODE_TUTORIAL)
+		{
+			walls = CTutorial::GetObjectXWall();
+			while (wallCount < MAX_WALL && walls[wallCount] != NULL)
+			{
+				++wallCount;
+			}
+		}
+
+		const D3DXVECTOR3 rayDelta = rayEnd - rayStart;
+		const float rayLength = D3DXVec3Length(&rayDelta);
+		for (int index = 0; walls != NULL && index < wallCount; ++index)
+		{
+			CObjectX* pWall = walls[index];
+			float hitDistance = 0.0f;
+			if (pWall != NULL && pWall->GetType() == CObjectX::TYPE_WALL &&
+				RayIntersectsObjectXBounds(pWall, rayStart, rayEnd, &hitDistance) &&
+				hitDistance > 1.0f && hitDistance < rayLength - 1.0f)
+			{
+				return false;
+			}
+		}
+		return true;
 	}
 
 	if (pos.y < m_pos.y + m_vtxMin.y || pos.y > m_pos.y + m_vtxMax.y)

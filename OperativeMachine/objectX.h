@@ -35,7 +35,7 @@ public:
 		TYPE_GOAL,		//仮
 	}TYPE;
 
-	static CObjectX* Create(TYPE type, const std::string& fileName, D3DXVECTOR3 pos, D3DXVECTOR3 rot);
+	static CObjectX* Create(TYPE type, const std::string& fileName, D3DXVECTOR3 pos, D3DXVECTOR3 rot, D3DXVECTOR3 scale = D3DXVECTOR3(1.0f, 1.0f, 1.0f));
 
 	HRESULT Init(D3DXVECTOR3 pos, D3DXVECTOR3 size);
 	void Uninit(void);
@@ -76,7 +76,8 @@ private:
 	D3DXVECTOR3 m_pos;		//位置
 	D3DXVECTOR3 m_move;		//位置
 	D3DXVECTOR3 m_rot;
-	D3DXVECTOR3 m_size;		//サイズ
+	D3DXVECTOR3 m_size;
+	D3DXVECTOR3 m_scale;		//サイズ
 	D3DXCOLOR m_col;		//色
 	bool m_bCameraTransparent; //カメラとプレイヤーの間にある壁を透過する状態
 	TYPE m_type;			//オブジェクトのタイプ

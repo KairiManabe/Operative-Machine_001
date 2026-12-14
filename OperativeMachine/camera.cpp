@@ -493,6 +493,65 @@ void CCamera::CameraPositions(void)
 
 //=============================================================================
 //壁とのレイ判定を行い、カメラとプレイヤーの間にある壁を透過させる。
+static bool CheckRayToObjectXBounds(CObjectX* pObjX, const D3DXVECTOR3& rayStart, const D3DXVECTOR3& rayEnd)
+{
+	if (pObjX == NULL)
+	{
+		return false;
+	}
+
+	D3DXMATRIX rotation, translation, world, inverseWorld;
+	const D3DXVECTOR3 wallRot = pObjX->GetRotation();
+	const D3DXVECTOR3 wallPos = pObjX->GetPosition();
+	D3DXMatrixRotationYawPitchRoll(&rotation, wallRot.y, wallRot.x, wallRot.z);
+	D3DXMatrixTranslation(&translation, wallPos.x, wallPos.y, wallPos.z);
+	D3DXMatrixMultiply(&world, &rotation, &translation);
+	if (D3DXMatrixInverse(&inverseWorld, NULL, &world) == NULL)
+	{
+		return false;
+	}
+
+	D3DXVECTOR3 localStart, localEnd;
+	D3DXVec3TransformCoord(&localStart, &rayStart, &inverseWorld);
+	D3DXVec3TransformCoord(&localEnd, &rayEnd, &inverseWorld);
+	const D3DXVECTOR3 localDirection = localEnd - localStart;
+	const D3DXVECTOR3 minimum = pObjX->GetMinBounds();
+	const D3DXVECTOR3 maximum = pObjX->GetMaxBounds();
+	const float start[3] = { localStart.x, localStart.y, localStart.z };
+	const float direction[3] = { localDirection.x, localDirection.y, localDirection.z };
+	const float minBounds[3] = { minimum.x, minimum.y, minimum.z };
+	const float maxBounds[3] = { maximum.x, maximum.y, maximum.z };
+	float enter = 0.0f;
+	float leave = 1.0f;
+
+	for (int axis = 0; axis < 3; ++axis)
+	{
+		if (fabsf(direction[axis]) < 0.0001f)
+		{
+			if (start[axis] < minBounds[axis] || start[axis] > maxBounds[axis])
+			{
+				return false;
+			}
+			continue;
+		}
+
+		float first = (minBounds[axis] - start[axis]) / direction[axis];
+		float second = (maxBounds[axis] - start[axis]) / direction[axis];
+		if (first > second)
+		{
+			const float swap = first;
+			first = second;
+			second = swap;
+		}
+		if (first > enter) enter = first;
+		if (second < leave) leave = second;
+		if (enter > leave)
+		{
+			return false;
+		}
+	}
+	return true;
+}
 void CCamera::WallRayCamera(const D3DXVECTOR3& posPlayer)
 {
 	//壁判定・遮蔽物回避(レイキャスト)
@@ -526,7 +585,8 @@ void CCamera::WallRayCamera(const D3DXVECTOR3& posPlayer)
 					D3DXMATRIX mtxWorld = pObjX->GetWorldMatrix();
 
 					float hitDist = 0.0f; //交点までの距離を受け取る
-					if (CheckRayToCamera(pMesh, mtxWorld, rayStart, m_posV, &hitDist))
+					if (CheckRayToCamera(pMesh, mtxWorld, rayStart, m_posV, &hitDist) ||
+					CheckRayToObjectXBounds(pObjX, rayStart, m_posV))
 					{//レイを使った判定
 						pObjX->SetCameraTransparent(true);
 					}

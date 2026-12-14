@@ -76,7 +76,7 @@ public:
 	void LoadField(const char* texPath, const D3DXVECTOR3 pos, const D3DXVECTOR3 size, const D3DXVECTOR3 rot);
 	void LoadWall(const char* texPath, const D3DXVECTOR3 pos, const D3DXVECTOR3 size, const D3DXVECTOR3 rot);
 	void LoadTarget(const D3DXVECTOR3 pos, const D3DXVECTOR3 rot);
-	void LoadObjectX(const CObjectX::TYPE type, const char* objPath, const D3DXVECTOR3 pos, const D3DXVECTOR3 rot);
+	void LoadObjectX(const CObjectX::TYPE type, const char* objPath, const D3DXVECTOR3 pos, const D3DXVECTOR3 rot, const D3DXVECTOR3 scale);
 private:
 	static CPause* m_pPause;
 	static CPlayer* m_pPlayer;

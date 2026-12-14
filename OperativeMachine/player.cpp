@@ -48,14 +48,15 @@
 #define MOTION_SPIDER	"data/Motion/motion_spider.txt"
 #define MOTION_CANNON	"data/Motion/motion.txt"
 
-// 形態ごとのパラメータ定義
-#define HUMAN_SPEED			(1.0f)		 //人型の移動速度
-#define SPIDER_SPEED		(0.3f)		 //クモ型の移動速度（通常より下がる）
-// 壁登り中の移動速度を調整する値。
-#define WALL_CLIMB_SPEED	(6.0f)
+//形態ごとのパラメータ定義
+#define HUMAN_SPEED			(1.0f)			//人型の移動速度
+#define SPIDER_SPEED		(0.3f)			//クモ型の移動速度（通常より下がる）
+
+//壁登り中の移動速度を調整する値。
+#define WALL_CLIMB_SPEED	(10.0f)
 #define WALL_CLIMB_CONTACT_GRACE_FRAMES (2)
-#define CANNON_SPEED		(0.0f)		 //銃型の移動速度（移動不可にする）
-#define CANNON_BULLET_SPAWN_HEIGHT (15.0f) // 銃形態の弾の発射高さ。数値を変えると上下位置を調整できる。
+#define CANNON_SPEED		(0.0f)			//銃型の移動速度（移動不可にする）
+#define CANNON_BULLET_SPAWN_HEIGHT (15.0f) //銃形態の弾の発射高さ。数値を変えると上下位置を調整できる。
 
 #define JUMP_POWER      (8.0f)		//ジャンプ力
 #define GRAVITY         (0.5f)		//重力
@@ -1230,7 +1231,7 @@ void CPlayer::UpdateWallClimbMovement(const D3DXVECTOR3& moveBeforeInput, const 
 //壁登り状態にする
 void CPlayer::SetWallClimbing(const D3DXVECTOR3& wallNormal)
 {
-	if (m_Mode != MODE_SPIDER || m_bLand)
+	if (m_Mode != MODE_SPIDER)
 	{
 		return;
 	}
@@ -1248,6 +1249,7 @@ void CPlayer::SetWallClimbing(const D3DXVECTOR3& wallNormal)
 
 	m_vWallNormal = normal * (1.0f / normalLength);
 	m_move.y = 0.0f;
+	m_bLand = false;
 	m_bClimbingWall = true;
 	m_bWallContact = true;
 	m_nWallContactMiss = 0;

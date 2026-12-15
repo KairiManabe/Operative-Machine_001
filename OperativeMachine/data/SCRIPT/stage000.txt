@@ -12,22 +12,18 @@
 
 SCRIPT
 
-NUM_MODEL = 110
+NUM_MODEL = 172
 
-#==========================================================
-# TYPE = 0 : PLAYER（プレイヤー）
-#==========================================================
-# プレイヤー開始地点：北側侵入通路。ベント天井の真下を避けて配置
+# 北側入口の外。南（+Z）へ進むと入口と階段に接続
 OBJECTSET
     TYPE = 0
-    POS = 800.0 0.0 -5400.0
+    POS = 0.0000 0.0000 -5900.0000
     ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
 END_SET
 
-#==========================================================
-# TYPE = 1 : FIELD（床・地面）
-#==========================================================
-# 床：実寸12000 x 12000
 OBJECTSET
     TYPE = 1
     TEXTURE_FILENAME = data/TEXTURE/floor101.png
@@ -36,1241 +32,1985 @@ OBJECTSET
     ROT = 0.0000 0.0000 0.0000
 END_SET
 
-#==========================================================
-# TYPE = 3 : TARGET（巡回ターゲット）
-#==========================================================
-# ターゲット01：北ベント天井の外へ移動
+# 1F patrol target 01
 OBJECTSET
     TYPE = 3
-    POS = 0.0 70.0 -2400.0
-    ROT = 0.0 0.0 0.0
+    POS = -2000.0000 70.0000 -4800.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
 END_SET
 
-# ターゲット02：西ベント天井・側壁から離した位置
+# 1F patrol target 02
 OBJECTSET
     TYPE = 3
-    POS = -4000.0 70.0 -4800.0
-    ROT = 0.0 1.5708 0.0
-END_SET
-
-# ターゲット03
-OBJECTSET
-    TYPE = 3
-    POS = 4000.0 70.0 -3600.0
-    ROT = 0.0 -1.5708 0.0
-END_SET
-
-# ターゲット04
-OBJECTSET
-    TYPE = 3
-    POS = -1600.0 70.0 -1200.0
-    ROT = 0.0 0.0 0.0
-END_SET
-
-# ターゲット05
-OBJECTSET
-    TYPE = 3
-    POS = 1600.0 70.0 -1200.0
-    ROT = 0.0 3.1416 0.0
-END_SET
-
-# ターゲット06
-OBJECTSET
-    TYPE = 3
-    POS = -4000.0 70.0 400.0
-    ROT = 0.0 1.5708 0.0
-END_SET
-
-# ターゲット07
-OBJECTSET
-    TYPE = 3
-    POS = 4000.0 70.0 400.0
-    ROT = 0.0 -1.5708 0.0
-END_SET
-
-# ターゲット08：中央遮蔽物の端から十分に離す
-OBJECTSET
-    TYPE = 3
-    POS = 4000.0 70.0 3200.0
-    ROT = 0.0 3.1416 0.0
-END_SET
-
-# 2階ターゲットは配置しない：現行の自律巡回は床端を認識しないため、吹き抜けへ進入するのを防止
-
-# ターゲット15：1階 北西外周
-OBJECTSET
-    TYPE = 3
-    POS = -4800.0 70.0 -4800.0
-    ROT = 0.0 0.0 0.0
-END_SET
-
-# ターゲット16：1階 北東外周
-OBJECTSET
-    TYPE = 3
-    POS = 4800.0 70.0 -4800.0
-    ROT = 0.0 3.1416 0.0
-END_SET
-
-# ターゲット17：1階 西側中央
-OBJECTSET
-    TYPE = 3
-    POS = -4800.0 70.0 0.0
-    ROT = 0.0 0.0 0.0
-END_SET
-
-# ターゲット18：1階 東側中央
-OBJECTSET
-    TYPE = 3
-    POS = 4800.0 70.0 0.0
-    ROT = 0.0 3.1416 0.0
-END_SET
-
-# ターゲット19：1階 南西保管区画
-OBJECTSET
-    TYPE = 3
-    POS = -3200.0 70.0 4800.0
-    ROT = 0.0 0.0 0.0
-END_SET
-
-# ターゲット20：1階 南東保管区画
-OBJECTSET
-    TYPE = 3
-    POS = 3200.0 70.0 4800.0
-    ROT = 0.0 3.1416 0.0
-END_SET
-
-# TYPE = 4 : WALL（壁・遮蔽物・手すり）
-#==========================================================
-# 1階 外周：北側 左
-OBJECTSET
-    TYPE = 4
-    OBJECT_FILENAME = data/MODEL/object/wall002.x
-    SIZE = 2.0 1.0 2.0
-    POS = -5600.0 0.0 -5600.0
-    ROT = 0.0 0.0 0.0
-    WALL_COUNT = 6
-    WALL_DIRECTION = 1.0 0.0 0.0
-    WALL_SPACING = 800.0
-END_SET
-
-# 1階 外周：北側 右
-OBJECTSET
-    TYPE = 4
-    OBJECT_FILENAME = data/MODEL/object/wall002.x
-    SIZE = 2.0 1.0 2.0
-    POS = 1600.0 0.0 -5600.0
-    ROT = 0.0 0.0 0.0
-    WALL_COUNT = 6
-    WALL_DIRECTION = 1.0 0.0 0.0
-    WALL_SPACING = 800.0
-END_SET
-
-# 1階 外周：南側
-OBJECTSET
-    TYPE = 4
-    OBJECT_FILENAME = data/MODEL/object/wall002.x
-    SIZE = 2.0 1.0 2.0
-    POS = -5600.0 0.0 5600.0
-    ROT = 0.0 0.0 0.0
-    WALL_COUNT = 15
-    WALL_DIRECTION = 1.0 0.0 0.0
-    WALL_SPACING = 800.0
-END_SET
-
-# 1階 外周：西側 上
-OBJECTSET
-    TYPE = 4
-    OBJECT_FILENAME = data/MODEL/object/wall002.x
-    SIZE = 2.0 1.0 2.0
-    POS = -5600.0 0.0 -5600.0
-    ROT = 0.0 1.5708 0.0
-    WALL_COUNT = 3
-    WALL_DIRECTION = 0.0 0.0 1.0
-    WALL_SPACING = 800.0
-END_SET
-
-# 1階 外周：西側 下
-OBJECTSET
-    TYPE = 4
-    OBJECT_FILENAME = data/MODEL/object/wall002.x
-    SIZE = 2.0 1.0 2.0
-    POS = -5600.0 0.0 -2400.0
-    ROT = 0.0 1.5708 0.0
-    WALL_COUNT = 11
-    WALL_DIRECTION = 0.0 0.0 1.0
-    WALL_SPACING = 800.0
-END_SET
-
-# 1階 外周：東側 上
-OBJECTSET
-    TYPE = 4
-    OBJECT_FILENAME = data/MODEL/object/wall002.x
-    SIZE = 2.0 1.0 2.0
-    POS = 5600.0 0.0 -5600.0
-    ROT = 0.0 1.5708 0.0
-    WALL_COUNT = 11
-    WALL_DIRECTION = 0.0 0.0 1.0
-    WALL_SPACING = 800.0
-END_SET
-
-# 1階 外周：東側 下
-OBJECTSET
-    TYPE = 4
-    OBJECT_FILENAME = data/MODEL/object/wall002.x
-    SIZE = 2.0 1.0 2.0
-    POS = 5600.0 0.0 4000.0
-    ROT = 0.0 1.5708 0.0
-    WALL_COUNT = 3
-    WALL_DIRECTION = 0.0 0.0 1.0
-    WALL_SPACING = 800.0
-END_SET
-
-# 1階 中央警備区画 北壁 左
-OBJECTSET
-    TYPE = 4
-    OBJECT_FILENAME = data/MODEL/object/wall002.x
-    SIZE = 2.0 1.0 2.0
-    POS = -3200.0 0.0 -1600.0
-    ROT = 0.0 0.0 0.0
-    WALL_COUNT = 3
-    WALL_DIRECTION = 1.0 0.0 0.0
-    WALL_SPACING = 800.0
-END_SET
-
-# 1階 中央警備区画 北壁 右
-OBJECTSET
-    TYPE = 4
-    OBJECT_FILENAME = data/MODEL/object/wall002.x
-    SIZE = 2.0 1.0 2.0
-    POS = 1600.0 0.0 -1600.0
-    ROT = 0.0 0.0 0.0
-    WALL_COUNT = 3
-    WALL_DIRECTION = 1.0 0.0 0.0
-    WALL_SPACING = 800.0
-END_SET
-
-# 1階 中央警備区画 南壁 左
-OBJECTSET
-    TYPE = 4
-    OBJECT_FILENAME = data/MODEL/object/wall002.x
-    SIZE = 2.0 1.0 2.0
-    POS = -3200.0 0.0 1600.0
-    ROT = 0.0 0.0 0.0
-    WALL_COUNT = 3
-    WALL_DIRECTION = 1.0 0.0 0.0
-    WALL_SPACING = 800.0
-END_SET
-
-# 1階 中央警備区画 南壁 右
-OBJECTSET
-    TYPE = 4
-    OBJECT_FILENAME = data/MODEL/object/wall002.x
-    SIZE = 2.0 1.0 2.0
-    POS = 1600.0 0.0 1600.0
-    ROT = 0.0 0.0 0.0
-    WALL_COUNT = 3
-    WALL_DIRECTION = 1.0 0.0 0.0
-    WALL_SPACING = 800.0
-END_SET
-
-# 1階 西側仕切り 上
-OBJECTSET
-    TYPE = 4
-    OBJECT_FILENAME = data/MODEL/object/wall002.x
-    SIZE = 2.0 1.0 2.0
-    POS = -3600.0 0.0 -2400.0
-    ROT = 0.0 1.5708 0.0
-    WALL_COUNT = 3
-    WALL_DIRECTION = 0.0 0.0 1.0
-    WALL_SPACING = 800.0
-END_SET
-
-# 1階 西側仕切り 下
-OBJECTSET
-    TYPE = 4
-    OBJECT_FILENAME = data/MODEL/object/wall002.x
-    SIZE = 2.0 1.0 2.0
-    POS = -3600.0 0.0 800.0
-    ROT = 0.0 1.5708 0.0
-    WALL_COUNT = 3
-    WALL_DIRECTION = 0.0 0.0 1.0
-    WALL_SPACING = 800.0
-END_SET
-
-# 1階 東側仕切り 上
-OBJECTSET
-    TYPE = 4
-    OBJECT_FILENAME = data/MODEL/object/wall002.x
-    SIZE = 2.0 1.0 2.0
-    POS = 3600.0 0.0 -2400.0
-    ROT = 0.0 1.5708 0.0
-    WALL_COUNT = 3
-    WALL_DIRECTION = 0.0 0.0 1.0
-    WALL_SPACING = 800.0
-END_SET
-
-# 1階 東側仕切り 下
-OBJECTSET
-    TYPE = 4
-    OBJECT_FILENAME = data/MODEL/object/wall002.x
-    SIZE = 2.0 1.0 2.0
-    POS = 3600.0 0.0 800.0
-    ROT = 0.0 1.5708 0.0
-    WALL_COUNT = 3
-    WALL_DIRECTION = 0.0 0.0 1.0
-    WALL_SPACING = 800.0
-END_SET
-
-# 階段中腹の低壁は撤去（X=0、Z=3200付近を完全開放）
-
-# 中央北側 遮蔽物
-OBJECTSET
-    TYPE = 4
-    OBJECT_FILENAME = data/MODEL/object/wall002.x
-    SIZE = 2.0 1.0 2.0
-    POS = 1600.0 0.0 -3200.0
-    ROT = 0.0 0.0 0.0
-    WALL_COUNT = 3
-    WALL_DIRECTION = 1.0 0.0 0.0
-    WALL_SPACING = 800.0
-END_SET
-
-# 2階 西側回廊 内側壁（高所ベント横断口・西側）
-OBJECTSET
-    TYPE = 4
-    OBJECT_FILENAME = data/MODEL/object/wall002.x
-    SIZE = 2.0 1.0 2.0
-    POS = -2800.0 400.0 -4000.0
-    ROT = 0.0 1.5708 0.0
-    WALL_COUNT = 2
-    WALL_DIRECTION = 0.0 0.0 1.0
-    WALL_SPACING = 800.0
-END_SET
-
-# 2階 西側回廊 内側壁（高所ベント横断口・東側）
-OBJECTSET
-    TYPE = 4
-    OBJECT_FILENAME = data/MODEL/object/wall002.x
-    SIZE = 2.0 1.0 2.0
-    POS = -2800.0 400.0 -1600.0
-    ROT = 0.0 1.5708 0.0
-    WALL_COUNT = 8
-    WALL_DIRECTION = 0.0 0.0 1.0
-    WALL_SPACING = 800.0
-END_SET
-# 2階 東側回廊 内側壁（高所ベント横断口・西側）
-OBJECTSET
-    TYPE = 4
-    OBJECT_FILENAME = data/MODEL/object/wall002.x
-    SIZE = 2.0 1.0 2.0
-    POS = 2800.0 400.0 -4000.0
-    ROT = 0.0 1.5708 0.0
-    WALL_COUNT = 2
-    WALL_DIRECTION = 0.0 0.0 1.0
-    WALL_SPACING = 800.0
-END_SET
-
-# 2階 東側回廊 内側壁（高所ベント横断口・東側）
-OBJECTSET
-    TYPE = 4
-    OBJECT_FILENAME = data/MODEL/object/wall002.x
-    SIZE = 2.0 1.0 2.0
-    POS = 2800.0 400.0 -1600.0
-    ROT = 0.0 1.5708 0.0
-    WALL_COUNT = 8
-    WALL_DIRECTION = 0.0 0.0 1.0
-    WALL_SPACING = 800.0
-END_SET
-# 2階 西外周壁
-OBJECTSET
-    TYPE = 4
-    OBJECT_FILENAME = data/MODEL/object/wall002.x
-    SIZE = 2.0 1.0 2.0
-    POS = -6000.0 400.0 -5600.0
-    ROT = 0.0 1.5708 0.0
-    WALL_COUNT = 15
-    WALL_DIRECTION = 0.0 0.0 1.0
-    WALL_SPACING = 800.0
-END_SET
-
-# 2階 東外周壁
-OBJECTSET
-    TYPE = 4
-    OBJECT_FILENAME = data/MODEL/object/wall002.x
-    SIZE = 2.0 1.0 2.0
-    POS = 6000.0 400.0 -5600.0
-    ROT = 0.0 1.5708 0.0
-    WALL_COUNT = 15
-    WALL_DIRECTION = 0.0 0.0 1.0
-    WALL_SPACING = 800.0
-END_SET
-
-# 2階 北側 西端壁
-OBJECTSET
-    TYPE = 4
-    OBJECT_FILENAME = data/MODEL/object/wall002.x
-    SIZE = 2.0 1.0 2.0
-    POS = -5600.0 400.0 -6000.0
-    ROT = 0.0 0.0 0.0
-    WALL_COUNT = 8
-    WALL_DIRECTION = 1.0 0.0 0.0
-    WALL_SPACING = 800.0
-END_SET
-
-# 2階 北側 東端壁
-OBJECTSET
-    TYPE = 4
-    OBJECT_FILENAME = data/MODEL/object/wall002.x
-    SIZE = 2.0 1.0 2.0
-    POS = 800.0 400.0 -6000.0
-    ROT = 0.0 0.0 0.0
-    WALL_COUNT = 7
-    WALL_DIRECTION = 1.0 0.0 0.0
-    WALL_SPACING = 800.0
-END_SET
-
-# 2階 南側 西端壁
-OBJECTSET
-    TYPE = 4
-    OBJECT_FILENAME = data/MODEL/object/wall002.x
-    SIZE = 2.0 1.0 2.0
-    POS = -5600.0 400.0 6000.0
-    ROT = 0.0 0.0 0.0
-    WALL_COUNT = 8
-    WALL_DIRECTION = 1.0 0.0 0.0
-    WALL_SPACING = 800.0
-END_SET
-
-# 2階 南側 東端壁
-OBJECTSET
-    TYPE = 4
-    OBJECT_FILENAME = data/MODEL/object/wall002.x
-    SIZE = 2.0 1.0 2.0
-    POS = 800.0 400.0 6000.0
-    ROT = 0.0 0.0 0.0
-    WALL_COUNT = 7
-    WALL_DIRECTION = 1.0 0.0 0.0
-    WALL_SPACING = 800.0
-END_SET
-
-#==========================================================
-# 高所ベント側壁：床Y=600、天井下面Y=680、内幅200
-# 既存2階床Y=400から200上げ、通常形態は下を通り、クモ形態だけ上の管路へ入れる
-#==========================================================
-
-# 横断ベント 南側側壁（Z=-2500、Y=600～680）
-OBJECTSET
-    TYPE = 4
-    OBJECT_FILENAME = data/MODEL/object/wall000.x
-    SIZE = 6.0 0.4 1.0
-    POS = -3600.0 600.0 -2500.0
-    ROT = 0.0000 0.0000 0.0000
-    WALL_COUNT = 7
-    WALL_DIRECTION = 1.0 0.0 0.0
-    WALL_SPACING = 1200.0
-END_SET
-
-# 横断ベント 北側側壁（Z=-2300、Y=600～680）
-OBJECTSET
-    TYPE = 4
-    OBJECT_FILENAME = data/MODEL/object/wall000.x
-    SIZE = 6.0 0.4 1.0
-    POS = -3600.0 600.0 -2300.0
-    ROT = 0.0000 0.0000 0.0000
-    WALL_COUNT = 7
-    WALL_DIRECTION = 1.0 0.0 0.0
-    WALL_SPACING = 1200.0
-END_SET
-
-# 北行ベント 西側側壁（X=-100、Y=600～680）
-OBJECTSET
-    TYPE = 4
-    OBJECT_FILENAME = data/MODEL/object/wall000.x
-    SIZE = 6.0 0.4 1.0
-    POS = -100.0 600.0 -3100.0
-    ROT = 0.0000 1.5708 0.0000
-    WALL_COUNT = 2
-    WALL_DIRECTION = 0.0 0.0 -1.0
-    WALL_SPACING = 1200.0
-END_SET
-
-# 北行ベント 東側側壁（X=100、Y=600～680）
-OBJECTSET
-    TYPE = 4
-    OBJECT_FILENAME = data/MODEL/object/wall000.x
-    SIZE = 6.0 0.4 1.0
-    POS = 100.0 600.0 -3100.0
-    ROT = 0.0000 1.5708 0.0000
-    WALL_COUNT = 2
-    WALL_DIRECTION = 0.0 0.0 -1.0
-    WALL_SPACING = 1200.0
-END_SET
-
-# 2階連絡橋 z=-4800 南側
-OBJECTSET
-    TYPE = 4
-    OBJECT_FILENAME = data/MODEL/object/wall002.x
-    SIZE = 2.0 0.25 2.0
-    POS = -2400.0 400.0 -5200.0
-    ROT = 0.0 0.0 0.0
-    WALL_COUNT = 7
-    WALL_DIRECTION = 1.0 0.0 0.0
-    WALL_SPACING = 800.0
-END_SET
-
-# 2階連絡橋 z=-4800 北側（ベント通過口・西側）
-OBJECTSET
-    TYPE = 4
-    OBJECT_FILENAME = data/MODEL/object/wall002.x
-    SIZE = 2.0 0.25 2.0
-    POS = -2400.0 400.0 -4400.0
-    ROT = 0.0 0.0 0.0
-    WALL_COUNT = 3
-    WALL_DIRECTION = 1.0 0.0 0.0
-    WALL_SPACING = 800.0
-END_SET
-
-# 2階連絡橋 z=-4800 北側（ベント通過口・東側）
-OBJECTSET
-    TYPE = 4
-    OBJECT_FILENAME = data/MODEL/object/wall002.x
-    SIZE = 2.0 0.25 2.0
-    POS = 800.0 400.0 -4400.0
-    ROT = 0.0 0.0 0.0
-    WALL_COUNT = 3
-    WALL_DIRECTION = 1.0 0.0 0.0
-    WALL_SPACING = 800.0
-END_SET
-# 2階連絡橋 z=-3200 南側（ベント通過口・西側）
-OBJECTSET
-    TYPE = 4
-    OBJECT_FILENAME = data/MODEL/object/wall002.x
-    SIZE = 2.0 0.25 2.0
-    POS = -2400.0 400.0 -3600.0
-    ROT = 0.0 0.0 0.0
-    WALL_COUNT = 3
-    WALL_DIRECTION = 1.0 0.0 0.0
-    WALL_SPACING = 800.0
-END_SET
-
-# 2階連絡橋 z=-3200 南側（ベント通過口・東側）
-OBJECTSET
-    TYPE = 4
-    OBJECT_FILENAME = data/MODEL/object/wall002.x
-    SIZE = 2.0 0.25 2.0
-    POS = 800.0 400.0 -3600.0
-    ROT = 0.0 0.0 0.0
-    WALL_COUNT = 3
-    WALL_DIRECTION = 1.0 0.0 0.0
-    WALL_SPACING = 800.0
-END_SET
-# 2階連絡橋 z=-3200 北側（ベント通過口・西側）
-OBJECTSET
-    TYPE = 4
-    OBJECT_FILENAME = data/MODEL/object/wall002.x
-    SIZE = 2.0 0.25 2.0
-    POS = -2400.0 400.0 -2800.0
-    ROT = 0.0 0.0 0.0
-    WALL_COUNT = 3
-    WALL_DIRECTION = 1.0 0.0 0.0
-    WALL_SPACING = 800.0
-END_SET
-
-# 2階連絡橋 z=-3200 北側（ベント通過口・東側）
-OBJECTSET
-    TYPE = 4
-    OBJECT_FILENAME = data/MODEL/object/wall002.x
-    SIZE = 2.0 0.25 2.0
-    POS = 800.0 400.0 -2800.0
-    ROT = 0.0 0.0 0.0
-    WALL_COUNT = 3
-    WALL_DIRECTION = 1.0 0.0 0.0
-    WALL_SPACING = 800.0
-END_SET
-# 2階連絡橋 z=0 南側
-OBJECTSET
-    TYPE = 4
-    OBJECT_FILENAME = data/MODEL/object/wall002.x
-    SIZE = 2.0 0.25 2.0
-    POS = -2400.0 400.0 -400.0
-    ROT = 0.0 0.0 0.0
-    WALL_COUNT = 7
-    WALL_DIRECTION = 1.0 0.0 0.0
-    WALL_SPACING = 800.0
-END_SET
-
-# 2階連絡橋 z=0 北側（ベント通過口・西側）
-OBJECTSET
-    TYPE = 4
-    OBJECT_FILENAME = data/MODEL/object/wall002.x
-    SIZE = 2.0 0.25 2.0
-    POS = -2400.0 400.0 400.0
-    ROT = 0.0 0.0 0.0
-    WALL_COUNT = 3
-    WALL_DIRECTION = 1.0 0.0 0.0
-    WALL_SPACING = 800.0
-END_SET
-
-# 2階連絡橋 z=0 北側（ベント通過口・東側）
-OBJECTSET
-    TYPE = 4
-    OBJECT_FILENAME = data/MODEL/object/wall002.x
-    SIZE = 2.0 0.25 2.0
-    POS = 800.0 400.0 400.0
-    ROT = 0.0 0.0 0.0
-    WALL_COUNT = 3
-    WALL_DIRECTION = 1.0 0.0 0.0
-    WALL_SPACING = 800.0
-END_SET
-# 2階連絡橋 z=3200 南側
-OBJECTSET
-    TYPE = 4
-    OBJECT_FILENAME = data/MODEL/object/wall002.x
-    SIZE = 2.0 0.25 2.0
-    POS = -2400.0 400.0 2800.0
-    ROT = 0.0 0.0 0.0
-    WALL_COUNT = 3
-    WALL_DIRECTION = 1.0 0.0 0.0
-    WALL_SPACING = 800.0
-END_SET
-
-OBJECTSET
-    TYPE = 4
-    OBJECT_FILENAME = data/MODEL/object/wall002.x
-    SIZE = 2.0 0.25 2.0
-    POS = 800.0 400.0 2800.0
-    ROT = 0.0 0.0 0.0
-    WALL_COUNT = 3
-    WALL_DIRECTION = 1.0 0.0 0.0
-    WALL_SPACING = 800.0
-END_SET
-
-
-# 2階連絡橋 z=3200 北側
-OBJECTSET
-    TYPE = 4
-    OBJECT_FILENAME = data/MODEL/object/wall002.x
-    SIZE = 2.0 0.25 2.0
-    POS = -2400.0 400.0 3600.0
-    ROT = 0.0 0.0 0.0
-    WALL_COUNT = 3
-    WALL_DIRECTION = 1.0 0.0 0.0
-    WALL_SPACING = 800.0
-END_SET
-
-OBJECTSET
-    TYPE = 4
-    OBJECT_FILENAME = data/MODEL/object/wall002.x
-    SIZE = 2.0 0.25 2.0
-    POS = 800.0 400.0 3600.0
-    ROT = 0.0 0.0 0.0
-    WALL_COUNT = 3
-    WALL_DIRECTION = 1.0 0.0 0.0
-    WALL_SPACING = 800.0
-END_SET
-
-
-# 2階連絡橋 z=4800 南側
-OBJECTSET
-    TYPE = 4
-    OBJECT_FILENAME = data/MODEL/object/wall002.x
-    SIZE = 2.0 0.25 2.0
-    POS = -2400.0 400.0 4400.0
-    ROT = 0.0 0.0 0.0
-    WALL_COUNT = 3
-    WALL_DIRECTION = 1.0 0.0 0.0
-    WALL_SPACING = 800.0
-END_SET
-
-OBJECTSET
-    TYPE = 4
-    OBJECT_FILENAME = data/MODEL/object/wall002.x
-    SIZE = 2.0 0.25 2.0
-    POS = 800.0 400.0 4400.0
-    ROT = 0.0 0.0 0.0
-    WALL_COUNT = 3
-    WALL_DIRECTION = 1.0 0.0 0.0
-    WALL_SPACING = 800.0
-END_SET
-
-
-# 2階連絡橋 z=4800 北側
-OBJECTSET
-    TYPE = 4
-    OBJECT_FILENAME = data/MODEL/object/wall002.x
-    SIZE = 2.0 0.25 2.0
-    POS = -2400.0 400.0 5200.0
-    ROT = 0.0 0.0 0.0
-    WALL_COUNT = 7
-    WALL_DIRECTION = 1.0 0.0 0.0
-    WALL_SPACING = 800.0
-END_SET
-
-# ベント北端の昇降口枠：左右の壁をY=400～600に設置、中央幅200を開ける
-OBJECTSET
-    TYPE = 4
-    OBJECT_FILENAME = data/MODEL/object/wall002.x
-    SIZE = 0.5 0.5 1.0
-    POS = -200.0 400.0 -4900.0
-    ROT = 0.0 0.0 0.0
-    WALL_COUNT = 2
-    WALL_DIRECTION = 1.0 0.0 0.0
-    WALL_SPACING = 400.0
-END_SET
-
-#==========================================================
-# TYPE = 6 : MODEL FLOOR（床・2階通路・ベント天井・階段）
-#==========================================================
-# 2階への階段：南側外周壁から離し、段差20・水平間隔160で連続させる
-OBJECTSET
-    TYPE = 6
-    OBJECT_FILENAME = data/MODEL/object/floor100.x
-    SIZE = 2.0 1.0 2.0
-    POS = 0.0 0.0 5200.0
-    ROT = 0.0000 0.0000 0.0000
-    WALL_COUNT = 20
-    WALL_DIRECTION = 0.0 0.125 -1.0
-    WALL_SPACING = 160.0
-END_SET
-
-# 2階 西側通路 z=-5600
-OBJECTSET
-    TYPE = 6
-    OBJECT_FILENAME = data/MODEL/object/floor100.x
-    SIZE = 2.0 1.0 2.0
-    POS = -5600.0 400.0 -5600.0
-    ROT = 0.0000 0.0000 0.0000
-    WALL_COUNT = 4
-    WALL_DIRECTION = 1.0 0.0 0.0
-    WALL_SPACING = 800.0
-END_SET
-
-# 2階 東側通路 z=-5600
-OBJECTSET
-    TYPE = 6
-    OBJECT_FILENAME = data/MODEL/object/floor100.x
-    SIZE = 2.0 1.0 2.0
-    POS = 3200.0 400.0 -5600.0
-    ROT = 0.0000 0.0000 0.0000
-    WALL_COUNT = 4
-    WALL_DIRECTION = 1.0 0.0 0.0
-    WALL_SPACING = 800.0
-END_SET
-
-# 2階 西側通路 z=-4800
-OBJECTSET
-    TYPE = 6
-    OBJECT_FILENAME = data/MODEL/object/floor100.x
-    SIZE = 2.0 1.0 2.0
-    POS = -5600.0 400.0 -4800.0
-    ROT = 0.0000 0.0000 0.0000
-    WALL_COUNT = 4
-    WALL_DIRECTION = 1.0 0.0 0.0
-    WALL_SPACING = 800.0
-END_SET
-
-# 2階 東側通路 z=-4800
-OBJECTSET
-    TYPE = 6
-    OBJECT_FILENAME = data/MODEL/object/floor100.x
-    SIZE = 2.0 1.0 2.0
-    POS = 3200.0 400.0 -4800.0
-    ROT = 0.0000 0.0000 0.0000
-    WALL_COUNT = 4
-    WALL_DIRECTION = 1.0 0.0 0.0
-    WALL_SPACING = 800.0
-END_SET
-
-# 2階 西側通路 z=-4000
-OBJECTSET
-    TYPE = 6
-    OBJECT_FILENAME = data/MODEL/object/floor100.x
-    SIZE = 2.0 1.0 2.0
-    POS = -5600.0 400.0 -4000.0
-    ROT = 0.0000 0.0000 0.0000
-    WALL_COUNT = 4
-    WALL_DIRECTION = 1.0 0.0 0.0
-    WALL_SPACING = 800.0
-END_SET
-
-# 2階 東側通路 z=-4000
-OBJECTSET
-    TYPE = 6
-    OBJECT_FILENAME = data/MODEL/object/floor100.x
-    SIZE = 2.0 1.0 2.0
-    POS = 3200.0 400.0 -4000.0
-    ROT = 0.0000 0.0000 0.0000
-    WALL_COUNT = 4
-    WALL_DIRECTION = 1.0 0.0 0.0
-    WALL_SPACING = 800.0
-END_SET
-
-# 2階 西側通路 z=-3200
-OBJECTSET
-    TYPE = 6
-    OBJECT_FILENAME = data/MODEL/object/floor100.x
-    SIZE = 2.0 1.0 2.0
-    POS = -5600.0 400.0 -3200.0
-    ROT = 0.0000 0.0000 0.0000
-    WALL_COUNT = 4
-    WALL_DIRECTION = 1.0 0.0 0.0
-    WALL_SPACING = 800.0
-END_SET
-
-# 2階 東側通路 z=-3200
-OBJECTSET
-    TYPE = 6
-    OBJECT_FILENAME = data/MODEL/object/floor100.x
-    SIZE = 2.0 1.0 2.0
-    POS = 3200.0 400.0 -3200.0
-    ROT = 0.0000 0.0000 0.0000
-    WALL_COUNT = 4
-    WALL_DIRECTION = 1.0 0.0 0.0
-    WALL_SPACING = 800.0
-END_SET
-
-# 2階 西側通路 z=-2400
-OBJECTSET
-    TYPE = 6
-    OBJECT_FILENAME = data/MODEL/object/floor100.x
-    SIZE = 2.0 1.0 2.0
-    POS = -5600.0 400.0 -2400.0
-    ROT = 0.0000 0.0000 0.0000
-    WALL_COUNT = 4
-    WALL_DIRECTION = 1.0 0.0 0.0
-    WALL_SPACING = 800.0
-END_SET
-
-# 2階 東側通路 z=-2400
-OBJECTSET
-    TYPE = 6
-    OBJECT_FILENAME = data/MODEL/object/floor100.x
-    SIZE = 2.0 1.0 2.0
-    POS = 3200.0 400.0 -2400.0
-    ROT = 0.0000 0.0000 0.0000
-    WALL_COUNT = 4
-    WALL_DIRECTION = 1.0 0.0 0.0
-    WALL_SPACING = 800.0
-END_SET
-
-# 2階 西側通路 z=-1600
-OBJECTSET
-    TYPE = 6
-    OBJECT_FILENAME = data/MODEL/object/floor100.x
-    SIZE = 2.0 1.0 2.0
-    POS = -5600.0 400.0 -1600.0
-    ROT = 0.0000 0.0000 0.0000
-    WALL_COUNT = 4
-    WALL_DIRECTION = 1.0 0.0 0.0
-    WALL_SPACING = 800.0
-END_SET
-
-# 2階 東側通路 z=-1600
-OBJECTSET
-    TYPE = 6
-    OBJECT_FILENAME = data/MODEL/object/floor100.x
-    SIZE = 2.0 1.0 2.0
-    POS = 3200.0 400.0 -1600.0
-    ROT = 0.0000 0.0000 0.0000
-    WALL_COUNT = 4
-    WALL_DIRECTION = 1.0 0.0 0.0
-    WALL_SPACING = 800.0
-END_SET
-
-# 2階 西側通路 z=-800
-OBJECTSET
-    TYPE = 6
-    OBJECT_FILENAME = data/MODEL/object/floor100.x
-    SIZE = 2.0 1.0 2.0
-    POS = -5600.0 400.0 -800.0
-    ROT = 0.0000 0.0000 0.0000
-    WALL_COUNT = 4
-    WALL_DIRECTION = 1.0 0.0 0.0
-    WALL_SPACING = 800.0
-END_SET
-
-# 2階 東側通路 z=-800
-OBJECTSET
-    TYPE = 6
-    OBJECT_FILENAME = data/MODEL/object/floor100.x
-    SIZE = 2.0 1.0 2.0
-    POS = 3200.0 400.0 -800.0
-    ROT = 0.0000 0.0000 0.0000
-    WALL_COUNT = 4
-    WALL_DIRECTION = 1.0 0.0 0.0
-    WALL_SPACING = 800.0
-END_SET
-
-# 2階 西側通路 z=0
-OBJECTSET
-    TYPE = 6
-    OBJECT_FILENAME = data/MODEL/object/floor100.x
-    SIZE = 2.0 1.0 2.0
-    POS = -5600.0 400.0 0.0
-    ROT = 0.0000 0.0000 0.0000
-    WALL_COUNT = 4
-    WALL_DIRECTION = 1.0 0.0 0.0
-    WALL_SPACING = 800.0
-END_SET
-
-# 2階 東側通路 z=0
-OBJECTSET
-    TYPE = 6
-    OBJECT_FILENAME = data/MODEL/object/floor100.x
-    SIZE = 2.0 1.0 2.0
-    POS = 3200.0 400.0 0.0
-    ROT = 0.0000 0.0000 0.0000
-    WALL_COUNT = 4
-    WALL_DIRECTION = 1.0 0.0 0.0
-    WALL_SPACING = 800.0
-END_SET
-
-# 2階 西側通路 z=800
-OBJECTSET
-    TYPE = 6
-    OBJECT_FILENAME = data/MODEL/object/floor100.x
-    SIZE = 2.0 1.0 2.0
-    POS = -5600.0 400.0 800.0
-    ROT = 0.0000 0.0000 0.0000
-    WALL_COUNT = 4
-    WALL_DIRECTION = 1.0 0.0 0.0
-    WALL_SPACING = 800.0
-END_SET
-
-# 2階 東側通路 z=800
-OBJECTSET
-    TYPE = 6
-    OBJECT_FILENAME = data/MODEL/object/floor100.x
-    SIZE = 2.0 1.0 2.0
-    POS = 3200.0 400.0 800.0
-    ROT = 0.0000 0.0000 0.0000
-    WALL_COUNT = 4
-    WALL_DIRECTION = 1.0 0.0 0.0
-    WALL_SPACING = 800.0
-END_SET
-
-# 2階 西側通路 z=1600
-OBJECTSET
-    TYPE = 6
-    OBJECT_FILENAME = data/MODEL/object/floor100.x
-    SIZE = 2.0 1.0 2.0
-    POS = -5600.0 400.0 1600.0
-    ROT = 0.0000 0.0000 0.0000
-    WALL_COUNT = 4
-    WALL_DIRECTION = 1.0 0.0 0.0
-    WALL_SPACING = 800.0
-END_SET
-
-# 2階 東側通路 z=1600
-OBJECTSET
-    TYPE = 6
-    OBJECT_FILENAME = data/MODEL/object/floor100.x
-    SIZE = 2.0 1.0 2.0
-    POS = 3200.0 400.0 1600.0
-    ROT = 0.0000 0.0000 0.0000
-    WALL_COUNT = 4
-    WALL_DIRECTION = 1.0 0.0 0.0
-    WALL_SPACING = 800.0
-END_SET
-
-# 2階 西側通路 z=2400
-OBJECTSET
-    TYPE = 6
-    OBJECT_FILENAME = data/MODEL/object/floor100.x
-    SIZE = 2.0 1.0 2.0
-    POS = -5600.0 400.0 2400.0
-    ROT = 0.0000 0.0000 0.0000
-    WALL_COUNT = 4
-    WALL_DIRECTION = 1.0 0.0 0.0
-    WALL_SPACING = 800.0
-END_SET
-
-# 2階 東側通路 z=2400
-OBJECTSET
-    TYPE = 6
-    OBJECT_FILENAME = data/MODEL/object/floor100.x
-    SIZE = 2.0 1.0 2.0
-    POS = 3200.0 400.0 2400.0
-    ROT = 0.0000 0.0000 0.0000
-    WALL_COUNT = 4
-    WALL_DIRECTION = 1.0 0.0 0.0
-    WALL_SPACING = 800.0
-END_SET
-
-# 2階 西側通路 z=3200
-OBJECTSET
-    TYPE = 6
-    OBJECT_FILENAME = data/MODEL/object/floor100.x
-    SIZE = 2.0 1.0 2.0
-    POS = -5600.0 400.0 3200.0
-    ROT = 0.0000 0.0000 0.0000
-    WALL_COUNT = 4
-    WALL_DIRECTION = 1.0 0.0 0.0
-    WALL_SPACING = 800.0
-END_SET
-
-# 2階 東側通路 z=3200
-OBJECTSET
-    TYPE = 6
-    OBJECT_FILENAME = data/MODEL/object/floor100.x
-    SIZE = 2.0 1.0 2.0
-    POS = 3200.0 400.0 3200.0
-    ROT = 0.0000 0.0000 0.0000
-    WALL_COUNT = 4
-    WALL_DIRECTION = 1.0 0.0 0.0
-    WALL_SPACING = 800.0
-END_SET
-
-# 2階 西側通路 z=4000
-OBJECTSET
-    TYPE = 6
-    OBJECT_FILENAME = data/MODEL/object/floor100.x
-    SIZE = 2.0 1.0 2.0
-    POS = -5600.0 400.0 4000.0
-    ROT = 0.0000 0.0000 0.0000
-    WALL_COUNT = 4
-    WALL_DIRECTION = 1.0 0.0 0.0
-    WALL_SPACING = 800.0
-END_SET
-
-# 2階 東側通路 z=4000
-OBJECTSET
-    TYPE = 6
-    OBJECT_FILENAME = data/MODEL/object/floor100.x
-    SIZE = 2.0 1.0 2.0
-    POS = 3200.0 400.0 4000.0
-    ROT = 0.0000 0.0000 0.0000
-    WALL_COUNT = 4
-    WALL_DIRECTION = 1.0 0.0 0.0
-    WALL_SPACING = 800.0
-END_SET
-
-# 2階 西側通路 z=4800
-OBJECTSET
-    TYPE = 6
-    OBJECT_FILENAME = data/MODEL/object/floor100.x
-    SIZE = 2.0 1.0 2.0
-    POS = -5600.0 400.0 4800.0
-    ROT = 0.0000 0.0000 0.0000
-    WALL_COUNT = 4
-    WALL_DIRECTION = 1.0 0.0 0.0
-    WALL_SPACING = 800.0
-END_SET
-
-# 2階 東側通路 z=4800
-OBJECTSET
-    TYPE = 6
-    OBJECT_FILENAME = data/MODEL/object/floor100.x
-    SIZE = 2.0 1.0 2.0
-    POS = 3200.0 400.0 4800.0
-    ROT = 0.0000 0.0000 0.0000
-    WALL_COUNT = 4
-    WALL_DIRECTION = 1.0 0.0 0.0
-    WALL_SPACING = 800.0
-END_SET
-
-# 2階 西側通路 z=5600
-OBJECTSET
-    TYPE = 6
-    OBJECT_FILENAME = data/MODEL/object/floor100.x
-    SIZE = 2.0 1.0 2.0
-    POS = -5600.0 400.0 5600.0
-    ROT = 0.0000 0.0000 0.0000
-    WALL_COUNT = 4
-    WALL_DIRECTION = 1.0 0.0 0.0
-    WALL_SPACING = 800.0
-END_SET
-
-# 2階 東側通路 z=5600
-OBJECTSET
-    TYPE = 6
-    OBJECT_FILENAME = data/MODEL/object/floor100.x
-    SIZE = 2.0 1.0 2.0
-    POS = 3200.0 400.0 5600.0
-    ROT = 0.0000 0.0000 0.0000
-    WALL_COUNT = 4
-    WALL_DIRECTION = 1.0 0.0 0.0
-    WALL_SPACING = 800.0
-END_SET
-
-# 2階階段上の踊り場：最終段の北側に接続
-OBJECTSET
-    TYPE = 6
-    OBJECT_FILENAME = data/MODEL/object/floor100.x
-    SIZE = 2.0 1.0 2.0
-    POS = -1600.0 400.0 2000.0
-    ROT = 0.0000 0.0000 0.0000
-    WALL_COUNT = 5
-    WALL_DIRECTION = 1.0 0.0 0.0
-    WALL_SPACING = 800.0
-END_SET
-
-
-# 階段上の踊り場から中央連絡橋へ続く連絡通路（400間隔で隙間なし）
-OBJECTSET
-    TYPE = 6
-    OBJECT_FILENAME = data/MODEL/object/floor100.x
-    SIZE = 2.0 1.0 2.0
-    POS = 0.0 400.0 1600.0
-    ROT = 0.0000 0.0000 0.0000
-    WALL_COUNT = 4
-    WALL_DIRECTION = 0.0 0.0 -1.0
-    WALL_SPACING = 400.0
-END_SET
-
-# 2階 連絡橋 北 z=-4800
-OBJECTSET
-    TYPE = 6
-    OBJECT_FILENAME = data/MODEL/object/floor100.x
-    SIZE = 2.0 1.0 2.0
-    POS = -2400.0 400.0 -4800.0
-    ROT = 0.0000 0.0000 0.0000
-    WALL_COUNT = 7
-    WALL_DIRECTION = 1.0 0.0 0.0
-    WALL_SPACING = 800.0
-END_SET
-
-# 2階 連絡橋 南 z=4800
-OBJECTSET
-    TYPE = 6
-    OBJECT_FILENAME = data/MODEL/object/floor100.x
-    SIZE = 2.0 1.0 2.0
-    POS = -2400.0 400.0 4800.0
-    ROT = 0.0000 0.0000 0.0000
-    WALL_COUNT = 7
-    WALL_DIRECTION = 1.0 0.0 0.0
-    WALL_SPACING = 800.0
-END_SET
-
-# 高所ベント床・天井：床上面Y=600、天井下面Y=680（内部高さ80）。北端Z=-4900から昇降
-# 横断ベント：幅200、X=-4200～4200
-OBJECTSET
-    TYPE = 6
-    OBJECT_FILENAME = data/MODEL/object/floor100.x
-    SIZE = 3.0 1.0 0.5
-    POS = -3600.0 600.0 -2400.0
-    ROT = 0.0000 0.0000 0.0000
-    WALL_COUNT = 7
-    WALL_DIRECTION = 1.0 0.0 0.0
-    WALL_SPACING = 1200.0
-END_SET
-
-# 横断ベント天井
-OBJECTSET
-    TYPE = 6
-    OBJECT_FILENAME = data/MODEL/object/floor100.x
-    SIZE = 3.0 1.0 0.5
-    POS = -3600.0 700.0 -2400.0
-    ROT = 0.0000 0.0000 0.0000
-    WALL_COUNT = 7
-    WALL_DIRECTION = 1.0 0.0 0.0
-    WALL_SPACING = 1200.0
-END_SET
-
-# 北行ベント床：X=0、Z=-2500～-4900
-OBJECTSET
-    TYPE = 6
-    OBJECT_FILENAME = data/MODEL/object/floor100.x
-    SIZE = 0.5 1.0 3.0
-    POS = 0.0 600.0 -3100.0
-    ROT = 0.0000 0.0000 0.0000
-    WALL_COUNT = 2
-    WALL_DIRECTION = 0.0 0.0 -1.0
-    WALL_SPACING = 1200.0
-END_SET
-
-# 北行ベント天井
-OBJECTSET
-    TYPE = 6
-    OBJECT_FILENAME = data/MODEL/object/floor100.x
-    SIZE = 0.5 1.0 3.0
-    POS = 0.0 700.0 -3100.0
-    ROT = 0.0000 0.0000 0.0000
-    WALL_COUNT = 2
-    WALL_DIRECTION = 0.0 0.0 -1.0
-    WALL_SPACING = 1200.0
-END_SET
-
-# 2階中央横断橋 北 z=-3200
-OBJECTSET
-    TYPE = 6
-    OBJECT_FILENAME = data/MODEL/object/floor100.x
-    SIZE = 2.0 1.0 2.0
-    POS = -2400.0 400.0 -3200.0
-    ROT = 0.0000 0.0000 0.0000
-    WALL_COUNT = 7
-    WALL_DIRECTION = 1.0 0.0 0.0
-    WALL_SPACING = 800.0
-END_SET
-
-# 2階中央横断橋 中央 z=0
-OBJECTSET
-    TYPE = 6
-    OBJECT_FILENAME = data/MODEL/object/floor100.x
-    SIZE = 2.0 1.0 2.0
-    POS = -2400.0 400.0 0.0
-    ROT = 0.0000 0.0000 0.0000
-    WALL_COUNT = 7
-    WALL_DIRECTION = 1.0 0.0 0.0
-    WALL_SPACING = 800.0
-END_SET
-
-# 2階中央横断橋 南 z=3200（階段用の吹き抜けを中央に確保）
-OBJECTSET
-    TYPE = 6
-    OBJECT_FILENAME = data/MODEL/object/floor100.x
-    SIZE = 2.0 1.0 2.0
-    POS = -2400.0 400.0 3200.0
-    ROT = 0.0000 0.0000 0.0000
-    WALL_COUNT = 3
-    WALL_DIRECTION = 1.0 0.0 0.0
-    WALL_SPACING = 800.0
-END_SET
-
-OBJECTSET
-    TYPE = 6
-    OBJECT_FILENAME = data/MODEL/object/floor100.x
-    SIZE = 2.0 1.0 2.0
-    POS = 800.0 400.0 3200.0
-    ROT = 0.0000 0.0000 0.0000
-    WALL_COUNT = 3
-    WALL_DIRECTION = 1.0 0.0 0.0
-    WALL_SPACING = 800.0
-END_SET
-#==========================================================
-# TYPE = 7 : ITEM（データチップ）
-#==========================================================
-# データチップ A：西ベント天井の外側。通路を塞がない位置
-OBJECTSET
-    TYPE = 7
-    OBJECT_FILENAME = data/MODEL/object/datacip000.x
-    POS = -3200.0 50.0 -4800.0
+    POS = 2000.0000 70.0000 -4800.0000
     ROT = 0.0000 3.1416 0.0000
     WALL_COUNT = 1
-    WALL_DIRECTION = 0.0 0.0 0.0
-    WALL_SPACING = 0.0
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
 END_SET
 
-# データチップ B：2階東側。巡回ターゲットと重ならない位置
+# 1F patrol target 03
 OBJECTSET
-    TYPE = 7
-    OBJECT_FILENAME = data/MODEL/object/datacip000.x
-    POS = 4000.0 450.0 2400.0
-    ROT = 0.0000 0.0000 0.0000
-    WALL_COUNT = 1
-    WALL_DIRECTION = 0.0 0.0 0.0
-    WALL_SPACING = 0.0
-END_SET
-
-# データチップ C：南側保管庫
-OBJECTSET
-    TYPE = 7
-    OBJECT_FILENAME = data/MODEL/object/datacip000.x
-    POS = 0.0 50.0 4000.0
+    TYPE = 3
+    POS = -2200.0000 70.0000 -3200.0000
     ROT = 0.0000 1.5708 0.0000
     WALL_COUNT = 1
-    WALL_DIRECTION = 0.0 0.0 0.0
-    WALL_SPACING = 0.0
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# 1F patrol target 04
+OBJECTSET
+    TYPE = 3
+    POS = -1400.0000 70.0000 -3200.0000
+    ROT = 0.0000 1.5708 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# 1F patrol target 05
+OBJECTSET
+    TYPE = 3
+    POS = 1400.0000 70.0000 -3200.0000
+    ROT = 0.0000 -1.5708 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# 1F patrol target 06
+OBJECTSET
+    TYPE = 3
+    POS = 2200.0000 70.0000 -3200.0000
+    ROT = 0.0000 -1.5708 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# 1F patrol target 07
+OBJECTSET
+    TYPE = 3
+    POS = -2400.0000 70.0000 -800.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# 1F patrol target 08
+OBJECTSET
+    TYPE = 3
+    POS = 2400.0000 70.0000 -800.0000
+    ROT = 0.0000 3.1416 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# 1F patrol target 09
+OBJECTSET
+    TYPE = 3
+    POS = -2400.0000 70.0000 800.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# 1F patrol target 10
+OBJECTSET
+    TYPE = 3
+    POS = 2400.0000 70.0000 800.0000
+    ROT = 0.0000 3.1416 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# 1F patrol target 11
+OBJECTSET
+    TYPE = 3
+    POS = -800.0000 70.0000 -800.0000
+    ROT = 0.0000 1.5708 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# 1F patrol target 12
+OBJECTSET
+    TYPE = 3
+    POS = 800.0000 70.0000 -800.0000
+    ROT = 0.0000 -1.5708 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# 1F patrol target 13
+OBJECTSET
+    TYPE = 3
+    POS = -800.0000 70.0000 2800.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# 1F patrol target 14
+OBJECTSET
+    TYPE = 3
+    POS = 800.0000 70.0000 2800.0000
+    ROT = 0.0000 3.1416 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# 1F patrol target 15
+OBJECTSET
+    TYPE = 3
+    POS = -4800.0000 70.0000 -3200.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# 1F patrol target 16
+OBJECTSET
+    TYPE = 3
+    POS = -4800.0000 70.0000 -800.0000
+    ROT = 0.0000 1.5708 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# 1F patrol target 17
+OBJECTSET
+    TYPE = 3
+    POS = -4800.0000 70.0000 3200.0000
+    ROT = 0.0000 3.1416 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# 1F patrol target 18
+OBJECTSET
+    TYPE = 3
+    POS = 4800.0000 70.0000 -3200.0000
+    ROT = 0.0000 3.1416 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# 1F patrol target 19
+OBJECTSET
+    TYPE = 3
+    POS = 4800.0000 70.0000 -800.0000
+    ROT = 0.0000 -1.5708 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# 1F patrol target 20
+OBJECTSET
+    TYPE = 3
+    POS = 4800.0000 70.0000 3200.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# 1F patrol target 21
+OBJECTSET
+    TYPE = 3
+    POS = -2000.0000 70.0000 2800.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# 1F patrol target 22
+OBJECTSET
+    TYPE = 3
+    POS = 2000.0000 70.0000 2800.0000
+    ROT = 0.0000 3.1416 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# 1F patrol target 23
+OBJECTSET
+    TYPE = 3
+    POS = -2000.0000 70.0000 4800.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# 1F patrol target 24
+OBJECTSET
+    TYPE = 3
+    POS = 2000.0000 70.0000 4800.0000
+    ROT = 0.0000 3.1416 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# 2F outer-wing patrol target 25; floor top Y=400
+OBJECTSET
+    TYPE = 3
+    POS = -4800.0000 470.0000 -3200.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# 2F outer-wing patrol target 26; floor top Y=400
+OBJECTSET
+    TYPE = 3
+    POS = 4800.0000 470.0000 -3200.0000
+    ROT = 0.0000 3.1416 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# 2F outer-wing patrol target 27; floor top Y=400
+OBJECTSET
+    TYPE = 3
+    POS = -4800.0000 470.0000 3200.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# 2F outer-wing patrol target 28; floor top Y=400
+OBJECTSET
+    TYPE = 3
+    POS = 4800.0000 470.0000 3200.0000
+    ROT = 0.0000 3.1416 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# 1F north perimeter - west segment
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = -5600.0000 0.0000 -5600.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 6
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 1F north perimeter - east segment
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = 1600.0000 0.0000 -5600.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 6
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# North entrance door jamb
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall000.x
+    SIZE = 2.0000 2.0000 2.0000
+    POS = -1000.0000 0.0000 -5600.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# North entrance door jamb
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall000.x
+    SIZE = 2.0000 2.0000 2.0000
+    POS = 1000.0000 0.0000 -5600.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# North entrance lintel; 1600 wide, 300 clear height
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall001.x
+    SIZE = 5.3333 0.3333 2.0000
+    POS = 0.0000 300.0000 -5600.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# 1F south perimeter - west segment
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = -5600.0000 0.0000 5600.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 6
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 1F south perimeter - east segment
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = 1600.0000 0.0000 5600.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 6
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# South exit door jamb
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall000.x
+    SIZE = 2.0000 2.0000 2.0000
+    POS = -1000.0000 0.0000 5600.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# South exit door jamb
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall000.x
+    SIZE = 2.0000 2.0000 2.0000
+    POS = 1000.0000 0.0000 5600.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# South exit lintel
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall001.x
+    SIZE = 5.3333 0.3333 2.0000
+    POS = 0.0000 300.0000 5600.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# 1F west perimeter - north segment
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = -5600.0000 0.0000 -5600.0000
+    ROT = 0.0000 1.5708 0.0000
+    WALL_COUNT = 3
+    WALL_DIRECTION = 0.0000 0.0000 1.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 1F west perimeter - south segment
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = -5600.0000 0.0000 -2400.0000
+    ROT = 0.0000 1.5708 0.0000
+    WALL_COUNT = 11
+    WALL_DIRECTION = 0.0000 0.0000 1.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# West side door lintel
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall001.x
+    SIZE = 2.6667 0.3333 2.0000
+    POS = -5600.0000 300.0000 -3200.0000
+    ROT = 0.0000 1.5708 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# 1F east perimeter - north segment
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = 5600.0000 0.0000 -5600.0000
+    ROT = 0.0000 1.5708 0.0000
+    WALL_COUNT = 11
+    WALL_DIRECTION = 0.0000 0.0000 1.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 1F east perimeter - south segment
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = 5600.0000 0.0000 4000.0000
+    ROT = 0.0000 1.5708 0.0000
+    WALL_COUNT = 3
+    WALL_DIRECTION = 0.0000 0.0000 1.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# East side door lintel
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall001.x
+    SIZE = 2.6667 0.3333 2.0000
+    POS = 5600.0000 300.0000 3200.0000
+    ROT = 0.0000 1.5708 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# 1F room partition z=-4000
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = -3200.0000 0.0000 -4000.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 3
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 1F room partition z=-4000
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = 1600.0000 0.0000 -4000.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 3
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# Entry-hall doorway jamb
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall000.x
+    SIZE = 2.0000 2.0000 2.0000
+    POS = -1000.0000 0.0000 -4000.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# Entry-hall doorway jamb
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall000.x
+    SIZE = 2.0000 2.0000 2.0000
+    POS = 1000.0000 0.0000 -4000.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# Entry-hall doorway lintel
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall001.x
+    SIZE = 5.3333 0.3333 2.0000
+    POS = 0.0000 300.0000 -4000.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# 1F stairwell partition z=-2400
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = -3200.0000 0.0000 -2400.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 3
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 1F stairwell partition z=-2400
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = 1600.0000 0.0000 -2400.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 3
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# Tall stair-door jamb; clear of upper steps
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall000.x
+    SIZE = 2.0000 2.5000 2.0000
+    POS = -1000.0000 0.0000 -2400.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# Tall stair-door jamb; clear of upper steps
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall000.x
+    SIZE = 2.0000 2.5000 2.0000
+    POS = 1000.0000 0.0000 -2400.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# High stair-door lintel; 500 minimum underside
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall001.x
+    SIZE = 5.3333 0.3333 2.0000
+    POS = 0.0000 500.0000 -2400.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# 1F room partition z=1600 west
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = -3200.0000 0.0000 1600.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 4
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 1F room partition z=1600 east
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = 800.0000 0.0000 1600.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 4
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 1F framed doorway z=1600
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall001.x
+    SIZE = 2.6667 0.3333 2.0000
+    POS = 0.0000 300.0000 1600.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# 1F room partition z=4000 west
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = -3200.0000 0.0000 4000.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 4
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 1F room partition z=4000 east
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = 800.0000 0.0000 4000.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 4
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 1F framed doorway z=4000
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall001.x
+    SIZE = 2.6667 0.3333 2.0000
+    POS = 0.0000 300.0000 4000.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# 1F central/side-room partition x=-3600 north
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = -3600.0000 0.0000 -3200.0000
+    ROT = 0.0000 1.5708 0.0000
+    WALL_COUNT = 4
+    WALL_DIRECTION = 0.0000 0.0000 1.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 1F central/side-room partition x=-3600 south
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = -3600.0000 0.0000 800.0000
+    ROT = 0.0000 1.5708 0.0000
+    WALL_COUNT = 4
+    WALL_DIRECTION = 0.0000 0.0000 1.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 1F framed side-room doorway x=-3600
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall001.x
+    SIZE = 2.6667 0.3333 2.0000
+    POS = -3600.0000 300.0000 0.0000
+    ROT = 0.0000 1.5708 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# 1F central/side-room partition x=3600 north
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = 3600.0000 0.0000 -3200.0000
+    ROT = 0.0000 1.5708 0.0000
+    WALL_COUNT = 4
+    WALL_DIRECTION = 0.0000 0.0000 1.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 1F central/side-room partition x=3600 south
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = 3600.0000 0.0000 800.0000
+    ROT = 0.0000 1.5708 0.0000
+    WALL_COUNT = 4
+    WALL_DIRECTION = 0.0000 0.0000 1.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 1F framed side-room doorway x=3600
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall001.x
+    SIZE = 2.6667 0.3333 2.0000
+    POS = 3600.0000 300.0000 0.0000
+    ROT = 0.0000 1.5708 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# 1F west-wing crosswall z=-1600 west end
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = -5600.0000 0.0000 -1600.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# 1F west-wing crosswall z=-1600 east end
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = -4000.0000 0.0000 -1600.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# 1F west-wing doorway lintel z=-1600
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall001.x
+    SIZE = 2.6667 0.3333 2.0000
+    POS = -4800.0000 300.0000 -1600.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# 1F east-wing crosswall z=-1600 west run
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = 3200.0000 0.0000 -1600.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 2
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 1F east-wing crosswall z=-1600 east end
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = 5600.0000 0.0000 -1600.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# 1F east-wing doorway lintel z=-1600
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall001.x
+    SIZE = 2.6667 0.3333 2.0000
+    POS = 4800.0000 300.0000 -1600.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# 1F west-wing crosswall z=1600 west end
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = -5600.0000 0.0000 1600.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# 1F west-wing crosswall z=1600 east end
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = -4000.0000 0.0000 1600.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# 1F west-wing doorway lintel z=1600
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall001.x
+    SIZE = 2.6667 0.3333 2.0000
+    POS = -4800.0000 300.0000 1600.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# 1F east-wing crosswall z=1600 west run
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = 3200.0000 0.0000 1600.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 2
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 1F east-wing crosswall z=1600 east end
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = 5600.0000 0.0000 1600.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# 1F east-wing doorway lintel z=1600
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall001.x
+    SIZE = 2.6667 0.3333 2.0000
+    POS = 4800.0000 300.0000 1600.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# 2F west outer wall
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = -6000.0000 400.0000 -5600.0000
+    ROT = 0.0000 1.5708 0.0000
+    WALL_COUNT = 15
+    WALL_DIRECTION = 0.0000 0.0000 1.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 2F east outer wall
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = 6000.0000 400.0000 -5600.0000
+    ROT = 0.0000 1.5708 0.0000
+    WALL_COUNT = 15
+    WALL_DIRECTION = 0.0000 0.0000 1.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 2F north outer wall
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = -5600.0000 400.0000 -6000.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 15
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 2F south outer wall
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = -5600.0000 400.0000 6000.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 15
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 2F inner wall x=-2800 north run
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = -2800.0000 400.0000 -4000.0000
+    ROT = 0.0000 1.5708 0.0000
+    WALL_COUNT = 2
+    WALL_DIRECTION = 0.0000 0.0000 1.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 2F inner wall x=-2800 central run
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = -2800.0000 400.0000 -1600.0000
+    ROT = 0.0000 1.5708 0.0000
+    WALL_COUNT = 8
+    WALL_DIRECTION = 0.0000 0.0000 1.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 2F inner wall filler x=-2800; prevents wandering into atrium
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = -2800.0000 400.0000 -2400.0000
+    ROT = 0.0000 1.5708 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# 2F bridge doorway lintel x=-2800, z=-4800
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall001.x
+    SIZE = 2.6667 0.3333 2.0000
+    POS = -2800.0000 700.0000 -4800.0000
+    ROT = 0.0000 1.5708 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# 2F bridge doorway lintel x=-2800, z=4800
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall001.x
+    SIZE = 2.6667 0.3333 2.0000
+    POS = -2800.0000 700.0000 4800.0000
+    ROT = 0.0000 1.5708 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# 2F inner wall x=2800 north run
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = 2800.0000 400.0000 -4000.0000
+    ROT = 0.0000 1.5708 0.0000
+    WALL_COUNT = 2
+    WALL_DIRECTION = 0.0000 0.0000 1.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 2F inner wall x=2800 central run
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = 2800.0000 400.0000 -1600.0000
+    ROT = 0.0000 1.5708 0.0000
+    WALL_COUNT = 8
+    WALL_DIRECTION = 0.0000 0.0000 1.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 2F inner wall filler x=2800; prevents wandering into atrium
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = 2800.0000 400.0000 -2400.0000
+    ROT = 0.0000 1.5708 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# 2F bridge doorway lintel x=2800, z=-4800
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall001.x
+    SIZE = 2.6667 0.3333 2.0000
+    POS = 2800.0000 700.0000 -4800.0000
+    ROT = 0.0000 1.5708 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# 2F bridge doorway lintel x=2800, z=4800
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall001.x
+    SIZE = 2.6667 0.3333 2.0000
+    POS = 2800.0000 700.0000 4800.0000
+    ROT = 0.0000 1.5708 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# 2F west-wing crosswall z=-1600 west run
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = -5600.0000 400.0000 -1600.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 2
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 2F west-wing crosswall z=-1600 east end
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = -4000.0000 400.0000 -1600.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# 2F west-wing doorway lintel z=-1600
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall001.x
+    SIZE = 2.6667 0.3333 2.0000
+    POS = -4800.0000 700.0000 -1600.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# 2F east-wing crosswall z=-1600 west run
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = 3200.0000 400.0000 -1600.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 2
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 2F east-wing crosswall z=-1600 east end
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = 5600.0000 400.0000 -1600.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# 2F east-wing doorway lintel z=-1600
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall001.x
+    SIZE = 2.6667 0.3333 2.0000
+    POS = 4800.0000 700.0000 -1600.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# 2F west-wing crosswall z=1600 west run
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = -5600.0000 400.0000 1600.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 2
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 2F west-wing crosswall z=1600 east end
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = -4000.0000 400.0000 1600.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# 2F west-wing doorway lintel z=1600
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall001.x
+    SIZE = 2.6667 0.3333 2.0000
+    POS = -4800.0000 700.0000 1600.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# 2F east-wing crosswall z=1600 west run
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = 3200.0000 400.0000 1600.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 2
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 2F east-wing crosswall z=1600 east end
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = 5600.0000 400.0000 1600.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# 2F east-wing doorway lintel z=1600
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall001.x
+    SIZE = 2.6667 0.3333 2.0000
+    POS = 4800.0000 700.0000 1600.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# 2F bridge edge rail z=-5200
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    SIZE = 2.0000 0.2500 2.0000
+    POS = -2400.0000 400.0000 -5200.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 7
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 2F bridge edge rail z=-4400
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    SIZE = 2.0000 0.2500 2.0000
+    POS = -2400.0000 400.0000 -4400.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 7
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 2F bridge edge rail z=-3600
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    SIZE = 2.0000 0.2500 2.0000
+    POS = -2400.0000 400.0000 -3600.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 2
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 2F bridge edge rail z=-3600
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    SIZE = 2.0000 0.2500 2.0000
+    POS = 1600.0000 400.0000 -3600.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 2
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 2F bridge edge rail z=-2800
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    SIZE = 2.0000 0.2500 2.0000
+    POS = -2400.0000 400.0000 -2800.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 2
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 2F bridge edge rail z=-2800
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    SIZE = 2.0000 0.2500 2.0000
+    POS = 1600.0000 400.0000 -2800.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 2
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 2F bridge edge rail z=-400
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    SIZE = 2.0000 0.2500 2.0000
+    POS = -2400.0000 400.0000 -400.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 2
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 2F bridge edge rail z=-400
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    SIZE = 2.0000 0.2500 2.0000
+    POS = 1600.0000 400.0000 -400.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 2
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 2F bridge edge rail z=400
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    SIZE = 2.0000 0.2500 2.0000
+    POS = -2400.0000 400.0000 400.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 7
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 2F bridge edge rail z=2800
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    SIZE = 2.0000 0.2500 2.0000
+    POS = -2400.0000 400.0000 2800.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 3
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 2F bridge edge rail z=2800
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    SIZE = 2.0000 0.2500 2.0000
+    POS = 800.0000 400.0000 2800.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 3
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 2F bridge edge rail z=3600
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    SIZE = 2.0000 0.2500 2.0000
+    POS = -2400.0000 400.0000 3600.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 3
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 2F bridge edge rail z=3600
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    SIZE = 2.0000 0.2500 2.0000
+    POS = 800.0000 400.0000 3600.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 3
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 2F bridge edge rail z=4400
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    SIZE = 2.0000 0.2500 2.0000
+    POS = -2400.0000 400.0000 4400.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 7
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 2F bridge edge rail z=5200
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
+    SIZE = 2.0000 0.2500 2.0000
+    POS = -2400.0000 400.0000 5200.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 7
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# Vent south side wall; on top of ordinary wall
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall000.x
+    SIZE = 0.3000 0.5000 1.0000
+    POS = -3600.0000 400.0000 778.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# Vent north side wall; 40-unit inner width
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall000.x
+    SIZE = 0.3000 0.5000 1.0000
+    POS = -3600.0000 400.0000 822.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# 2F west wing floor row z=-5600
+OBJECTSET
+    TYPE = 6
+    OBJECT_FILENAME = data/MODEL/object/floor100.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = -5600.0000 400.0000 -5600.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 4
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 2F east wing floor row z=-5600
+OBJECTSET
+    TYPE = 6
+    OBJECT_FILENAME = data/MODEL/object/floor100.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = 3200.0000 400.0000 -5600.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 4
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 2F west wing floor row z=-4800
+OBJECTSET
+    TYPE = 6
+    OBJECT_FILENAME = data/MODEL/object/floor100.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = -5600.0000 400.0000 -4800.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 4
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 2F east wing floor row z=-4800
+OBJECTSET
+    TYPE = 6
+    OBJECT_FILENAME = data/MODEL/object/floor100.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = 3200.0000 400.0000 -4800.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 4
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 2F west wing floor row z=-4000
+OBJECTSET
+    TYPE = 6
+    OBJECT_FILENAME = data/MODEL/object/floor100.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = -5600.0000 400.0000 -4000.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 4
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 2F east wing floor row z=-4000
+OBJECTSET
+    TYPE = 6
+    OBJECT_FILENAME = data/MODEL/object/floor100.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = 3200.0000 400.0000 -4000.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 4
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 2F west wing floor row z=-3200
+OBJECTSET
+    TYPE = 6
+    OBJECT_FILENAME = data/MODEL/object/floor100.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = -5600.0000 400.0000 -3200.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 4
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 2F east wing floor row z=-3200
+OBJECTSET
+    TYPE = 6
+    OBJECT_FILENAME = data/MODEL/object/floor100.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = 3200.0000 400.0000 -3200.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 4
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 2F west wing floor row z=-2400
+OBJECTSET
+    TYPE = 6
+    OBJECT_FILENAME = data/MODEL/object/floor100.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = -5600.0000 400.0000 -2400.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 4
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 2F east wing floor row z=-2400
+OBJECTSET
+    TYPE = 6
+    OBJECT_FILENAME = data/MODEL/object/floor100.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = 3200.0000 400.0000 -2400.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 4
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 2F west wing floor row z=-1600
+OBJECTSET
+    TYPE = 6
+    OBJECT_FILENAME = data/MODEL/object/floor100.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = -5600.0000 400.0000 -1600.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 4
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 2F east wing floor row z=-1600
+OBJECTSET
+    TYPE = 6
+    OBJECT_FILENAME = data/MODEL/object/floor100.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = 3200.0000 400.0000 -1600.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 4
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 2F west wing floor row z=-800
+OBJECTSET
+    TYPE = 6
+    OBJECT_FILENAME = data/MODEL/object/floor100.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = -5600.0000 400.0000 -800.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 4
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 2F east wing floor row z=-800
+OBJECTSET
+    TYPE = 6
+    OBJECT_FILENAME = data/MODEL/object/floor100.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = 3200.0000 400.0000 -800.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 4
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 2F west wing floor row z=0
+OBJECTSET
+    TYPE = 6
+    OBJECT_FILENAME = data/MODEL/object/floor100.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = -5600.0000 400.0000 0.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 4
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 2F east wing floor row z=0
+OBJECTSET
+    TYPE = 6
+    OBJECT_FILENAME = data/MODEL/object/floor100.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = 3200.0000 400.0000 0.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 4
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 2F west wing floor row z=800
+OBJECTSET
+    TYPE = 6
+    OBJECT_FILENAME = data/MODEL/object/floor100.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = -5600.0000 400.0000 800.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 4
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 2F east wing floor row z=800
+OBJECTSET
+    TYPE = 6
+    OBJECT_FILENAME = data/MODEL/object/floor100.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = 3200.0000 400.0000 800.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 4
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 2F west wing floor row z=1600
+OBJECTSET
+    TYPE = 6
+    OBJECT_FILENAME = data/MODEL/object/floor100.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = -5600.0000 400.0000 1600.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 4
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 2F east wing floor row z=1600
+OBJECTSET
+    TYPE = 6
+    OBJECT_FILENAME = data/MODEL/object/floor100.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = 3200.0000 400.0000 1600.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 4
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 2F west wing floor row z=2400
+OBJECTSET
+    TYPE = 6
+    OBJECT_FILENAME = data/MODEL/object/floor100.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = -5600.0000 400.0000 2400.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 4
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 2F east wing floor row z=2400
+OBJECTSET
+    TYPE = 6
+    OBJECT_FILENAME = data/MODEL/object/floor100.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = 3200.0000 400.0000 2400.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 4
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 2F west wing floor row z=3200
+OBJECTSET
+    TYPE = 6
+    OBJECT_FILENAME = data/MODEL/object/floor100.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = -5600.0000 400.0000 3200.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 4
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 2F east wing floor row z=3200
+OBJECTSET
+    TYPE = 6
+    OBJECT_FILENAME = data/MODEL/object/floor100.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = 3200.0000 400.0000 3200.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 4
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 2F west wing floor row z=4000
+OBJECTSET
+    TYPE = 6
+    OBJECT_FILENAME = data/MODEL/object/floor100.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = -5600.0000 400.0000 4000.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 4
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 2F east wing floor row z=4000
+OBJECTSET
+    TYPE = 6
+    OBJECT_FILENAME = data/MODEL/object/floor100.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = 3200.0000 400.0000 4000.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 4
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 2F west wing floor row z=4800
+OBJECTSET
+    TYPE = 6
+    OBJECT_FILENAME = data/MODEL/object/floor100.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = -5600.0000 400.0000 4800.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 4
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 2F east wing floor row z=4800
+OBJECTSET
+    TYPE = 6
+    OBJECT_FILENAME = data/MODEL/object/floor100.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = 3200.0000 400.0000 4800.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 4
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 2F west wing floor row z=5600
+OBJECTSET
+    TYPE = 6
+    OBJECT_FILENAME = data/MODEL/object/floor100.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = -5600.0000 400.0000 5600.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 4
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 2F east wing floor row z=5600
+OBJECTSET
+    TYPE = 6
+    OBJECT_FILENAME = data/MODEL/object/floor100.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = 3200.0000 400.0000 5600.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 4
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 2F cross bridge z=-4800
+OBJECTSET
+    TYPE = 6
+    OBJECT_FILENAME = data/MODEL/object/floor100.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = -2400.0000 400.0000 -4800.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 7
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 2F cross bridge z=0
+OBJECTSET
+    TYPE = 6
+    OBJECT_FILENAME = data/MODEL/object/floor100.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = -2400.0000 400.0000 0.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 7
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 2F cross bridge z=4800
+OBJECTSET
+    TYPE = 6
+    OBJECT_FILENAME = data/MODEL/object/floor100.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = -2400.0000 400.0000 4800.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 7
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 2F north bridge west half; central stair shaft kept open
+OBJECTSET
+    TYPE = 6
+    OBJECT_FILENAME = data/MODEL/object/floor100.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = -2400.0000 400.0000 -3200.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 2
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 2F north bridge east half; central stair shaft kept open
+OBJECTSET
+    TYPE = 6
+    OBJECT_FILENAME = data/MODEL/object/floor100.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = 1600.0000 400.0000 -3200.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 2
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 2F south bridge west part; center gap retained
+OBJECTSET
+    TYPE = 6
+    OBJECT_FILENAME = data/MODEL/object/floor100.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = -2400.0000 400.0000 3200.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 3
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# 2F south bridge east part; center gap retained
+OBJECTSET
+    TYPE = 6
+    OBJECT_FILENAME = data/MODEL/object/floor100.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = 800.0000 400.0000 3200.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 3
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# Stair flight from north entrance toward 2F
+OBJECTSET
+    TYPE = 6
+    OBJECT_FILENAME = data/MODEL/object/floor100.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = 0.0000 0.0000 -5200.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 20
+    WALL_DIRECTION = 0.0000 0.1250 1.0000
+    WALL_SPACING = 160.0000
+END_SET
+
+# Left staircase handrail
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall000.x
+    SIZE = 2.0000 0.5000 1.0000
+    POS = -420.0000 0.0000 -5200.0000
+    ROT = 0.0000 1.5708 0.0000
+    WALL_COUNT = 20
+    WALL_DIRECTION = 0.0000 0.1250 1.0000
+    WALL_SPACING = 160.0000
+END_SET
+
+# Right staircase handrail
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall000.x
+    SIZE = 2.0000 0.5000 1.0000
+    POS = 420.0000 0.0000 -5200.0000
+    ROT = 0.0000 1.5708 0.0000
+    WALL_COUNT = 20
+    WALL_DIRECTION = 0.0000 0.1250 1.0000
+    WALL_SPACING = 160.0000
+END_SET
+
+# 2F stair landing
+OBJECTSET
+    TYPE = 6
+    OBJECT_FILENAME = data/MODEL/object/floor100.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = -1600.0000 400.0000 -2000.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 5
+    WALL_DIRECTION = 1.0000 0.0000 0.0000
+    WALL_SPACING = 800.0000
+END_SET
+
+# Short 2F catwalk from landing to center bridge
+OBJECTSET
+    TYPE = 6
+    OBJECT_FILENAME = data/MODEL/object/floor100.x
+    SIZE = 2.0000 1.0000 2.0000
+    POS = 0.0000 400.0000 -1600.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 4
+    WALL_DIRECTION = 0.0000 0.0000 1.0000
+    WALL_SPACING = 400.0000
+END_SET
+
+# Left catwalk handrail; prevents falling into atrium
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall000.x
+    SIZE = 2.0000 0.5000 1.0000
+    POS = -420.0000 400.0000 -1600.0000
+    ROT = 0.0000 1.5708 0.0000
+    WALL_COUNT = 4
+    WALL_DIRECTION = 0.0000 0.0000 1.0000
+    WALL_SPACING = 400.0000
+END_SET
+
+# Right catwalk handrail; prevents falling into atrium
+OBJECTSET
+    TYPE = 4
+    OBJECT_FILENAME = data/MODEL/object/wall000.x
+    SIZE = 2.0000 0.5000 1.0000
+    POS = 420.0000 400.0000 -1600.0000
+    ROT = 0.0000 1.5708 0.0000
+    WALL_COUNT = 4
+    WALL_DIRECTION = 0.0000 0.0000 1.0000
+    WALL_SPACING = 400.0000
+END_SET
+
+# Spider vent floor: 60 long x 40 wide; top Y=400
+OBJECTSET
+    TYPE = 6
+    OBJECT_FILENAME = data/MODEL/object/floor100.x
+    SIZE = 0.1500 1.0000 0.1000
+    POS = -3600.0000 400.0000 800.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# Spider vent roof: underside Y=500; 100 clearance
+OBJECTSET
+    TYPE = 6
+    OBJECT_FILENAME = data/MODEL/object/floor100.x
+    SIZE = 0.1500 1.0000 0.1000
+    POS = -3600.0000 520.0000 800.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# Data chip - entrance-side secure room
+OBJECTSET
+    TYPE = 7
+    OBJECT_FILENAME = data/MODEL/object/datacip000.x
+    POS = -3200.0000 50.0000 -4800.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# Data chip - 2F east wing
+OBJECTSET
+    TYPE = 7
+    OBJECT_FILENAME = data/MODEL/object/datacip000.x
+    POS = 4000.0000 450.0000 2400.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
+END_SET
+
+# Data chip - south secure room
+OBJECTSET
+    TYPE = 7
+    OBJECT_FILENAME = data/MODEL/object/datacip000.x
+    POS = 0.0000 50.0000 4800.0000
+    ROT = 0.0000 0.0000 0.0000
+    WALL_COUNT = 1
+    WALL_DIRECTION = 0.0000 0.0000 0.0000
+    WALL_SPACING = 0.0000
 END_SET
 
 END_SCRIPT

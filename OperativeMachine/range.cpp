@@ -77,8 +77,11 @@ void CRange::Unload(void)
 //生成処理
 CRange* CRange::Create(const D3DXVECTOR3 pos, const D3DXVECTOR3 size, const D3DXVECTOR3 rot, const CTarget::TYPE type)
 {
-	//生成
-	CRange* pRange = new CRange;
+	// 扇形索敵範囲は不透明な床・壁を描画した後に重ねる。
+	// CObject::DrawAll() は優先順位の小さい順に描画するため、
+	// TYPE_FAN だけを敵(優先順位4)より後の5に登録する。
+	// 透明ポリゴンが床より先に深度を書き込み、床に穴が開いたように見える現象を防ぐ。
+	CRange* pRange = new CRange(type == CTarget::TYPE_FAN ? 5 : 3);
 
 	if (pRange != NULL)
 	{
@@ -255,10 +258,33 @@ void CRange::Draw(void)
 	CRenderer* pRenderer = CManager::GetRenderer();
 	LPDIRECT3DDEVICE9 pDevice = pRenderer->GetDevice();
 
-	//アルファブレンドにする場合の設定
-	//pDevice->SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
-	pDevice->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
-	pDevice->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+	//扇形は透明テクスチャなので、現在の描画ステートを保存してから描画する。
+	//深度テストは有効のままにし、壁や敵より奥にある部分は隠す。
+	//一方、透明な四角形全体が深度バッファを上書きしないよう深度書き込みを止める。
+	const bool bDrawFan = (m_type == CTarget::TYPE_FAN);
+	DWORD oldAlphaBlend = FALSE;
+	DWORD oldSrcBlend = D3DBLEND_ONE;
+	DWORD oldDestBlend = D3DBLEND_ZERO;
+	DWORD oldZEnable = TRUE;
+	DWORD oldZWriteEnable = TRUE;
+	DWORD oldZFunc = D3DCMP_LESSEQUAL;
+
+	if (bDrawFan)
+	{
+		pDevice->GetRenderState(D3DRS_ALPHABLENDENABLE, &oldAlphaBlend);
+		pDevice->GetRenderState(D3DRS_SRCBLEND, &oldSrcBlend);
+		pDevice->GetRenderState(D3DRS_DESTBLEND, &oldDestBlend);
+		pDevice->GetRenderState(D3DRS_ZENABLE, &oldZEnable);
+		pDevice->GetRenderState(D3DRS_ZWRITEENABLE, &oldZWriteEnable);
+		pDevice->GetRenderState(D3DRS_ZFUNC, &oldZFunc);
+
+		pDevice->SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
+		pDevice->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+		pDevice->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+		pDevice->SetRenderState(D3DRS_ZENABLE, TRUE);
+		pDevice->SetRenderState(D3DRS_ZWRITEENABLE, FALSE);
+		pDevice->SetRenderState(D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
+	}
 
 	D3DXMATRIX mtxRot, mtxTrans;		//計算用マトリックス
 
@@ -298,7 +324,16 @@ void CRange::Draw(void)
 	//ポリゴンの描画
 	pDevice->DrawPrimitive(D3DPT_TRIANGLESTRIP, 0, 2);
 
-	//pDevice->SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
+	//扇形描画で変更したステートを必ず元に戻す。
+	if (bDrawFan)
+	{
+		pDevice->SetRenderState(D3DRS_ALPHABLENDENABLE, oldAlphaBlend);
+		pDevice->SetRenderState(D3DRS_SRCBLEND, oldSrcBlend);
+		pDevice->SetRenderState(D3DRS_DESTBLEND, oldDestBlend);
+		pDevice->SetRenderState(D3DRS_ZENABLE, oldZEnable);
+		pDevice->SetRenderState(D3DRS_ZWRITEENABLE, oldZWriteEnable);
+		pDevice->SetRenderState(D3DRS_ZFUNC, oldZFunc);
+	}
 }
 
 //=============================================================================

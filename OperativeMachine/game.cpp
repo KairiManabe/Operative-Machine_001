@@ -67,7 +67,7 @@ CObjectX* CGame::m_apObjxFloor[MAX_FLOOR] = { NULL };
 CObjectX* CGame::m_apObjxItem[MAX_ITEM] = { NULL }; 
 CWall* CGame::m_pWall[10] = { NULL };
 CField* CGame::m_pField = NULL;
-CTarget* CGame::m_pTarget[30] = { NULL };
+CTarget* CGame::m_pTarget[MAX_TARGET] = { NULL };
 CCrosshair* CGame::m_pCrosshair = NULL;
 
 int CGame::m_nClearTime = 0;

@@ -15,6 +15,7 @@
 #define NUM_OBJ3D			(70)
 #define VER_OUTER_WALL		(26)		//縦の最大数
 #define BESIDE_OUTER_WALL	(10)		//横の最大数
+#define MAX_TARGET			(100)
 
 //前方宣言---------------------------------------------------------------------
 class CPause;			//ポーズ
@@ -98,7 +99,7 @@ private:
 	static CObjectX* m_apObjxItem[MAX_ITEM];
 	static CField* m_pField;
 	static CWall* m_pWall[10];
-	static CTarget* m_pTarget[30];
+	static CTarget* m_pTarget[MAX_TARGET];
 	static CCrosshair* m_pCrosshair;
 
 	static int m_nCntWall;

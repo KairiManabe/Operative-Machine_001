@@ -201,7 +201,7 @@ void CEnergy::Update(void)
 	}
 	else if (pPlayer->GetMode() == CPlayer::MODE_SPIDER && pPlayer->GetChangeNow() == false)
 	{//ƒNƒ‚Œ^‚Ì‚Í‘‚­Œ¸‚é
-		m_size.x -= 0.4f;
+		m_size.x -= 0.3f;
 	}
 
 	if (m_size.x <= 40.0f && m_col != COLOR_RED)

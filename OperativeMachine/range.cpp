@@ -80,10 +80,8 @@ void CRange::Unload(void)
 //生成処理
 CRange* CRange::Create(const D3DXVECTOR3 pos, const D3DXVECTOR3 size, const D3DXVECTOR3 rot, const CTarget::TYPE type)
 {
-	// 扇形索敵範囲は不透明な床・壁を描画した後に重ねる。
-	// CObject::DrawAll() は優先順位の小さい順に描画するため、
-	// TYPE_FAN だけを敵(優先順位4)より後の5に登録する。
-	// 透明ポリゴンが床より先に深度を書き込み、床に穴が開いたように見える現象を防ぐ。
+	//扇形索敵範囲は不透明な床・壁を描画した後に重ねる。
+	//透明ポリゴンが床より先に深度を書き込み、床に穴が開いたように見える現象を防ぐ。
 	CRange* pRange = new CRange(type == CTarget::TYPE_FAN ? 5 : 3);
 
 	if (pRange != NULL)
@@ -243,10 +241,9 @@ void CRange::Update(void)
 				const float fDistSq = (fDispX * fDispX) + (fDispZ * fDispZ);
 				bPlayerInRange = (fDistSq <= (m_size.x * m_size.z));
 			}
-			// 扇形のワールドY座標は、敵が立っている床の高さに合わせている。
-			// 以前の playerPos.y <= 30.0f では1階しか判定できず、
-			// 2階(Y=400)の敵に見つかっても反応しなかった。
-			// プレイヤーの足元と扇形の高さを比べ、同じ階だけを索敵対象にする。
+
+			//扇形のワールドY座標は、敵が立っている床の高さに合わせている。
+			//プレイヤーの足元と扇形の高さを比べ、同じ階だけを索敵対象にする。
 			const bool bPlayerOnSameFloor =
 				fabsf(playerPos.y - m_pos.y) <= TARGET_FAN_HEIGHT_TOLERANCE;
 
@@ -256,7 +253,6 @@ void CRange::Update(void)
 			}
 		}
 	}
-
 	//CManager::GetDebugproc()->PrintDebugProc("索敵範囲の向き Y[%.2f]\n", m_rot.y);
 }
 
@@ -269,8 +265,6 @@ void CRange::Draw(void)
 	LPDIRECT3DDEVICE9 pDevice = pRenderer->GetDevice();
 
 	//扇形は透明テクスチャなので、現在の描画ステートを保存してから描画する。
-	//深度テストは有効のままにし、壁や敵より奥にある部分は隠す。
-	//一方、透明な四角形全体が深度バッファを上書きしないよう深度書き込みを止める。
 	const bool bDrawFan = (m_type == CTarget::TYPE_FAN);
 	DWORD oldAlphaBlend = FALSE;
 	DWORD oldSrcBlend = D3DBLEND_ONE;

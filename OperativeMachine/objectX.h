@@ -94,6 +94,11 @@ private:
 	static bool m_bWallClim;//壁登り状態
 	static int m_wallnum;//壁登り状態
 	int m_nIdxModel;
+
+	//アイテムの浮遊・回転アニメーション用
+	D3DXVECTOR3 m_vItemBasePos;	//配置時の初期位置
+	float m_fItemAnimTime;		//アニメーション時間
+	float m_fItemBaseRotY;		//配置時の初期回転角度
 };
 
 #endif

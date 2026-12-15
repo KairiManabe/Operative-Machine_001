@@ -71,6 +71,10 @@ public:
 	static int GetNumModelFloor(void) { return m_nCntModelFloor; }
 	static int GetNumWall(void) { return m_nCntWall; }
 
+	static void SubItem(CObjectX* pItem);
+	static void AddItemCount(void) { ++m_nItemGetCount; }
+	static int GetItemGetCount(void) { return m_nItemGetCount; }
+
 	HRESULT LoadObject(const std::string& fileName);
 	void LoadEnableString(char* aStrCpy, char* pStart);
 	void LoadPlayer(D3DXVECTOR3 pos, D3DXVECTOR3 rot, D3DXVECTOR3 size);
@@ -103,6 +107,8 @@ private:
 	static int m_nCntItem;
 	static int m_nClearTime;
 	static int m_nCntTraget;
+
+	static int m_nItemGetCount;
 };
 
 #endif

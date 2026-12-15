@@ -76,6 +76,7 @@ int CGame::m_nCntModelWall = 0;
 int CGame::m_nCntModelFloor = 0;
 int CGame::m_nCntItem = 0;
 int CGame::m_nCntWall = 0;
+int CGame::m_nItemGetCount = 0;
 
 //=============================================================================
 //コンストラクタ
@@ -97,6 +98,8 @@ CGame::~CGame()
 void CGame::Init(void)
 {
 	m_nClearTime = 0; 
+	m_nCntItem = 0;
+	m_nItemGetCount = 0;
 
 	//カメラ情報の初期化
 	CManager::GetCamera()->SetAll(D3DXVECTOR3(0.0f, CAMERA_ANGLE_PY, -700.0f - CAMERA_ANGLE_PZ),
@@ -170,6 +173,8 @@ void CGame::Uninit(void)
 	{//NULLにする
 		m_apObjxItem[nCntItem] = NULL;
 	}
+	m_nCntItem = 0;
+	m_nItemGetCount = 0;
 
 	//BGMを停止
 	CSound::StopSound(CSound::SOUND_LABEL_GAMEBGM);
@@ -241,6 +246,27 @@ void CGame::SubTarget(CTarget* pTarget)
 			m_pTarget[nCntIdx] = m_pTarget[m_nCntTraget - 1];
 			m_pTarget[m_nCntTraget - 1] = NULL;		//旧末尾をNULL化
 			m_nCntTraget--;                         //要素数を減らす
+			break;
+		}
+	}
+}
+
+//=============================================================================
+//回収済みアイテムを配列から削除する
+void CGame::SubItem(CObjectX* pItem)
+{
+	if (pItem == NULL) return;
+
+	for (int nCntItem = 0; nCntItem < m_nCntItem; nCntItem++)
+	{
+		if (m_apObjxItem[nCntItem] == pItem)
+		{
+			//末尾のアイテムを削除位置に移動
+			m_apObjxItem[nCntItem] = m_apObjxItem[m_nCntItem - 1];
+			m_apObjxItem[m_nCntItem - 1] = NULL;
+
+			//配列の数を減らす
+			m_nCntItem--;
 			break;
 		}
 	}

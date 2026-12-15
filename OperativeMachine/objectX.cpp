@@ -135,6 +135,10 @@ CObjectX::CObjectX(int nPriority) :CObject(nPriority)
 	m_bCameraTransparent = false; //初期状態では壁を透過しない
 	m_pFileName = {};
 	m_type = TYPE_WALL;
+
+	m_vItemBasePos = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
+	m_fItemAnimTime = 0.0f;
+	m_fItemBaseRotY = 0.0f;
 }
 
 //=============================================================================
@@ -160,6 +164,15 @@ CObjectX* CObjectX::Create(TYPE type, const std::string& fileName, D3DXVECTOR3 p
 			//各種代入
 			pObjX->m_pos = pos;
 			pObjX->m_rot = rot;
+
+			//アイテムのアニメーション初期値
+			pObjX->m_vItemBasePos = pos;
+			pObjX->m_fItemBaseRotY = rot.y;
+
+			//配置場所によって動き始めるタイミングをずらす
+			pObjX->m_fItemAnimTime =
+				fmodf(fabsf(pos.x) * 0.017f + fabsf(pos.z) * 0.011f, 3.0f);
+
 			pObjX->m_scale = D3DXVECTOR3(scale.x == 0.0f ? 1.0f : scale.x,
 				scale.y == 0.0f ? 1.0f : scale.y,
 				scale.z == 0.0f ? 1.0f : scale.z);
@@ -252,6 +265,41 @@ void CObjectX::Update(void)
 	
 	D3DXVECTOR3 rotCamera = pCamera->GetRotation();
 
+	//アイテムの浮遊・回転アニメーション
+	if (m_type == TYPE_ITEM)
+	{
+		//時間を進める（60FPS想定）
+		m_fItemAnimTime += 1.0f / 60.0f;
+
+		//上下にふよふよ浮かせる
+		const float hoverHeight = 8.0f;
+		const float hoverSpeed = 2.4f;
+
+		m_pos.y = m_vItemBasePos.y +
+			sinf(m_fItemAnimTime * hoverSpeed) * hoverHeight;
+
+		//一定時間ごとに1回転させる
+		const float spinCycle = 3.0f;
+		const float spinDuration = 0.55f;
+
+		float spinTime = fmodf(m_fItemAnimTime, spinCycle);
+
+		if (spinTime < spinDuration)
+		{
+			//回転開始から終了まで滑らかに加速・減速
+			float turn = spinTime / spinDuration;
+			turn = turn * turn * (3.0f - 2.0f * turn);
+
+			//初期角度から1周回転
+			m_rot.y = m_fItemBaseRotY + turn * 6.2831853f;
+		}
+		else
+		{
+			//回転していない間は初期角度を維持
+			m_rot.y = m_fItemBaseRotY;
+		}
+	}
+
 	//オブジェクトの中心座標を計算する
 	D3DXVECTOR3 localCenter((m_vtxMax.x + m_vtxMin.x) * 0.5f,0.0f,(m_vtxMax.z + m_vtxMin.z) * 0.5f);
 	float centerCos = cosf(m_rot.y);
@@ -275,6 +323,18 @@ void CObjectX::Update(void)
 		{//UIをオンにする
 			CTutorial::SetUI(true);
 		}
+	}
+	else if (m_type == TYPE_ITEM &&pScene->GetMode() == CScene::MODE_GAME &&CollisionPlayer() == true)
+	{
+		//アイテムの回収数を増やす
+		CGame::AddItemCount();
+
+		//アイテム配列から削除する
+		CGame::SubItem(this);
+
+		//アイテムを消す
+		Uninit();
+		return;
 	}
 	else if (m_type == TYPE_CEILING&& CollisionPlayer() == true)
 	{
@@ -604,6 +664,58 @@ bool CObjectX::CollisionPlayer(void)
 
 	//プレイヤーの座標
 	D3DXVECTOR3 pos = pPlayer->GetPosition();
+
+	//アイテム専用の取得判定
+	//壁のように押し戻さず、接触したかどうかだけを返す
+	if (m_type == TYPE_ITEM)
+	{
+		//形態によってプレイヤーの高さを変更
+		const float playerHeight =
+			(pPlayer->GetMode() == CPlayer::MODE_SPIDER) ? 30.0f : 120.0f;
+
+		//アイテムの高さ
+		const float itemMinY = m_pos.y + m_vtxMin.y;
+		const float itemMaxY = m_pos.y + m_vtxMax.y;
+
+		//少し余裕を持たせて高さを判定
+		const float pickupMargin = 25.0f;
+
+		if (pos.y + playerHeight + pickupMargin < itemMinY ||
+			pos.y - pickupMargin > itemMaxY)
+		{
+			return false;
+		}
+
+		//プレイヤーの当たり判定半径
+		const float playerRadius = pPlayer->GetCollsionSize();
+
+		//プレイヤー座標をアイテムのローカル座標に変換
+		const float relativeX = pos.x - m_Center.x;
+		const float relativeZ = pos.z - m_Center.z;
+
+		const float localX =
+			relativeX * cosf(m_rot.y) - relativeZ * sinf(m_rot.y);
+		const float localZ =
+			relativeX * sinf(m_rot.y) + relativeZ * cosf(m_rot.y);
+
+		//アイテムの横幅
+		const float halfWidthX = (m_vtxMax.x - m_vtxMin.x) * 0.5f;
+		const float halfWidthZ = (m_vtxMax.z - m_vtxMin.z) * 0.5f;
+
+		//アイテムの矩形上で、プレイヤーに最も近い点を取得
+		const float closestX = max(-halfWidthX, min(localX, halfWidthX));
+		const float closestZ = max(-halfWidthZ, min(localZ, halfWidthZ));
+
+		//プレイヤーと最近接点との距離
+		const float diffX = localX - closestX;
+		const float diffZ = localZ - closestZ;
+
+		const float distanceSq = diffX * diffX + diffZ * diffZ;
+
+		//接触していれば取得可能
+		return distanceSq <= playerRadius * playerRadius;
+	}
+
 
 	//プレイヤーが壁の高さの範囲内にいるか
 	const float wallMinY = m_pos.y + m_vtxMin.y;

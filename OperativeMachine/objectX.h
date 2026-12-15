@@ -14,9 +14,10 @@
 #include "bullet.h"
 
 //マクロ定義-------------------------------------------------------------------
-#define MAX_WALL	(500)
-#define MAX_FLOOR	(500)
-#define MAX_ITEM	(300)
+#define MAX_WALL	(500)	//壁の最大数
+#define MAX_FLOOR	(500)	//床の最大数
+#define MAX_ITEM	(300)	//アイテムの最大数
+#define MAX_CORE	(20)	//コアの最大数
 
 //前方宣言---------------------------------------------------------------------
 class CRange;		//敵の索敵範囲
@@ -34,7 +35,8 @@ public:
 		TYPE_FLOOR,		//床
 		TYPE_CEILING,	//天井
 		TYPE_ITEM,		//収集アイテム
-		TYPE_GOAL,		//仮
+		TYPE_CORE,		//コア(破壊目標)
+		TYPE_GOAL,		//ゴール多分使わない
 	}TYPE;
 
 	static CObjectX* Create(TYPE type, const std::string& fileName, D3DXVECTOR3 pos, D3DXVECTOR3 rot, D3DXVECTOR3 scale = D3DXVECTOR3(1.0f, 1.0f, 1.0f));

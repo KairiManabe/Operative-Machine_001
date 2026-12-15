@@ -64,8 +64,9 @@ CMeshField* CGame::m_pMeshField = NULL;
 CEnergy* CGame::m_pEnergy = NULL;
 CObjectX* CGame::m_apObjxWall[MAX_WALL] = { NULL };
 CObjectX* CGame::m_apObjxFloor[MAX_FLOOR] = { NULL }; 
-CObjectX* CGame::m_apObjxItem[MAX_ITEM] = { NULL }; 
-CWall* CGame::m_pWall[10] = { NULL };
+CObjectX* CGame::m_apObjxItem[MAX_ITEM] = { NULL };
+CObjectX* CGame::m_apObjxCore[MAX_CORE] = { NULL };
+CWall* CGame::m_pWall[10] = { NULL }; 
 CField* CGame::m_pField = NULL;
 CTarget* CGame::m_pTarget[MAX_TARGET] = { NULL };
 CCrosshair* CGame::m_pCrosshair = NULL;
@@ -75,6 +76,7 @@ int CGame::m_nCntTraget = 0;
 int CGame::m_nCntModelWall = 0;
 int CGame::m_nCntModelFloor = 0;
 int CGame::m_nCntItem = 0;
+int CGame::m_nCntCore = 0;
 int CGame::m_nCntWall = 0;
 int CGame::m_nItemGetCount = 0;
 
@@ -135,7 +137,7 @@ void CGame::Init(void)
 
 	LoadObject("data/SCRIPT/stage000.txt");
 	
-	//Stage 000専用コントローラー
+	//Stage専用コントローラー
 	CStageController::Create();
 }
 
@@ -176,6 +178,14 @@ void CGame::Uninit(void)
 	m_nCntItem = 0;
 	m_nItemGetCount = 0;
 
+	//配列数を取得
+	int nCoreNum = sizeof(m_apObjxCore) / sizeof(m_apObjxCore[0]);
+
+	for (int nCntCoreNum = 0; nCntCoreNum < nCoreNum; nCntCoreNum++)
+	{//NULLにする
+		m_apObjxCore[nCntCoreNum] = NULL;
+	}
+
 	//BGMを停止
 	CSound::StopSound(CSound::SOUND_LABEL_GAMEBGM);
 
@@ -197,8 +207,6 @@ void CGame::Update(void)
 
 	//フェードを取得
 	CFade* pFade = CManager::GetFade();
-
-	//カメラの取得
 
 	if (m_pPause != NULL)
 	{//ポーズのアップデート
@@ -273,6 +281,27 @@ void CGame::SubItem(CObjectX* pItem)
 }
 
 //=============================================================================
+//回収済みアイテムを配列から削除する
+void CGame::SubCore(CObjectX* pCore)
+{
+	if (pCore == NULL) return;
+
+	for (int nCntCore = 0; nCntCore < m_nCntCore; nCntCore++)
+	{
+		if (m_apObjxCore[nCntCore] == pCore)
+		{
+			//末尾のコアを削除位置に移動
+			m_apObjxCore[nCntCore] = m_apObjxCore[m_nCntCore - 1];
+			m_apObjxCore[m_nCntCore - 1] = NULL;
+
+			//配列の数を減らす
+			m_nCntCore--;
+			break;
+		}
+	}
+}
+
+//=============================================================================
 //オブジェクトファイルの読み込み
 HRESULT CGame::LoadObject(const std::string& fileName)
 {
@@ -301,7 +330,8 @@ HRESULT CGame::LoadObject(const std::string& fileName)
 		OBJECT_TYPE_MODELWALL,
 		OBJECT_TYPE_MODEL,
 		OBJECT_TYPE_MODELFLOOR,
-		OBJECT_TYPE_ITEM
+		OBJECT_TYPE_ITEM,
+		OBJECT_TYPE_CORE
 	};
 
 	int type = -1;
@@ -518,6 +548,18 @@ HRESULT CGame::LoadObject(const std::string& fileName)
 						}
 					}
 					break;
+					case OBJECT_TYPE_CORE:
+					{
+						for (int ObjXIndex = 0; ObjXIndex < ObjXCount && m_nCntItem < MAX_ITEM; ++ObjXIndex)
+						{//SCRIPTの内容によってどの方向にどれだけ並べるかを決定
+							D3DXVECTOR3 ObjXPos = pos;
+							ObjXPos.x += ObjXDirection.x * ObjXSpacing * ObjXIndex;
+							ObjXPos.y += ObjXDirection.y * ObjXSpacing * ObjXIndex;
+							ObjXPos.z += ObjXDirection.z * ObjXSpacing * ObjXIndex;
+							LoadObjectX(CObjectX::TYPE_CORE, aObjPath, ObjXPos, rot, size);
+						}
+					}
+					break;
 					}
 
 					nLoadedObjects++;
@@ -641,6 +683,21 @@ void CGame::LoadObjectX(const CObjectX::TYPE type, const char* objPath, D3DXVECT
 
 		m_apObjxItem[m_nCntItem] = CObjectX::Create(type, objPath, pos, rot, scale);
 		m_nCntItem++;
+	}
+	else if (type == CObjectX::TYPE_CORE)
+	{
+		if (m_nCntCore < 0 || m_nCntCore >= MAX_ITEM)
+		{
+			return;
+		}
+
+		if (m_apObjxCore[m_nCntCore] != NULL)
+		{
+			return;
+		}
+
+		m_apObjxCore[m_nCntCore] = CObjectX::Create(type, objPath, pos, rot, scale);
+		m_nCntCore++;
 	}
 }
 

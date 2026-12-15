@@ -25,6 +25,9 @@
 #include "objectX.h"
 #include "particle.h"
 
+// 扇形索敵は、敵が立っている床と同じ高さを基準に判定する。
+#define TARGET_FAN_HEIGHT_TOLERANCE (100.0f)
+
 //静的メンバ変数宣言-----------------------------------------------------------
 int CRange::m_nNumAll = 0;
 int CRange::m_nIdxTexture[CTarget::TYPE_MAX] = { -1 };
@@ -240,7 +243,14 @@ void CRange::Update(void)
 				const float fDistSq = (fDispX * fDispX) + (fDispZ * fDispZ);
 				bPlayerInRange = (fDistSq <= (m_size.x * m_size.z));
 			}
-			if (bPlayerInRange && playerPos.y <= 30.0f)
+			// 扇形のワールドY座標は、敵が立っている床の高さに合わせている。
+			// 以前の playerPos.y <= 30.0f では1階しか判定できず、
+			// 2階(Y=400)の敵に見つかっても反応しなかった。
+			// プレイヤーの足元と扇形の高さを比べ、同じ階だけを索敵対象にする。
+			const bool bPlayerOnSameFloor =
+				fabsf(playerPos.y - m_pos.y) <= TARGET_FAN_HEIGHT_TOLERANCE;
+
+			if (bPlayerInRange && bPlayerOnSameFloor && pFade != NULL)
 			{
 				pFade->SetFade(CScene::MODE_FAIL);
 			}

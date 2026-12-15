@@ -43,20 +43,21 @@ static bool RayIntersectsObjectXBounds(CObjectX* pWall, const D3DXVECTOR3& raySt
 		return false;
 	}
 
-	D3DXMATRIX rotation, translation, world, inverseWorld;
+	// 回転行列は直交行列なので、逆行列の代わりに転置行列を使う。
+	// これにより、壁ごと・レイごとの D3DXMatrixInverse() を避ける。
+	D3DXMATRIX rotation, inverseRotation;
 	const D3DXVECTOR3 wallRot = pWall->GetRotation();
 	const D3DXVECTOR3 wallPos = pWall->GetPosition();
 	D3DXMatrixRotationYawPitchRoll(&rotation, wallRot.y, wallRot.x, wallRot.z);
-	D3DXMatrixTranslation(&translation, wallPos.x, wallPos.y, wallPos.z);
-	D3DXMatrixMultiply(&world, &rotation, &translation);
-	if (D3DXMatrixInverse(&inverseWorld, NULL, &world) == NULL)
-	{
-		return false;
-	}
+	D3DXMatrixTranspose(&inverseRotation, &rotation);
 
+	// 先にワールド位置を引き、その後に逆回転してローカル座標へ戻す。
+	const D3DXVECTOR3 relativeStart = rayStart - wallPos;
+	const D3DXVECTOR3 relativeEnd = rayEnd - wallPos;
 	D3DXVECTOR3 localStart, localEnd;
-	D3DXVec3TransformCoord(&localStart, &rayStart, &inverseWorld);
-	D3DXVec3TransformCoord(&localEnd, &rayEnd, &inverseWorld);
+	D3DXVec3TransformCoord(&localStart, &relativeStart, &inverseRotation);
+	D3DXVec3TransformCoord(&localEnd, &relativeEnd, &inverseRotation);
+
 	const D3DXVECTOR3 localDirection = localEnd - localStart;
 	const D3DXVECTOR3 minBounds = pWall->GetMinBounds();
 	const D3DXVECTOR3 maxBounds = pWall->GetMaxBounds();
@@ -208,18 +209,16 @@ static int GetPolygonWalls(POLYGON_WALL* pOut, int maxCount)
 static bool RayIntersectsPolygonWall(const POLYGON_WALL& wall, const D3DXVECTOR3& rayStart,
 	const D3DXVECTOR3& rayEnd, float* pOutDistance)
 {
-	D3DXMATRIX rotation, translation, world, inverseWorld;
+	// 回転行列の逆変換には転置行列を使い、行列逆算を避ける。
+	D3DXMATRIX rotation, inverseRotation;
 	D3DXMatrixRotationYawPitchRoll(&rotation, wall.rot.y, wall.rot.x, wall.rot.z);
-	D3DXMatrixTranslation(&translation, wall.pos.x, wall.pos.y, wall.pos.z);
-	D3DXMatrixMultiply(&world, &rotation, &translation);
-	if (D3DXMatrixInverse(&inverseWorld, NULL, &world) == NULL)
-	{
-		return false;
-	}
+	D3DXMatrixTranspose(&inverseRotation, &rotation);
 
+	const D3DXVECTOR3 relativeStart = rayStart - wall.pos;
+	const D3DXVECTOR3 relativeEnd = rayEnd - wall.pos;
 	D3DXVECTOR3 localStart, localEnd;
-	D3DXVec3TransformCoord(&localStart, &rayStart, &inverseWorld);
-	D3DXVec3TransformCoord(&localEnd, &rayEnd, &inverseWorld);
+	D3DXVec3TransformCoord(&localStart, &relativeStart, &inverseRotation);
+	D3DXVec3TransformCoord(&localEnd, &relativeEnd, &inverseRotation);
 	const D3DXVECTOR3 localDirection = localEnd - localStart;
 
 	if (fabsf(localDirection.z) < 0.0001f)
@@ -275,9 +274,9 @@ CTarget::CTarget(int nPriority) :CObject(nPriority)
 	m_bCollisionOld = false;
 	m_nCollisionCounter = 0;
 	m_bEnable = true;
-	 m_bDying = false;
-	 m_nDeathTimer = 0;
-	 m_fDeathVelocity = 0.0f;
+	m_bDying = false;
+	m_nDeathTimer = 0;
+	m_fDeathVelocity = 0.0f;
 	m_nWalkTimer = 0;
 	m_pMotion = NULL;
 	memset(&m_apModel[0], NULL, sizeof(m_apModel));
@@ -534,15 +533,28 @@ void CTarget::Update(void)
 		pPlayer = CTutorial::GetPlayer();
 	}
 
-	//使うかは決まってない++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-	//クモ型の時索敵範囲を縮める
-	if (pPlayer->GetMode() == CPlayer::MODE_SPIDER)
+	//プレイヤー形態に応じた索敵範囲のサイズを求める。
+	//サイズが変わったときだけ頂点バッファを書き換える。
+	if (pPlayer != NULL && m_pRange != NULL)
 	{
-		m_pRange->SetSize(CTarget::SetFanRadius(TARGET_FAN_RADIUS_SPIDER));
-	}
-	else
-	{
-		m_pRange->SetSize(CTarget::SetFanRadius(TARGET_FAN_RADIUS));
+		D3DXVECTOR3 desiredRangeSize;
+		if (pPlayer->GetMode() == CPlayer::MODE_SPIDER)
+		{
+			desiredRangeSize = CTarget::SetFanRadius(TARGET_FAN_RADIUS_SPIDER);
+		}
+		else
+		{
+			desiredRangeSize = CTarget::SetFanRadius(TARGET_FAN_RADIUS);
+		}
+
+		const D3DXVECTOR3 currentRangeSize = m_pRange->GetSize();
+		const float sizeEpsilon = 0.001f;
+		if (fabsf(currentRangeSize.x - desiredRangeSize.x) > sizeEpsilon ||
+			fabsf(currentRangeSize.y - desiredRangeSize.y) > sizeEpsilon ||
+			fabsf(currentRangeSize.z - desiredRangeSize.z) > sizeEpsilon)
+		{
+			m_pRange->SetSize(desiredRangeSize);
+		}
 	}
 
 	if (m_state == STATE_TURN)
@@ -568,10 +580,10 @@ void CTarget::Update(void)
 	float rightDistance = -1.0f;
 
 	//左右に壁がある場合は、まず壁の中央へ寄せる。
-	//							↓これは探す範囲   
+	//							↓これは探す範囲
 	const float wallRightX = cosf(m_rot.y);
 	const float wallRightZ = -sinf(m_rot.y);
-	bool wall = DetectWallSides(500.0f, leftDistance, rightDistance);
+	const bool wall = DetectWallSides(500.0f, leftDistance, rightDistance);
 	const float diff = leftDistance - rightDistance;
 
 	if (wall && leftDistance >= 0.0f && rightDistance >= 0.0f &&
@@ -582,15 +594,9 @@ void CTarget::Update(void)
 		m_pos.z += wallRightZ * moveToCenter;
 	}
 
-	//中央補正後の距離を測り直し、片側だけ近い場合は反対側へ離す。
-	wall = DetectWallSides(500.0f, leftDistance, rightDistance);
-	const bool leftWallTooClose = leftDistance >= 0.0f && leftDistance <= TARGET_WALL_MIN_DISTANCE;
-	const bool rightWallTooClose = rightDistance >= 0.0f && rightDistance <= TARGET_WALL_MIN_DISTANCE;
-
 	//移動後の中心座標を当たり判定と描画に反映する。
 	m_Center.x = m_pos.x + (m_vtxMax.x + m_vtxMin.x) * 0.5f;
 	m_Center.z = m_pos.z + (m_vtxMax.z + m_vtxMin.z) * 0.5f;
-	DetectWallSides(500.0f, leftDistance, rightDistance);
 
 	if (m_pRange != NULL)
 	{
@@ -776,9 +782,9 @@ void CTarget::DethTarget(void)
 		return;
 	}
 
-	 m_bDying = true;
-	 m_nDeathTimer = 36;
-	 m_fDeathVelocity = -2.5f;
+	m_bDying = true;
+	m_nDeathTimer = 36;
+	m_fDeathVelocity = -2.5f;
 	D3DXVECTOR3 flashPos = m_pos;
 	flashPos.y += (m_vtxMin.y + m_vtxMax.y) * 0.5f;
 	CEffect::Create(CEffect::TEX_CIRCLE, flashPos, D3DXVECTOR3(0.0f, 0.0f, 0.0f), D3DXVECTOR3(55.0f, 55.0f, 0.0f), COLOR_YELLOW, 8);
@@ -791,10 +797,10 @@ void CTarget::DethTarget(void)
 		const D3DXCOLOR sparkColor = (spark % 2 == 0) ? COLOR_YELLOW : COLOR_THIN_ORANGE;
 		CEffect::Create(CEffect::TEX_DIAMOND, flashPos, sparkMove, D3DXVECTOR3(7.0f, 34.0f, 0.0f), sparkColor, 9);
 	}
-	 if (m_pRange != NULL)
-	 {
-		 m_pRange->Uninit();
-		 m_pRange = NULL;
+	if (m_pRange != NULL)
+	{
+		m_pRange->Uninit();
+		m_pRange = NULL;
 	}
 
 	//自身の終了処理
@@ -1526,7 +1532,7 @@ HRESULT CTarget::LoadParentModel(const std::string& fileName)
 	D3DXVECTOR3 pos = {};						//位置読み込み
 	D3DXVECTOR3 rot = {};						//向き読み込み
 	int nCntParts = 0;							//パーツ数カウント
-	int nCntFileName = 0;						//ファイル名カウント
+	int nCntFileName = 0;							//ファイル名カウント
 	int nCntModel = 0;							//モデル数
 
 	while (true)

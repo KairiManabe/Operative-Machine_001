@@ -171,26 +171,32 @@ void CRange::Uninit(void)
 //更新処理
 void CRange::Update(void)
 {
-	//objectXのwallを取得
-	CObjectX** pWall = CGame::GetModelWall();
-
 	//前回の位置を保存
 	m_posOld = m_pos;
 
-	//壁との判定処理
-	for (int nCntWall = 0; nCntWall < MAX_WALL; nCntWall++)
+	//扇形索敵(TYPE_FAN)は親ターゲットが位置を管理し、
+	//壁との押し戻し判定も必要ないため、壁配列を調べない。
+	if (m_type != CTarget::TYPE_FAN)
 	{
-		//TYPE_FAN の位置は親ターゲットが管理するため、壁との押し戻しをしない。
-		if (m_type == CTarget::TYPE_FAN || pWall[nCntWall] == NULL)
-		{
-			continue;
-		}
+		//モデル壁の配列と実際の登録数を取得
+		CObjectX** pWall = CGame::GetModelWall();
+		const int wallCount = CGame::GetNumModelWall();
 
-		//当たり判定チェック
-		if (pWall[nCntWall]->CollisionEnemy(m_pos, m_size) == true && pWall[nCntWall]->GetType() != CObjectX::TYPE_CEILING)
+		//登録されているモデル壁だけを調べる
+		for (int nCntWall = 0; pWall != NULL && nCntWall < wallCount; nCntWall++)
 		{
-			//当たり判定が起きている間は、常に壁の外へ押し戻す
-			m_pos = pWall[nCntWall]->GetEnemyPos();
+			if (pWall[nCntWall] == NULL ||
+				pWall[nCntWall]->GetType() == CObjectX::TYPE_CEILING)
+			{
+				continue;
+			}
+
+			//当たり判定チェック
+			if (pWall[nCntWall]->CollisionEnemy(m_pos, m_size) == true)
+			{
+				//当たり判定が起きている間は、常に壁の外へ押し戻す
+				m_pos = pWall[nCntWall]->GetEnemyPos();
+			}
 		}
 	}
 
@@ -267,7 +273,7 @@ void CRange::Draw(void)
 	}
 
 	D3DXMatrixRotationYawPitchRoll(&mtxRot,
-	 rotationY, m_rot.x, m_rot.z);
+		rotationY, m_rot.x, m_rot.z);
 
 	D3DXMatrixMultiply(&m_mtxWorld, &m_mtxWorld, &mtxRot);
 
@@ -311,7 +317,7 @@ void CRange::SetSize(const D3DXVECTOR3 size)
 	pVtx[1].pos = D3DXVECTOR3(m_size.x, m_size.y, m_size.z);
 	pVtx[2].pos = D3DXVECTOR3(-m_size.x, m_size.y, -m_size.z);
 	pVtx[3].pos = D3DXVECTOR3(m_size.x, 0.0f, -m_size.z);
-	
+
 	//頂点バッファのアンロック
 	m_pVtxBuff->Unlock();
 }

@@ -61,6 +61,7 @@ public:
 	static CWall** GetWall(void) { return &m_pWall[0]; }
 	static CObjectX** GetModelWall(void) { return &m_apObjxWall[0]; }
 	static CObjectX** GetModelFloor(void) { return &m_apObjxFloor[0]; }
+	static CObjectX** GetItem(void) { return &m_apObjxItem[0]; }
 	static CTarget** GetTarget(void) { return &m_pTarget[0]; }
 	static CCrosshair* GetCrosshair(void) { return m_pCrosshair; }
 
@@ -90,6 +91,7 @@ private:
 	static CEnergy* m_pEnergy;
 	static CObjectX* m_apObjxWall[MAX_WALL];
 	static CObjectX* m_apObjxFloor[MAX_FLOOR];
+	static CObjectX* m_apObjxItem[MAX_ITEM];
 	static CField* m_pField;
 	static CWall* m_pWall[10];
 	static CTarget* m_pTarget[30];
@@ -98,6 +100,7 @@ private:
 	static int m_nCntWall;
 	static int m_nCntModelWall;
 	static int m_nCntModelFloor;
+	static int m_nCntItem;
 	static int m_nClearTime;
 	static int m_nCntTraget;
 };

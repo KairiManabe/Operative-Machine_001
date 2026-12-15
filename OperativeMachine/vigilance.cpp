@@ -79,7 +79,7 @@ void CVigilance::Update(void)
 	m_fCurrentRadius += m_fExpandSpeed;
 	m_bVigilanceEnd = true;
 
-	// 最大半径に達したらオブジェクトを削除
+	//最大半径に達したらオブジェクトを削除
 	if (m_fCurrentRadius >= m_fMaxRadius)
 	{
 		m_bVigilanceEnd = false;

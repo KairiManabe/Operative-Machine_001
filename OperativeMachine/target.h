@@ -71,8 +71,7 @@ public:
 	void Update(void);
 	void Draw(void);
 
-	void BreakBox(void);
-	void BreakBombBox(void);
+	void Vigilance(void);
 	void DethTarget(void);
 	bool CollisionBullet(const D3DXVECTOR3& start, const D3DXVECTOR3& end, float radius) const;
 

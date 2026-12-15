@@ -606,11 +606,8 @@ void CTarget::Update(void)
 		m_pRange->SetRotation(m_rot);
 	}
 
-	//CManager::GetDebugproc()->PrintDebugProc("\n左%.2f | 右%.2f\n", leftDistance, rightDistance);
-
 	if (CollisionPlayer() == true && m_bCollisionOld != true)
 	{
-		//DethTarget();
 		return;
 	}
 }
@@ -697,43 +694,8 @@ void CTarget::SetStageControlPose(const D3DXVECTOR3 pos, const D3DXVECTOR3 rot)
 }
 
 //=============================================================================
-//
-void CTarget::BreakBox(void)
-{
-	//プレイヤーの取得
-	CScene* pScene = CManager::GetScene();
-	CPlayer* pPlayer = NULL;
-
-	//if (pScene->GetMode() == CScene::MODE_GAME)
-	//{
-	//	pPlayer = CGame::GetPlayer();
-
-	//	//箱の破壊数を増やす
-	//	pPlayer->AddBreakBox();
-	//	CGame::SubBox(this);	//ゲーム内で記録している箱の数を減らす
-	//}
-	//else if (pScene->GetMode() == CScene::MODE_TUTORIAL)
-	//{
-	//	pPlayer = CTutorial::GetPlayer();
-
-	//	//箱の破壊数を増やす
-	//	pPlayer->AddBreakBox();
-	//	CTutorial::SubBox(this);	//チュートリアル内で記録している箱の数を減らす
-	//}
-
-	////パーティクルを出して消す
-	//CParticle::CreateModel(CParticle::TYPE_BREAKBOX, m_pos, 15, 2);
-
-	////SE再生
-	//CSound::PlaySound_(CSound::SOUND_LABEL_BOXBREAK);
-
-	//終了処理
-	Uninit();
-}
-
-//=============================================================================
 //爆弾破壊処理
-void CTarget::BreakBombBox(void)
+void CTarget::Vigilance(void)
 {
 	//既に無効化されている場合はスキップ
 	if (!m_bEnable)
@@ -820,6 +782,7 @@ void CTarget::DethTarget(void)
 	D3DXVECTOR3 flashPos = m_pos;
 	flashPos.y += (m_vtxMin.y + m_vtxMax.y) * 0.5f;
 	CEffect::Create(CEffect::TEX_CIRCLE, flashPos, D3DXVECTOR3(0.0f, 0.0f, 0.0f), D3DXVECTOR3(55.0f, 55.0f, 0.0f), COLOR_YELLOW, 8);
+
 	for (int spark = 0; spark < 18; ++spark)
 	{
 		const float angle = static_cast<float>(rand() % 628) * 0.01f;
@@ -847,6 +810,7 @@ void CTarget::DethTarget(void)
 		{
 			pPlayer = CGame::GetPlayer();
 			CGame::SubTarget(this);			//ゲーム内で記録しているターゲットの数を減らす
+			Vigilance();
 		}
 		else if (pScene->GetMode() == CScene::MODE_TUTORIAL)
 		{

@@ -63,7 +63,8 @@ CObject3D* CGame::m_pObject3D[256] = { NULL };
 CMeshField* CGame::m_pMeshField = NULL;
 CEnergy* CGame::m_pEnergy = NULL;
 CObjectX* CGame::m_apObjxWall[MAX_WALL] = { NULL };
-CObjectX* CGame::m_apObjxFloor[MAX_FLOOR] = { NULL };
+CObjectX* CGame::m_apObjxFloor[MAX_FLOOR] = { NULL }; 
+CObjectX* CGame::m_apObjxItem[MAX_ITEM] = { NULL }; 
 CWall* CGame::m_pWall[10] = { NULL };
 CField* CGame::m_pField = NULL;
 CTarget* CGame::m_pTarget[30] = { NULL };
@@ -73,6 +74,7 @@ int CGame::m_nClearTime = 0;
 int CGame::m_nCntTraget = 0;
 int CGame::m_nCntModelWall = 0;
 int CGame::m_nCntModelFloor = 0;
+int CGame::m_nCntItem = 0;
 int CGame::m_nCntWall = 0;
 
 //=============================================================================
@@ -95,6 +97,7 @@ CGame::~CGame()
 void CGame::Init(void)
 {
 	m_nClearTime = 0; 
+
 	//カメラ情報の初期化
 	CManager::GetCamera()->SetAll(D3DXVECTOR3(0.0f, CAMERA_ANGLE_PY, -700.0f - CAMERA_ANGLE_PZ),
 		D3DXVECTOR3(0.0f, 30.0f, -950.0f),
@@ -102,7 +105,6 @@ void CGame::Init(void)
 		D3DXVECTOR3(0.0f, 0.0f, 0.0f));
 
 	//各テクスチャの生成
-	CObject3D::Load();
 	CEffect::Load();
 	CBullet::Load();
 	CNumber::Load();
@@ -161,6 +163,14 @@ void CGame::Uninit(void)
 		m_apObjxFloor[nCntFloor] = NULL;
 	}
 
+	//配列数を取得
+	int nItemNum = sizeof(m_apObjxItem) / sizeof(m_apObjxItem[0]);
+
+	for (int nCntItem = 0; nCntItem < nItemNum; nCntItem++)
+	{//NULLにする
+		m_apObjxItem[nCntItem] = NULL;
+	}
+
 	//BGMを停止
 	CSound::StopSound(CSound::SOUND_LABEL_GAMEBGM);
 
@@ -171,7 +181,6 @@ void CGame::Uninit(void)
 	CNumber::Unload();
 	CBullet::Unload();
 	CEffect::Unload();
-	CObject3D::Unload();
 }
 
 //=============================================================================
@@ -265,7 +274,8 @@ HRESULT CGame::LoadObject(const std::string& fileName)
 		OBJECT_TYPE_TARGET,
 		OBJECT_TYPE_MODELWALL,
 		OBJECT_TYPE_MODEL,
-		OBJECT_TYPE_MODELFLOOR
+		OBJECT_TYPE_MODELFLOOR,
+		OBJECT_TYPE_ITEM
 	};
 
 	int type = -1;
@@ -470,6 +480,18 @@ HRESULT CGame::LoadObject(const std::string& fileName)
 						}
 					}
 					break;
+					case OBJECT_TYPE_ITEM:
+					{
+						for (int ObjXIndex = 0; ObjXIndex < ObjXCount && m_nCntItem < MAX_ITEM; ++ObjXIndex)
+						{//SCRIPTの内容によってどの方向にどれだけ並べるかを決定
+							D3DXVECTOR3 ObjXPos = pos;
+							ObjXPos.x += ObjXDirection.x * ObjXSpacing * ObjXIndex;
+							ObjXPos.y += ObjXDirection.y * ObjXSpacing * ObjXIndex;
+							ObjXPos.z += ObjXDirection.z * ObjXSpacing * ObjXIndex;
+							LoadObjectX(CObjectX::TYPE_ITEM, aObjPath, ObjXPos, rot, size);
+						}
+					}
+					break;
 					}
 
 					nLoadedObjects++;
@@ -561,7 +583,7 @@ void CGame::LoadObjectX(const CObjectX::TYPE type, const char* objPath, D3DXVECT
 			return;
 		}
 
-		m_apObjxWall[m_nCntModelWall] = CObjectX::Create(type, objPath, pos, rot, scale);;
+		m_apObjxWall[m_nCntModelWall] = CObjectX::Create(type, objPath, pos, rot, scale);
 		m_nCntModelWall++;
 	}
 	else if (type == CObjectX::TYPE_FLOOR)
@@ -576,8 +598,23 @@ void CGame::LoadObjectX(const CObjectX::TYPE type, const char* objPath, D3DXVECT
 			return;
 		}
 
-		m_apObjxFloor[m_nCntModelFloor] = CObjectX::Create(type, objPath, pos, rot, scale);;
+		m_apObjxFloor[m_nCntModelFloor] = CObjectX::Create(type, objPath, pos, rot, scale);
 		m_nCntModelFloor++;
+	}
+	else if (type == CObjectX::TYPE_ITEM)
+	{
+		if (m_nCntItem < 0 || m_nCntItem >= MAX_ITEM)
+		{
+			return;
+		}
+
+		if (m_apObjxItem[m_nCntItem] != NULL)
+		{
+			return;
+		}
+
+		m_apObjxItem[m_nCntItem] = CObjectX::Create(type, objPath, pos, rot, scale);
+		m_nCntItem++;
 	}
 }
 

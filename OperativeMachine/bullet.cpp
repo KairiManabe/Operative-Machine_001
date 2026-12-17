@@ -1,9 +1,9 @@
 //=============================================================================
 //
 // 弾の出力処理[bullet.cpp]
-// 
+//
 // Author : 眞鍋快陸
-// 
+//
 //=============================================================================
 
 //インクルードファイル---------------------------------------------------------
@@ -18,6 +18,9 @@
 
 #include "game.h"
 #include "tutorial.h"
+#include "scene.h"
+#include "player.h"
+#include "noise.h"
 
 #include "score.h"
 #include "target.h"
@@ -33,12 +36,12 @@ float CBullet::m_fCollisionSize = 10.0f;
 //コンストラクタ
 CBullet::CBullet(void)
 {
-	//値をクリア(初期化)
-	m_move = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
-	m_straightMove = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
-	m_fDistanceToStraight = 0.0f;
-	m_bHasStraightMove = false;
-	m_nLife = 0;
+    //値をクリア(初期化)
+    m_move = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
+    m_straightMove = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
+    m_fDistanceToStraight = 0.0f;
+    m_bHasStraightMove = false;
+    m_nLife = 0;
 }
 
 //=============================================================================
@@ -96,6 +99,29 @@ CBullet* CBullet::Create(D3DXVECTOR3 pos, D3DXVECTOR3 size, D3DXVECTOR3 move, co
         pBullet->Uninit();
         return NULL;
     }
+
+    //弾の生成が成立したとき、プレイヤーの足元から銃声ノイズを発生させる。
+    //弾の発射位置はプレイヤーから離れているため、プレイヤー座標を取得して使う。
+    CScene* pScene = CManager::GetScene();
+    CPlayer* pPlayer = NULL;
+
+    if (pScene != NULL)
+    {
+        if (pScene->GetMode() == CScene::MODE_GAME)
+        {
+            pPlayer = CGame::GetPlayer();
+        }
+        else if (pScene->GetMode() == CScene::MODE_TUTORIAL)
+        {
+            pPlayer = CTutorial::GetPlayer();
+        }
+    }
+
+    if (pPlayer != NULL)
+    {
+        CNoise::Create(pPlayer->GetPosition());
+    }
+
     return pBullet;
 }
 

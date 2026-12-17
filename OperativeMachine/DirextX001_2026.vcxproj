@@ -172,7 +172,6 @@
     <ClCompile Include="model.cpp" />
     <ClCompile Include="ModelManager.cpp" />
     <ClCompile Include="motion.cpp" />
-    <ClCompile Include="noise.cpp" />
     <ClCompile Include="number.cpp" />
     <ClCompile Include="object.cpp" />
     <ClCompile Include="object2D.cpp" />
@@ -224,7 +223,6 @@
     <ClInclude Include="model.h" />
     <ClInclude Include="ModelManager.h" />
     <ClInclude Include="motion.h" />
-    <ClInclude Include="noise.h" />
     <ClInclude Include="number.h" />
     <ClInclude Include="object.h" />
     <ClInclude Include="object2D.h" />

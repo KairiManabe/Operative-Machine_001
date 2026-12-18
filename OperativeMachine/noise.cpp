@@ -264,11 +264,7 @@ HRESULT CNoise::UpdateVertexBuffer(void)
 
     //指定された色を反映する。
     //アルファ値は少し抑えて、元の半透明表示を維持する。
-    const D3DCOLOR color = D3DCOLOR_COLORVALUE(
-        m_col.r,
-        m_col.g,
-        m_col.b,
-        m_col.a * 0.75f);
+    const D3DCOLOR color = D3DCOLOR_COLORVALUE(m_col.r, m_col.g, m_col.b, m_col.a * 0.75f);
 
     //床面と同じ向きになるよう、X-Z平面へ頂点を置く
     pVtx[0].pos = D3DXVECTOR3(-radius, 0.0f, radius);

@@ -9,6 +9,9 @@
 //インクルードファイル---------------------------------------------------------
 #include "target.h"
 
+#include <stddef.h>	// size_t
+#include <float.h>	// FLT_MAX
+
 #include "manager.h"
 #include "renderer.h"
 #include "debugproc.h"
@@ -35,6 +38,162 @@
 #define COLLISION_MODEL_H		(18.0f)
 
 //静的メンバ変数宣言-----------------------------------------------------------
+//モデル壁・床の変換情報をキャッシュする。
+//同じ壁・床に対して複数ターゲットが何度もレイ判定を行うため、
+//位置・回転・境界箱が変わっていない間は回転行列を作り直さない。
+//レイ判定そのものの計算式と判定範囲は従来どおり。
+#define OBJECTX_RAY_CACHE_SIZE (2048)
+
+struct OBJECTX_RAY_CACHE
+{
+	CObjectX* pObject;
+	D3DXVECTOR3 pos;
+	D3DXVECTOR3 rot;
+	D3DXVECTOR3 minBounds;
+	D3DXVECTOR3 maxBounds;
+	D3DXVECTOR3 worldMin;
+	D3DXVECTOR3 worldMax;
+	D3DXMATRIX inverseRotation;
+};
+
+static OBJECTX_RAY_CACHE g_ObjectXRayCache[OBJECTX_RAY_CACHE_SIZE] = {};
+
+//ローカル境界箱の8頂点から、回転・移動後のワールド境界箱を作る。
+//この境界箱はレイ判定の事前除外にだけ使用し、最終判定は従来どおり行う。
+static void BuildObjectXWorldBounds(OBJECTX_RAY_CACHE* pCache, const D3DXMATRIX& rotation)
+{
+	pCache->worldMin = D3DXVECTOR3(FLT_MAX, FLT_MAX, FLT_MAX);
+	pCache->worldMax = D3DXVECTOR3(-FLT_MAX, -FLT_MAX, -FLT_MAX);
+	for (int x = 0; x < 2; ++x)
+	{
+		for (int y = 0; y < 2; ++y)
+		{
+			for (int z = 0; z < 2; ++z)
+			{
+				const D3DXVECTOR3 local(
+					x ? pCache->maxBounds.x : pCache->minBounds.x,
+					y ? pCache->maxBounds.y : pCache->minBounds.y,
+					z ? pCache->maxBounds.z : pCache->minBounds.z);
+				D3DXVECTOR3 world;
+				D3DXVec3TransformCoord(&world, &local, &rotation);
+				world += pCache->pos;
+				if (world.x < pCache->worldMin.x) pCache->worldMin.x = world.x;
+				if (world.y < pCache->worldMin.y) pCache->worldMin.y = world.y;
+				if (world.z < pCache->worldMin.z) pCache->worldMin.z = world.z;
+				if (world.x > pCache->worldMax.x) pCache->worldMax.x = world.x;
+				if (world.y > pCache->worldMax.y) pCache->worldMax.y = world.y;
+				if (world.z > pCache->worldMax.z) pCache->worldMax.z = world.z;
+			}
+		}
+	}
+}
+
+//線分とワールド境界箱の高速な交差判定。
+static bool RayOverlapsWorldBounds(const D3DXVECTOR3& rayStart, const D3DXVECTOR3& rayEnd,
+	const D3DXVECTOR3& minimum, const D3DXVECTOR3& maximum)
+{
+	const D3DXVECTOR3 direction = rayEnd - rayStart;
+	const float start[3] = { rayStart.x, rayStart.y, rayStart.z };
+	const float delta[3] = { direction.x, direction.y, direction.z };
+	const float minValue[3] = { minimum.x, minimum.y, minimum.z };
+	const float maxValue[3] = { maximum.x, maximum.y, maximum.z };
+	float enter = 0.0f;
+	float leave = 1.0f;
+	for (int axis = 0; axis < 3; ++axis)
+	{
+		if (fabsf(delta[axis]) < 0.0001f)
+		{
+			if (start[axis] < minValue[axis] || start[axis] > maxValue[axis]) return false;
+			continue;
+		}
+		float first = (minValue[axis] - start[axis]) / delta[axis];
+		float second = (maxValue[axis] - start[axis]) / delta[axis];
+		if (first > second) { const float swap = first; first = second; second = swap; }
+		if (first > enter) enter = first;
+		if (second < leave) leave = second;
+		if (enter > leave) return false;
+	}
+	return true;
+}
+
+//ベクトルの値が変わっているか調べる。
+static bool IsSameVector3(const D3DXVECTOR3& a, const D3DXVECTOR3& b)
+{
+	return a.x == b.x && a.y == b.y && a.z == b.z;
+}
+
+//オブジェクトの逆回転行列と境界箱を取得する。
+//キャッシュが満杯の場合は呼び出し側で一時データを使う。
+static bool GetObjectXRayCache(CObjectX* pObject, OBJECTX_RAY_CACHE** ppCache)
+{
+	if (pObject == NULL || ppCache == NULL)
+	{
+		return false;
+	}
+
+	const size_t hash = (reinterpret_cast<size_t>(pObject) >> 4) & (OBJECTX_RAY_CACHE_SIZE - 1);
+	int emptyIndex = -1;
+
+	for (int offset = 0; offset < OBJECTX_RAY_CACHE_SIZE; ++offset)
+	{
+		const int index = static_cast<int>((hash + offset) & (OBJECTX_RAY_CACHE_SIZE - 1));
+		OBJECTX_RAY_CACHE* pCache = &g_ObjectXRayCache[index];
+
+		if (pCache->pObject == pObject)
+		{
+			const D3DXVECTOR3 pos = pObject->GetPosition();
+			const D3DXVECTOR3 rot = pObject->GetRotation();
+			const D3DXVECTOR3 minBounds = pObject->GetMinBounds();
+			const D3DXVECTOR3 maxBounds = pObject->GetMaxBounds();
+
+			//オブジェクトが動いた・回転した・境界箱が変わった場合だけ更新する。
+			if (!IsSameVector3(pCache->pos, pos) ||
+				!IsSameVector3(pCache->rot, rot) ||
+				!IsSameVector3(pCache->minBounds, minBounds) ||
+				!IsSameVector3(pCache->maxBounds, maxBounds))
+			{
+				D3DXMATRIX rotation;
+				D3DXMatrixRotationYawPitchRoll(&rotation, rot.y, rot.x, rot.z);
+				D3DXMatrixTranspose(&pCache->inverseRotation, &rotation);
+				pCache->pos = pos;
+				pCache->rot = rot;
+				pCache->minBounds = minBounds;
+				pCache->maxBounds = maxBounds;
+				BuildObjectXWorldBounds(pCache, rotation);
+			}
+
+			*ppCache = pCache;
+			return true;
+		}
+
+		if (pCache->pObject == NULL)
+		{
+			emptyIndex = index;
+			break;
+		}
+	}
+
+	if (emptyIndex < 0)
+	{
+		return false;
+	}
+
+	OBJECTX_RAY_CACHE* pCache = &g_ObjectXRayCache[emptyIndex];
+	pCache->pObject = pObject;
+	pCache->pos = pObject->GetPosition();
+	pCache->rot = pObject->GetRotation();
+	pCache->minBounds = pObject->GetMinBounds();
+	pCache->maxBounds = pObject->GetMaxBounds();
+
+	D3DXMATRIX rotation;
+	D3DXMatrixRotationYawPitchRoll(&rotation, pCache->rot.y, pCache->rot.x, pCache->rot.z);
+	D3DXMatrixTranspose(&pCache->inverseRotation, &rotation);
+	BuildObjectXWorldBounds(pCache, rotation);
+
+	*ppCache = pCache;
+	return true;
+}
+
 //モデル壁のワールド変換後のレイを、頂点範囲の箱に対して判定する。
 static bool RayIntersectsObjectXBounds(CObjectX* pWall, const D3DXVECTOR3& rayStart,
 	const D3DXVECTOR3& rayEnd, float* pOutDistance)
@@ -44,32 +203,47 @@ static bool RayIntersectsObjectXBounds(CObjectX* pWall, const D3DXVECTOR3& raySt
 		return false;
 	}
 
-	// 回転行列は直交行列なので、逆行列の代わりに転置行列を使う。
-	// これにより、壁ごと・レイごとの D3DXMatrixInverse() を避ける。
-	D3DXMATRIX rotation, inverseRotation;
-	const D3DXVECTOR3 wallRot = pWall->GetRotation();
-	const D3DXVECTOR3 wallPos = pWall->GetPosition();
-	D3DXMatrixRotationYawPitchRoll(&rotation, wallRot.y, wallRot.x, wallRot.z);
-	D3DXMatrixTranspose(&inverseRotation, &rotation);
+	OBJECTX_RAY_CACHE temporaryCache;
+	OBJECTX_RAY_CACHE* pCache = NULL;
+	if (!GetObjectXRayCache(pWall, &pCache))
+	{
+		//キャッシュ容量を超えた場合も、従来と同じ計算で判定する。
+		temporaryCache.pObject = pWall;
+		temporaryCache.pos = pWall->GetPosition();
+		temporaryCache.rot = pWall->GetRotation();
+		temporaryCache.minBounds = pWall->GetMinBounds();
+		temporaryCache.maxBounds = pWall->GetMaxBounds();
+		D3DXMATRIX rotation;
+		D3DXMatrixRotationYawPitchRoll(&rotation, temporaryCache.rot.y, temporaryCache.rot.x, temporaryCache.rot.z);
+		D3DXMatrixTranspose(&temporaryCache.inverseRotation, &rotation);
+		BuildObjectXWorldBounds(&temporaryCache, rotation);
+		pCache = &temporaryCache;
+	}
 
-	// 先にワールド位置を引き、その後に逆回転してローカル座標へ戻す。
-	const D3DXVECTOR3 relativeStart = rayStart - wallPos;
-	const D3DXVECTOR3 relativeEnd = rayEnd - wallPos;
+	//ワールド境界箱で先に除外する。大半の壁・床はレイから離れているため、
+	//交差しないオブジェクトに対する座標変換とローカル判定を省略できる。
+	if (!RayOverlapsWorldBounds(rayStart, rayEnd, pCache->worldMin, pCache->worldMax))
+	{
+		return false;
+	}
+
+	//回転行列は直交行列なので、逆行列の代わりに転置行列を使う。
+	//キャッシュした逆回転行列で、レイをオブジェクトのローカル座標へ戻す。
+	const D3DXVECTOR3 relativeStart = rayStart - pCache->pos;
+	const D3DXVECTOR3 relativeEnd = rayEnd - pCache->pos;
 	D3DXVECTOR3 localStart, localEnd;
-	D3DXVec3TransformCoord(&localStart, &relativeStart, &inverseRotation);
-	D3DXVec3TransformCoord(&localEnd, &relativeEnd, &inverseRotation);
+	D3DXVec3TransformCoord(&localStart, &relativeStart, &pCache->inverseRotation);
+	D3DXVec3TransformCoord(&localEnd, &relativeEnd, &pCache->inverseRotation);
 
 	const D3DXVECTOR3 localDirection = localEnd - localStart;
-	const D3DXVECTOR3 minBounds = pWall->GetMinBounds();
-	const D3DXVECTOR3 maxBounds = pWall->GetMaxBounds();
 	const float start[3] = { localStart.x, localStart.y, localStart.z };
 	const float direction[3] = { localDirection.x, localDirection.y, localDirection.z };
-	const float minimum[3] = { minBounds.x, minBounds.y, minBounds.z };
-	const float maximum[3] = { maxBounds.x, maxBounds.y, maxBounds.z };
+	const float minimum[3] = { pCache->minBounds.x, pCache->minBounds.y, pCache->minBounds.z };
+	const float maximum[3] = { pCache->maxBounds.x, pCache->maxBounds.y, pCache->maxBounds.z };
 	float enter = 0.0f;
 	float leave = 1.0f;
 
-	// 各軸の範囲を順に絞り、レイ線分が壁モデルの範囲に入るか調べる。
+	//各軸の範囲を順に絞り、レイ線分が壁モデルの範囲に入るか調べる。
 	for (int axis = 0; axis < 3; ++axis)
 	{
 		if (fabsf(direction[axis]) < 0.0001f)
@@ -172,6 +346,7 @@ struct POLYGON_WALL
 	D3DXVECTOR3 pos;	//中心位置
 	D3DXVECTOR3 rot;	//向き
 	float fWidth;		//横幅(中心から片側の長さ。スクリプトのSIZE.xと同じ)
+	D3DXMATRIX inverseRotation; //逆回転行列(複数ターゲット間で共有)
 };
 
 //シーンが管理するポリゴン壁を取り出す。取り出した数を返す。
@@ -192,17 +367,41 @@ static int GetPolygonWalls(POLYGON_WALL* pOut, int maxCount)
 	}
 	//チュートリアルにもポリゴン壁があるなら、ここにMODE_TUTORIALの分も書く。
 
+	// ポリゴン壁の回転行列はステージ中ほぼ変化しないため、壁ごとに保持する。
+	// ターゲットが複数いても、同じ壁の行列を毎回作り直さない。
+	static CWall* s_cachedSource[256] = {};
+	static D3DXVECTOR3 s_cachedPos[256] = {};
+	static D3DXVECTOR3 s_cachedRot[256] = {};
+	static D3DXMATRIX s_cachedInverseRotation[256] = {};
+
 	int outCount = 0;
 	for (int index = 0; walls != NULL && index < wallCount && outCount < maxCount; ++index)
 	{
-		if (walls[index] == NULL)
+		CWall* pSource = walls[index];
+		if (pSource == NULL)
 		{
 			continue;
 		}
 
-		pOut[outCount].pos = walls[index]->GetPosition();	
-		pOut[outCount].rot = walls[index]->GetRotation();	
-		pOut[outCount].fWidth = walls[index]->GetSize().x;	//IZE.xは中心から片側の長さ
+		const D3DXVECTOR3 pos = pSource->GetPosition();
+		const D3DXVECTOR3 rot = pSource->GetRotation();
+		const int cacheIndex = outCount;
+		if (s_cachedSource[cacheIndex] != pSource ||
+			s_cachedPos[cacheIndex].x != pos.x || s_cachedPos[cacheIndex].y != pos.y || s_cachedPos[cacheIndex].z != pos.z ||
+			s_cachedRot[cacheIndex].x != rot.x || s_cachedRot[cacheIndex].y != rot.y || s_cachedRot[cacheIndex].z != rot.z)
+		{
+			D3DXMATRIX rotation;
+			D3DXMatrixRotationYawPitchRoll(&rotation, rot.y, rot.x, rot.z);
+			D3DXMatrixTranspose(&s_cachedInverseRotation[cacheIndex], &rotation);
+			s_cachedSource[cacheIndex] = pSource;
+			s_cachedPos[cacheIndex] = pos;
+			s_cachedRot[cacheIndex] = rot;
+		}
+
+		pOut[outCount].pos = pos;
+		pOut[outCount].rot = rot;
+		pOut[outCount].fWidth = pSource->GetSize().x;	//IZE.xは中心から片側の長さ
+		pOut[outCount].inverseRotation = s_cachedInverseRotation[cacheIndex];
 		++outCount;
 	}
 	return outCount;
@@ -213,10 +412,8 @@ static int GetPolygonWalls(POLYGON_WALL* pOut, int maxCount)
 static bool RayIntersectsPolygonWall(const POLYGON_WALL& wall, const D3DXVECTOR3& rayStart,
 	const D3DXVECTOR3& rayEnd, float* pOutDistance)
 {
-	//回転行列の逆変換には転置行列を使い、行列逆算を避ける。
-	D3DXMATRIX rotation, inverseRotation;
-	D3DXMatrixRotationYawPitchRoll(&rotation, wall.rot.y, wall.rot.x, wall.rot.z);
-	D3DXMatrixTranspose(&inverseRotation, &rotation);
+	//逆回転行列はGetPolygonWallsでキャッシュ済み。
+	const D3DXMATRIX& inverseRotation = wall.inverseRotation;
 
 	const D3DXVECTOR3 relativeStart = rayStart - wall.pos;
 	const D3DXVECTOR3 relativeEnd = rayEnd - wall.pos;
@@ -637,8 +834,8 @@ void CTarget::Update(void)
 //描画
 void CTarget::Draw(void)
 {
-	//シャドーマトリックスの描画
-	DrawShadow();
+	//敵の影は一旦描画しない（FPS確認用）
+	//DrawShadow();
 
 	D3DXMATRIX mtxRot, mtxTrans;
 	LPDIRECT3DDEVICE9 pDevice = CManager::GetRenderer()->GetDevice();

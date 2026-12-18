@@ -56,7 +56,7 @@ private:
 	SOUNDINFO m_aSoundInfo[SOUND_LABEL_MAX] =
 	{
 		{"data/BGM/titleBGM001.wav", -1},			// タイトルBGM
-		{"data/BGM/gameBGM000.wav", 0},				// ゲーム内BGM
+		{"data/BGM/BGM_GAME.wav", 0},				// ゲーム内BGM
 		{"data/BGM/stoptime.wav", 0},				// 使うかわからないBGM
 		{"data/SE/jett000.wav", 0},					// 移動SE
 		{"data/SE/jump000.wav", 0},					// ジャンプSE

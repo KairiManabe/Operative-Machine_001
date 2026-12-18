@@ -103,6 +103,7 @@ static bool RayIntersectsObjectXBounds(CObjectX* pWall, const D3DXVECTOR3& raySt
 	}
 	return true;
 }
+
 static bool ObjectXBoundsOverlapHeight(CObjectX* pObject, float minY, float maxY)
 {
 	if (pObject == NULL)
@@ -113,6 +114,7 @@ static bool ObjectXBoundsOverlapHeight(CObjectX* pObject, float minY, float maxY
 	const float objectMaxY = pObject->GetPosition().y + pObject->GetMaxBounds().y;
 	return maxY > objectMinY && minY < objectMaxY;
 }
+
 static bool RayIntersectsObjectXBoundsWithinHeight(CObjectX* pObject, const D3DXVECTOR3& rayStart,
 	const D3DXVECTOR3& rayEnd, float minY, float maxY, float* pOutDistance)
 {
@@ -148,6 +150,7 @@ static bool RayIntersectsObjectXBoundsWithinHeight(CObjectX* pObject, const D3DX
 	}
 	return true;
 }
+
 //角度を-PI～PIの範囲に収める。
 static float NormalizeAngle(float angle)
 {
@@ -161,6 +164,7 @@ static float NormalizeAngle(float angle)
 	}
 	return angle;
 }
+
 //ポリゴン壁の情報(レイ判定に必要な分だけ)
 struct POLYGON_WALL
 {
@@ -170,7 +174,6 @@ struct POLYGON_WALL
 };
 
 //シーンが管理するポリゴン壁を取り出す。取り出した数を返す。
-//★ここだけがCWallの実際の取得関数に依存する。名前が違えば書き換える。
 static int GetPolygonWalls(POLYGON_WALL* pOut, int maxCount)
 {
 	CScene* pScene = CManager::GetScene();
@@ -183,8 +186,8 @@ static int GetPolygonWalls(POLYGON_WALL* pOut, int maxCount)
 	int wallCount = 0;
 	if (pScene->GetMode() == CScene::MODE_GAME)
 	{
-		walls = CGame::GetWall();			//★要確認:ポリゴン壁の配列を返す関数
-		wallCount = CGame::GetNumWall();	//★要確認:その数を返す関数
+		walls = CGame::GetWall();			//ポリゴン壁の配列を返す関数
+		wallCount = CGame::GetNumWall();	//その数を返す関数
 	}
 	//チュートリアルにもポリゴン壁があるなら、ここにMODE_TUTORIALの分も書く。
 
@@ -196,9 +199,9 @@ static int GetPolygonWalls(POLYGON_WALL* pOut, int maxCount)
 			continue;
 		}
 
-		pOut[outCount].pos = walls[index]->GetPosition();	//★要確認
-		pOut[outCount].rot = walls[index]->GetRotation();	//★要確認
-		pOut[outCount].fWidth = walls[index]->GetSize().x;	//★要確認:SIZE.xは中心から片側の長さ
+		pOut[outCount].pos = walls[index]->GetPosition();	
+		pOut[outCount].rot = walls[index]->GetRotation();	
+		pOut[outCount].fWidth = walls[index]->GetSize().x;	//IZE.xは中心から片側の長さ
 		++outCount;
 	}
 	return outCount;
@@ -209,7 +212,7 @@ static int GetPolygonWalls(POLYGON_WALL* pOut, int maxCount)
 static bool RayIntersectsPolygonWall(const POLYGON_WALL& wall, const D3DXVECTOR3& rayStart,
 	const D3DXVECTOR3& rayEnd, float* pOutDistance)
 {
-	// 回転行列の逆変換には転置行列を使い、行列逆算を避ける。
+	//回転行列の逆変換には転置行列を使い、行列逆算を避ける。
 	D3DXMATRIX rotation, inverseRotation;
 	D3DXMatrixRotationYawPitchRoll(&rotation, wall.rot.y, wall.rot.x, wall.rot.z);
 	D3DXMatrixTranspose(&inverseRotation, &rotation);
@@ -500,9 +503,25 @@ void CTarget::Update(void)
 			}
 		}
 		--m_nDeathTimer;
+
 		if (m_nDeathTimer <= 0)
 		{
-			Uninit();
+			CScene* pDeathScene = CManager::GetScene();
+
+			if (pDeathScene != NULL &&
+				pDeathScene->GetMode() == CScene::MODE_GAME)
+			{
+				//ゲーム内のターゲット数を減らす
+				CGame::SubTarget(this);
+
+				//死亡演出終了後に爆発範囲を生成して終了
+				Vigilance();
+			}
+			else
+			{
+				//チュートリアルなどでは通常終了
+				Uninit();
+			}
 		}
 		return;
 	}
@@ -774,6 +793,8 @@ bool CTarget::CollisionVigilanceRange(void)
 
 //=============================================================================
 //ターゲットの死亡時処理
+//ここでは Uninit() や Vigilance() を呼ばない。
+//死亡演出が終わるまでターゲットを残す。
 void CTarget::DethTarget(void)
 {
 	//既に無効化されている場合はスキップ
@@ -782,72 +803,58 @@ void CTarget::DethTarget(void)
 		return;
 	}
 
+	//死亡演出開始
 	m_bDying = true;
 	m_nDeathTimer = 36;
-	m_fDeathVelocity = -2.5f;
+
+	//最初から下方向へ落下させる
+	m_fDeathVelocity = 2.5f;
+
+	//死亡時のエフェクト位置
 	D3DXVECTOR3 flashPos = m_pos;
 	flashPos.y += (m_vtxMin.y + m_vtxMax.y) * 0.5f;
-	CEffect::Create(CEffect::TEX_CIRCLE, flashPos, D3DXVECTOR3(0.0f, 0.0f, 0.0f), D3DXVECTOR3(55.0f, 55.0f, 0.0f), COLOR_YELLOW, 8);
 
+	//円形エフェクト
+	CEffect::Create(
+		CEffect::TEX_CIRCLE,
+		flashPos,
+		D3DXVECTOR3(0.0f, 0.0f, 0.0f),
+		D3DXVECTOR3(55.0f, 55.0f, 0.0f),
+		COLOR_YELLOW,
+		8
+	);
+
+	//火花エフェクト
 	for (int spark = 0; spark < 18; ++spark)
 	{
 		const float angle = static_cast<float>(rand() % 628) * 0.01f;
 		const float speed = 2.0f + static_cast<float>(rand() % 30) * 0.1f;
-		const D3DXVECTOR3 sparkMove(cosf(angle) * speed, static_cast<float>(rand() % 41 - 20) * 0.1f, sinf(angle) * speed);
-		const D3DXCOLOR sparkColor = (spark % 2 == 0) ? COLOR_YELLOW : COLOR_THIN_ORANGE;
-		CEffect::Create(CEffect::TEX_DIAMOND, flashPos, sparkMove, D3DXVECTOR3(7.0f, 34.0f, 0.0f), sparkColor, 9);
+
+		const D3DXVECTOR3 sparkMove(
+			cosf(angle) * speed,
+			static_cast<float>(rand() % 41 - 20) * 0.1f,
+			sinf(angle) * speed
+		);
+
+		const D3DXCOLOR sparkColor =
+			(spark % 2 == 0) ? COLOR_YELLOW : COLOR_THIN_ORANGE;
+
+		CEffect::Create(
+			CEffect::TEX_DIAMOND,
+			flashPos,
+			sparkMove,
+			D3DXVECTOR3(7.0f, 34.0f, 0.0f),
+			sparkColor,
+			9
+		);
 	}
+
+	//索敵範囲を削除
 	if (m_pRange != NULL)
 	{
 		m_pRange->Uninit();
 		m_pRange = NULL;
 	}
-
-	//自身の終了処理
-
-	//カウント処理-----------------------------------------
-	//プレイヤーの取得
-	CScene* pScene = CManager::GetScene();
-	CPlayer* pPlayer = NULL;
-
-	if (pScene->GetMode() != CScene::MODE_TITLE)
-	{//タイトルの時はここらへんの処理なし
-		if (pScene->GetMode() == CScene::MODE_GAME)
-		{
-			pPlayer = CGame::GetPlayer();
-			CGame::SubTarget(this);			//ゲーム内で記録しているターゲットの数を減らす
-			Vigilance();
-		}
-		else if (pScene->GetMode() == CScene::MODE_TUTORIAL)
-		{
-			pPlayer = CTutorial::GetPlayer();
-			//CTutorial::SubTarget(this);		//チュートリアル内で記録しているターゲットの数を減らす
-		}
-
-		if (pPlayer != NULL)
-		{
-			//pPlayer->AddDethHuman();
-
-			//ターゲットが爆発に巻き込まれたらコンボリセット
-			//pPlayer->PenaltyDethHuman();
-		}
-	}
-
-	/*if (m_type == TYPE_HUMAN1)
-	{*/
-	//パーティクル
-
-	//SE再生
-	//CSound::PlaySound_(CSound::SOUND_LABEL_HUMAN_DETH);
-	//}
-	//else if (m_type == TYPE_HUMAN2)
-	//{
-	//	//パーティクル
-	//	CParticle::CreateModel(CParticle::TYPE_DETH_HUMAN2, m_pos, 0, 1);
-
-	//	//SE再生
-	//	CSound::PlaySound_(CSound::SOUND_LABEL_HUMAN_DETH);
-	//}
 }
 
 //=============================================================================

@@ -72,6 +72,7 @@ public:
 	static int GetNumModelWall(void) { return m_nCntModelWall; }
 	static int GetNumModelFloor(void) { return m_nCntModelFloor; }
 	static int GetNumWall(void) { return m_nCntWall; }
+	static int GetNumCore(void) { return m_nCntCore; }
 
 	static void SubItem(CObjectX* pItem);
 	static void AddItemCount(void) { ++m_nItemGetCount; }

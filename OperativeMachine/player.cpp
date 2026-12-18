@@ -417,21 +417,21 @@ void CPlayer::Update(void)
 	{
 		if (pInputKeyboard->GetTrigger(DIK_Q) == true && m_Mode == MODE_HUMAN)
 		{//ÉNÉÇå^Ç…ïœå`
-			CParticle::Create(CEffect::TEX_NONE, CParticle::TYPE_GATE, D3DXVECTOR3(m_pos.x, 10.0f, m_pos.z), D3DXVECTOR3(2.0f, 2.0f, 0.0f), COLOR_GREEN, 40, 1);
-			CParticle::Create(CEffect::TEX_NONE, CParticle::TYPE_GATE, D3DXVECTOR3(m_pos.x, 10.0f, m_pos.z), D3DXVECTOR3(3.0f, 3.0f, 0.0f), COLOR_BLUE, 40, 1);
+			CParticle::Create(CEffect::TEX_NONE, CParticle::TYPE_GATE, D3DXVECTOR3(m_pos.x, m_pos.y + 10.0f, m_pos.z), D3DXVECTOR3(2.0f, 2.0f, 0.0f), COLOR_GREEN, 40, 1);
+			CParticle::Create(CEffect::TEX_NONE, CParticle::TYPE_GATE, D3DXVECTOR3(m_pos.x, m_pos.y + 10.0f, m_pos.z), D3DXVECTOR3(3.0f, 3.0f, 0.0f), COLOR_BLUE, 40, 1);
 			SetMode(MODE_SPIDER);
 		}
 		else if (pInputKeyboard->GetTrigger(DIK_Q) == true && m_Mode == MODE_SPIDER)
 		{//êlå^Ç…ïœå`
-			CParticle::Create(CEffect::TEX_NONE, CParticle::TYPE_GATE, D3DXVECTOR3(m_pos.x, 50.0f, m_pos.z), D3DXVECTOR3(3.0f, 3.0f, 0.0f), COLOR_GREEN, 40, 1);
-			CParticle::Create(CEffect::TEX_NONE, CParticle::TYPE_GATE, D3DXVECTOR3(m_pos.x, 50.0f, m_pos.z), D3DXVECTOR3(4.0f, 4.0f, 0.0f), COLOR_BLUE, 40, 1);
+			CParticle::Create(CEffect::TEX_NONE, CParticle::TYPE_GATE, D3DXVECTOR3(m_pos.x, m_pos.y + 50.0f, m_pos.z), D3DXVECTOR3(3.0f, 3.0f, 0.0f), COLOR_GREEN, 40, 1);
+			CParticle::Create(CEffect::TEX_NONE, CParticle::TYPE_GATE, D3DXVECTOR3(m_pos.x, m_pos.y + 50.0f, m_pos.z), D3DXVECTOR3(4.0f, 4.0f, 0.0f), COLOR_BLUE, 40, 1);
 			SetMode(MODE_HUMAN);
 		}
 
 		if (pInputKeyboard->GetTrigger(DIK_E) == true && m_Mode == MODE_HUMAN)
 		{//èeå^Ç…ïœå`
-			CParticle::Create(CEffect::TEX_NONE, CParticle::TYPE_GATE, D3DXVECTOR3(m_pos.x, 50.0f, m_pos.z), D3DXVECTOR3(3.0f, 3.0f, 0.0f), COLOR_GREEN, 40, 1);
-			CParticle::Create(CEffect::TEX_NONE, CParticle::TYPE_GATE, D3DXVECTOR3(m_pos.x, 50.0f, m_pos.z), D3DXVECTOR3(4.0f, 4.0f, 0.0f), COLOR_BLUE, 40, 1);
+			CParticle::Create(CEffect::TEX_NONE, CParticle::TYPE_GATE, D3DXVECTOR3(m_pos.x, m_pos.y + 10.0f, m_pos.z), D3DXVECTOR3(3.0f, 3.0f, 0.0f), COLOR_GREEN, 40, 1);
+			CParticle::Create(CEffect::TEX_NONE, CParticle::TYPE_GATE, D3DXVECTOR3(m_pos.x, m_pos.y + 10.0f, m_pos.z), D3DXVECTOR3(4.0f, 4.0f, 0.0f), COLOR_BLUE, 40, 1);
 
 			//èeå^Ç…Ç»ÇÈÇΩÇ—Ç…éãì_ÇÉäÉZÉbÉg
 			pCamera->SetCannonVertical(-7.0f);
@@ -440,34 +440,34 @@ void CPlayer::Update(void)
 		}
 		else if (pInputKeyboard->GetTrigger(DIK_E) == true && m_Mode == MODE_CANNON)
 		{//êlå^Ç…ïœå`
-			CParticle::Create(CEffect::TEX_NONE, CParticle::TYPE_GATE, D3DXVECTOR3(m_pos.x, 50.0f, m_pos.z), D3DXVECTOR3(3.0f, 3.0f, 0.0f), COLOR_GREEN, 40, 1);
-			CParticle::Create(CEffect::TEX_NONE, CParticle::TYPE_GATE, D3DXVECTOR3(m_pos.x, 50.0f, m_pos.z), D3DXVECTOR3(4.0f, 4.0f, 0.0f), COLOR_BLUE, 40, 1);
+			CParticle::Create(CEffect::TEX_NONE, CParticle::TYPE_GATE, D3DXVECTOR3(m_pos.x, m_pos.y + 50.0f, m_pos.z), D3DXVECTOR3(3.0f, 3.0f, 0.0f), COLOR_GREEN, 40, 1);
+			CParticle::Create(CEffect::TEX_NONE, CParticle::TYPE_GATE, D3DXVECTOR3(m_pos.x, m_pos.y + 50.0f, m_pos.z), D3DXVECTOR3(4.0f, 4.0f, 0.0f), COLOR_BLUE, 40, 1);
 			SetMode(MODE_HUMAN);
 		}
 
 		if (pInputJoypad->GetTrigger(JOYKEY_X) && m_Mode == MODE_HUMAN)
 		{//ÉNÉÇå^Ç…ïœå`
-			CParticle::Create(CEffect::TEX_NONE, CParticle::TYPE_GATE, D3DXVECTOR3(m_pos.x, 10.0f, m_pos.z), D3DXVECTOR3(2.0f, 2.0f, 0.0f), COLOR_GREEN, 40, 1);
-			CParticle::Create(CEffect::TEX_NONE, CParticle::TYPE_GATE, D3DXVECTOR3(m_pos.x, 10.0f, m_pos.z), D3DXVECTOR3(3.0f, 3.0f, 0.0f), COLOR_BLUE, 40, 1);
+			CParticle::Create(CEffect::TEX_NONE, CParticle::TYPE_GATE, D3DXVECTOR3(m_pos.x, m_pos.y + 10.0f, m_pos.z), D3DXVECTOR3(2.0f, 2.0f, 0.0f), COLOR_GREEN, 40, 1);
+			CParticle::Create(CEffect::TEX_NONE, CParticle::TYPE_GATE, D3DXVECTOR3(m_pos.x, m_pos.y + 10.0f, m_pos.z), D3DXVECTOR3(3.0f, 3.0f, 0.0f), COLOR_BLUE, 40, 1);
 			SetMode(MODE_SPIDER);
 		}
 		else if (pInputJoypad->GetTrigger(JOYKEY_X) && m_Mode == MODE_SPIDER)
 		{//êlå^Ç…ïœå`
-			CParticle::Create(CEffect::TEX_NONE, CParticle::TYPE_GATE, D3DXVECTOR3(m_pos.x, 50.0f, m_pos.z), D3DXVECTOR3(3.0f, 3.0f, 0.0f), COLOR_GREEN, 40, 1);
-			CParticle::Create(CEffect::TEX_NONE, CParticle::TYPE_GATE, D3DXVECTOR3(m_pos.x, 50.0f, m_pos.z), D3DXVECTOR3(4.0f, 4.0f, 0.0f), COLOR_BLUE, 40, 1);
+			CParticle::Create(CEffect::TEX_NONE, CParticle::TYPE_GATE, D3DXVECTOR3(m_pos.x, m_pos.y + 50.0f, m_pos.z), D3DXVECTOR3(3.0f, 3.0f, 0.0f), COLOR_GREEN, 40, 1);
+			CParticle::Create(CEffect::TEX_NONE, CParticle::TYPE_GATE, D3DXVECTOR3(m_pos.x, m_pos.y + 50.0f, m_pos.z), D3DXVECTOR3(4.0f, 4.0f, 0.0f), COLOR_BLUE, 40, 1);
 			SetMode(MODE_HUMAN);
 		}
 		
 		if (pInputJoypad->GetTrigger(JOYKEY_B) == true && m_Mode == MODE_HUMAN)
 		{//èeå^Ç…ïœå`
-			CParticle::Create(CEffect::TEX_NONE, CParticle::TYPE_GATE, D3DXVECTOR3(m_pos.x, 50.0f, m_pos.z), D3DXVECTOR3(3.0f, 3.0f, 0.0f), COLOR_GREEN, 40, 1);
-			CParticle::Create(CEffect::TEX_NONE, CParticle::TYPE_GATE, D3DXVECTOR3(m_pos.x, 50.0f, m_pos.z), D3DXVECTOR3(4.0f, 4.0f, 0.0f), COLOR_BLUE, 40, 1);
+			CParticle::Create(CEffect::TEX_NONE, CParticle::TYPE_GATE, D3DXVECTOR3(m_pos.x, m_pos.y + 10.0f, m_pos.z), D3DXVECTOR3(3.0f, 3.0f, 0.0f), COLOR_GREEN, 40, 1);
+			CParticle::Create(CEffect::TEX_NONE, CParticle::TYPE_GATE, D3DXVECTOR3(m_pos.x, m_pos.y + 10.0f, m_pos.z), D3DXVECTOR3(4.0f, 4.0f, 0.0f), COLOR_BLUE, 40, 1);
 			SetMode(MODE_CANNON);
 		}
 		else if (pInputJoypad->GetTrigger(JOYKEY_B) == true && m_Mode == MODE_CANNON)
 		{//êlå^Ç…ïœå`
-			CParticle::Create(CEffect::TEX_NONE, CParticle::TYPE_GATE, D3DXVECTOR3(m_pos.x, 50.0f, m_pos.z), D3DXVECTOR3(3.0f, 3.0f, 0.0f), COLOR_GREEN, 40, 1);
-			CParticle::Create(CEffect::TEX_NONE, CParticle::TYPE_GATE, D3DXVECTOR3(m_pos.x, 50.0f, m_pos.z), D3DXVECTOR3(4.0f, 4.0f, 0.0f), COLOR_BLUE, 40, 1);
+			CParticle::Create(CEffect::TEX_NONE, CParticle::TYPE_GATE, D3DXVECTOR3(m_pos.x, m_pos.y + 50.0f, m_pos.z), D3DXVECTOR3(3.0f, 3.0f, 0.0f), COLOR_GREEN, 40, 1);
+			CParticle::Create(CEffect::TEX_NONE, CParticle::TYPE_GATE, D3DXVECTOR3(m_pos.x, m_pos.y + 50.0f, m_pos.z), D3DXVECTOR3(4.0f, 4.0f, 0.0f), COLOR_BLUE, 40, 1);
 			SetMode(MODE_HUMAN);
 		}
 

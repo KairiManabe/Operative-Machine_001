@@ -47,7 +47,7 @@
 
 //マクロ定義-------------------------------------------------------------------
 #define SIZE_MINI		(D3DXVECTOR3(100.0f, 0.0f, 100.0f))
-#define SIZE_NORMAL		(D3DXVECTOR3(1000.0f, 0.0f, 1000.0f))
+#define SIZE_NORMAL	(D3DXVECTOR3(1000.0f, 0.0f, 1000.0f))
 #define MODEL_WALL		"data/MODEL/object/wall002.x"
 #define MODEL_CEILING	"data/MODEL/object/ceiling000.x"
 
@@ -63,10 +63,10 @@ CObject3D* CGame::m_pObject3D[256] = { NULL };
 CMeshField* CGame::m_pMeshField = NULL;
 CEnergy* CGame::m_pEnergy = NULL;
 CObjectX* CGame::m_apObjxWall[MAX_WALL] = { NULL };
-CObjectX* CGame::m_apObjxFloor[MAX_FLOOR] = { NULL }; 
+CObjectX* CGame::m_apObjxFloor[MAX_FLOOR] = { NULL };
 CObjectX* CGame::m_apObjxItem[MAX_ITEM] = { NULL };
 CObjectX* CGame::m_apObjxCore[MAX_CORE] = { NULL };
-CWall* CGame::m_pWall[10] = { NULL }; 
+CWall* CGame::m_pWall[10] = { NULL };
 CField* CGame::m_pField = NULL;
 CTarget* CGame::m_pTarget[MAX_TARGET] = { NULL };
 CCrosshair* CGame::m_pCrosshair = NULL;
@@ -84,9 +84,9 @@ int CGame::m_nItemGetCount = 0;
 //コンストラクタ
 CGame::CGame() :CScene(CScene::MODE_GAME)
 {
-	m_nCntWall = 0;
-	m_nCntModelWall = 0;
-	m_nCntModelFloor = 0;
+    m_nCntWall = 0;
+    m_nCntModelWall = 0;
+    m_nCntModelFloor = 0;
 }
 
 //=============================================================================
@@ -99,139 +99,146 @@ CGame::~CGame()
 //初期化
 void CGame::Init(void)
 {
-	m_nClearTime = 0; 
-	m_nCntItem = 0;
-	m_nItemGetCount = 0;
+    m_nClearTime = 0;
+    m_nCntItem = 0;
+    m_nCntCore = 0;
+    m_nItemGetCount = 0;
 
-	//カメラ情報の初期化
-	CManager::GetCamera()->SetAll(D3DXVECTOR3(0.0f, CAMERA_ANGLE_PY, -700.0f - CAMERA_ANGLE_PZ),
-		D3DXVECTOR3(0.0f, 30.0f, -950.0f),
-		D3DXVECTOR3(0.0f, 1.0f, 0.0f),
-		D3DXVECTOR3(0.0f, 0.0f, 0.0f));
+    // 前回のステージ情報が残らないようにコア配列を初期化
+    for (int nCntCore = 0; nCntCore < MAX_CORE; ++nCntCore)
+    {
+        m_apObjxCore[nCntCore] = NULL;
+    }
 
-	//各テクスチャの生成
-	CEffect::Load();
-	CBullet::Load();
-	CNumber::Load();
-	CRange::Load();
+    //カメラ情報の初期化
+    CManager::GetCamera()->SetAll(D3DXVECTOR3(0.0f, CAMERA_ANGLE_PY, -700.0f - CAMERA_ANGLE_PZ),
+        D3DXVECTOR3(0.0f, 30.0f, -950.0f),
+        D3DXVECTOR3(0.0f, 1.0f, 0.0f),
+        D3DXVECTOR3(0.0f, 0.0f, 0.0f));
 
-	if (m_pPause == NULL)
-	{
-		m_pPause = new CPause;
-		if (m_pPause != NULL)
-		{
-			m_pPause->Init();
-		}
-	}
+    //各テクスチャの生成
+    CEffect::Load();
+    CBullet::Load();
+    CNumber::Load();
+    CRange::Load();
 
-	//BGM再生
-	CSound::PlaySound(CSound::SOUND_LABEL_GAMEBGM);
+    if (m_pPause == NULL)
+    {
+        m_pPause = new CPause;
+        if (m_pPause != NULL)
+        {
+            m_pPause->Init();
+        }
+    }
 
-	//UI・タイマー（3分 = 180秒）
-	m_pEnergy = CEnergy::Create("data\\TEXTURE\\UI\\energy001.png", D3DXVECTOR3(20.0f, 3.0f, 0.0f), D3DXVECTOR3(MAX_ENERGY, 40.0f, 0.0f), COLOR_NORMAL);
-	CTextureUI::Create("data\\TEXTURE\\UI\\timer001.png", D3DXVECTOR3(1020.0f, 0.0f, 0.0f), D3DXVECTOR3(120.0f, 60.0f, 0.0f), COLOR_RED);
-	m_pTimer = CTimer::Create(D3DXVECTOR3(1240.0f, 0.0f, 0.0f), D3DXVECTOR3(30.0f, 60.0f, 0.0f), COLOR_NORMAL, 30, 4, 180);
+    //BGM再生
+    CSound::PlaySound(CSound::SOUND_LABEL_GAMEBGM);
 
-	//クロスヘアUIの生成
-	m_pCrosshair = CCrosshair::Create(CENTER_2DPOS, D3DXVECTOR3(20.0f, 20.0f, 0.0f), COLOR_NONE);
+    //UI・タイマー（3分 = 180秒）
+    m_pEnergy = CEnergy::Create("data\\TEXTURE\\UI\\energy001.png", D3DXVECTOR3(20.0f, 3.0f, 0.0f), D3DXVECTOR3(MAX_ENERGY, 40.0f, 0.0f), COLOR_NORMAL);
+    CTextureUI::Create("data\\TEXTURE\\UI\\timer001.png", D3DXVECTOR3(1020.0f, 0.0f, 0.0f), D3DXVECTOR3(120.0f, 60.0f, 0.0f), COLOR_RED);
+    m_pTimer = CTimer::Create(D3DXVECTOR3(1240.0f, 0.0f, 0.0f), D3DXVECTOR3(30.0f, 60.0f, 0.0f), COLOR_NORMAL, 30, 4, 180);
 
-	LoadObject("data/SCRIPT/stage000.txt");
-	
-	//Stage専用コントローラー
-	CStageController::Create();
+    //クロスヘアUIの生成
+    m_pCrosshair = CCrosshair::Create(CENTER_2DPOS, D3DXVECTOR3(20.0f, 20.0f, 0.0f), COLOR_NONE);
+
+    LoadObject("data/SCRIPT/stage000.txt");
+
+    //Stage専用コントローラー
+    CStageController::Create();
 }
 
 //=============================================================================
 //終了
 void CGame::Uninit(void)
 {
-	if (m_pPause != NULL)
-	{//終了、NULLにする
-		m_pPause->Uninit();
-		delete m_pPause;
-		m_pPause = NULL;
-	}
+    if (m_pPause != NULL)
+    {//終了、NULLにする
+        m_pPause->Uninit();
+        delete m_pPause;
+        m_pPause = NULL;
+    }
 
-	//配列数を取得
-	int nWallNum = sizeof(m_apObjxWall) / sizeof(m_apObjxWall[0]);
+    //配列数を取得
+    int nWallNum = sizeof(m_apObjxWall) / sizeof(m_apObjxWall[0]);
 
-	for (int nCntWall = 0; nCntWall < nWallNum; nCntWall++)
-	{//NULLにする
-		m_apObjxWall[nCntWall] = NULL;
-	}
+    for (int nCntWall = 0; nCntWall < nWallNum; nCntWall++)
+    {//NULLにする
+        m_apObjxWall[nCntWall] = NULL;
+    }
 
-	//配列数を取得
-	int nFloorNum = sizeof(m_apObjxFloor) / sizeof(m_apObjxFloor[0]);
+    //配列数を取得
+    int nFloorNum = sizeof(m_apObjxFloor) / sizeof(m_apObjxFloor[0]);
 
-	for (int nCntFloor = 0; nCntFloor < nFloorNum; nCntFloor++)
-	{//NULLにする
-		m_apObjxFloor[nCntFloor] = NULL;
-	}
+    for (int nCntFloor = 0; nCntFloor < nFloorNum; nCntFloor++)
+    {//NULLにする
+        m_apObjxFloor[nCntFloor] = NULL;
+    }
 
-	//配列数を取得
-	int nItemNum = sizeof(m_apObjxItem) / sizeof(m_apObjxItem[0]);
+    //配列数を取得
+    int nItemNum = sizeof(m_apObjxItem) / sizeof(m_apObjxItem[0]);
 
-	for (int nCntItem = 0; nCntItem < nItemNum; nCntItem++)
-	{//NULLにする
-		m_apObjxItem[nCntItem] = NULL;
-	}
-	m_nCntItem = 0;
-	m_nItemGetCount = 0;
+    for (int nCntItem = 0; nCntItem < nItemNum; nCntItem++)
+    {//NULLにする
+        m_apObjxItem[nCntItem] = NULL;
+    }
+    m_nCntItem = 0;
+    m_nItemGetCount = 0;
 
-	//配列数を取得
-	int nCoreNum = sizeof(m_apObjxCore) / sizeof(m_apObjxCore[0]);
+    // コア配列も消去して、次回ステージ開始時に残らないようにする
+    int nCoreNum = sizeof(m_apObjxCore) / sizeof(m_apObjxCore[0]);
+    for (int nCntCore = 0; nCntCore < nCoreNum; ++nCntCore)
+    {
+        m_apObjxCore[nCntCore] = NULL;
+    }
+    m_nCntCore = 0;
 
-	for (int nCntCoreNum = 0; nCntCoreNum < nCoreNum; nCntCoreNum++)
-	{//NULLにする
-		m_apObjxCore[nCntCoreNum] = NULL;
-	}
+    //BGMを停止
+    CSound::StopSound(CSound::SOUND_LABEL_GAMEBGM);
 
-	//BGMを停止
-	CSound::StopSound(CSound::SOUND_LABEL_GAMEBGM);
+    //すべて破棄
+    CObject::ReleaseAll();
 
-	//すべて破棄
-	CObject::ReleaseAll();
-
-	//各テクスチャの破棄
-	CNumber::Unload();
-	CBullet::Unload();
-	CEffect::Unload();
+    //各テクスチャの破棄
+    CNumber::Unload();
+    CBullet::Unload();
+    CEffect::Unload();
 }
 
 //=============================================================================
 //更新
 void CGame::Update(void)
 {
-	//キー入力
-	CInputKeyboard* pInputKey = CManager::GetInputKeyboard();
+    //キー入力
+    CInputKeyboard* pInputKey = CManager::GetInputKeyboard();
 
-	//フェードを取得
-	CFade* pFade = CManager::GetFade();
+    //フェードを取得
+    CFade* pFade = CManager::GetFade();
 
-	if (m_pPause != NULL)
-	{//ポーズのアップデート
-		m_pPause->Update();
-	}
+    if (m_pPause != NULL)
+    {//ポーズのアップデート
+        m_pPause->Update();
+    }
 
-	CManager::GetDebugproc()->PrintDebugProc("\nターゲットの数:%d\n", m_nCntTraget);
+    CManager::GetDebugproc()->PrintDebugProc("\nターゲットの数:%d\n", m_nCntTraget);
 }
 
 int CGame::GetClearTime(void)
 {
-	return m_nClearTime;
+    return m_nClearTime;
 }
 
 void CGame::RecordClearTime(void)
 {
-	if (m_pTimer == NULL)
-	{
-		return;
-	}
-	m_nClearTime = 180 - m_pTimer->GetTimer();
-	if (m_nClearTime < 1)
-	{
-		m_nClearTime = 1;
-	}
+    if (m_pTimer == NULL)
+    {
+        return;
+    }
+    m_nClearTime = 180 - m_pTimer->GetTimer();
+    if (m_nClearTime < 1)
+    {
+        m_nClearTime = 1;
+    }
 }
 
 //=============================================================================
@@ -244,492 +251,426 @@ void CGame::Draw(void)
 //CGame 内の人間減算・配列整理処理
 void CGame::SubTarget(CTarget* pTarget)
 {
-	if (pTarget == NULL) return;
+    if (pTarget == NULL) return;
 
-	for (int nCntIdx = 0; nCntIdx < m_nCntTraget; nCntIdx++)
-	{
-		if (m_pTarget[nCntIdx] == pTarget)
-		{
-			//削除対象の場所に配列の「最後尾の要素」を上書きして詰める
-			m_pTarget[nCntIdx] = m_pTarget[m_nCntTraget - 1];
-			m_pTarget[m_nCntTraget - 1] = NULL;		//旧末尾をNULL化
-			m_nCntTraget--;                         //要素数を減らす
-			break;
-		}
-	}
+    for (int nCntIdx = 0; nCntIdx < m_nCntTraget; nCntIdx++)
+    {
+        if (m_pTarget[nCntIdx] == pTarget)
+        {
+            //削除対象の場所に配列の「最後尾の要素」を上書きして詰める
+            m_pTarget[nCntIdx] = m_pTarget[m_nCntTraget - 1];
+            m_pTarget[m_nCntTraget - 1] = NULL;
+            m_nCntTraget--;
+            break;
+        }
+    }
 }
 
 //=============================================================================
 //回収済みアイテムを配列から削除する
 void CGame::SubItem(CObjectX* pItem)
 {
-	if (pItem == NULL) return;
+    if (pItem == NULL) return;
 
-	for (int nCntItem = 0; nCntItem < m_nCntItem; nCntItem++)
-	{
-		if (m_apObjxItem[nCntItem] == pItem)
-		{
-			//末尾のアイテムを削除位置に移動
-			m_apObjxItem[nCntItem] = m_apObjxItem[m_nCntItem - 1];
-			m_apObjxItem[m_nCntItem - 1] = NULL;
-
-			//配列の数を減らす
-			m_nCntItem--;
-			break;
-		}
-	}
+    for (int nCntItem = 0; nCntItem < m_nCntItem; nCntItem++)
+    {
+        if (m_apObjxItem[nCntItem] == pItem)
+        {
+            //末尾のアイテムを削除位置に移動
+            m_apObjxItem[nCntItem] = m_apObjxItem[m_nCntItem - 1];
+            m_apObjxItem[m_nCntItem - 1] = NULL;
+            m_nCntItem--;
+            break;
+        }
+    }
 }
 
 //=============================================================================
-//回収済みアイテムを配列から削除する
+//破壊済みコアを配列から削除する
 void CGame::SubCore(CObjectX* pCore)
 {
-	if (pCore == NULL) return;
+    if (pCore == NULL) return;
 
-	for (int nCntCore = 0; nCntCore < m_nCntCore; nCntCore++)
-	{
-		if (m_apObjxCore[nCntCore] == pCore)
-		{
-			//末尾のコアを削除位置に移動
-			m_apObjxCore[nCntCore] = m_apObjxCore[m_nCntCore - 1];
-			m_apObjxCore[m_nCntCore - 1] = NULL;
-
-			//配列の数を減らす
-			m_nCntCore--;
-			break;
-		}
-	}
+    for (int nCntCore = 0; nCntCore < m_nCntCore; nCntCore++)
+    {
+        if (m_apObjxCore[nCntCore] == pCore)
+        {
+            //末尾のコアを削除位置に移動
+            m_apObjxCore[nCntCore] = m_apObjxCore[m_nCntCore - 1];
+            m_apObjxCore[m_nCntCore - 1] = NULL;
+            m_nCntCore--;
+            break;
+        }
+    }
 }
 
 //=============================================================================
 //オブジェクトファイルの読み込み
 HRESULT CGame::LoadObject(const std::string& fileName)
 {
-	FILE* pFile = fopen(fileName.c_str(), "r");
+    FILE* pFile = fopen(fileName.c_str(), "r");
 
-	if (pFile == NULL)
-	{//読み込み失敗
-		return E_FAIL;
-	}
+    if (pFile == NULL)
+    {//読み込み失敗
+        return E_FAIL;
+    }
 
-	static char aStr[MAX_STRING] = {};		    //文字列読み込み
-	static char aStrCpy[MAX_STRING] = {};	    //文字列複製(整理)
-	static char* pStart = NULL;				    //文字列開始位置
-	static char aObjPath[FILE_MAX] = {};		//モデルのファイル名読み込み
-	static char aTexPath[FILE_MAX] = {};		//テクスチャファイル名読み込み
-	static char aModelType[FILE_MAX] = {};		//モデルタイプ名読み込み
-	int nIdx = 0;								//モデルのインデックス読み込み
-	int nParent = 0;							//モデルの親インデックス読み込み
+    static char aStr[MAX_STRING] = {};
+    static char aStrCpy[MAX_STRING] = {};
+    static char* pStart = NULL;
+    static char aObjPath[FILE_MAX] = {};
+    static char aTexPath[FILE_MAX] = {};
+    static char aModelType[FILE_MAX] = {};
+    int nIdx = 0;
+    int nParent = 0;
 
-	enum
-	{//ローカルタイプ
-		OBJECT_TYPE_PLAYER = 0,
-		OBJECT_TYPE_FIELD,
-		OBJECT_TYPE_WALL,
-		OBJECT_TYPE_TARGET,
-		OBJECT_TYPE_MODELWALL,
-		OBJECT_TYPE_MODEL,
-		OBJECT_TYPE_MODELFLOOR,
-		OBJECT_TYPE_ITEM,
-		OBJECT_TYPE_CORE
-	};
+    enum
+    {//ローカルタイプ
+        OBJECT_TYPE_PLAYER = 0,
+        OBJECT_TYPE_FIELD,
+        OBJECT_TYPE_WALL,
+        OBJECT_TYPE_TARGET,
+        OBJECT_TYPE_MODELWALL,
+        OBJECT_TYPE_MODEL,
+        OBJECT_TYPE_MODELFLOOR,
+        OBJECT_TYPE_ITEM,
+        OBJECT_TYPE_CORE
+    };
 
-	int type = -1;
-	D3DXVECTOR3 pos = { 0.0f,0.0f,0.0f };		//位置読み込み
-	D3DXVECTOR3 size = { 0.0f,0.0f,0.0f };		//サイズ読み込み
-	D3DXVECTOR3 rot = { 0.0f,0.0f,0.0f };
-	int ObjXCount = 1;
-	float ObjXSpacing = 0.0f;
-	D3DXVECTOR3 ObjXDirection = { 0.0f,0.0f,0.0f };		//向き読み込み
-	int nCntFileName = 0;						//ファイル名カウント
-	int nCntModel = 0;							//モデル数
-	int nLoadedObjects = 0;
+    int type = -1;
+    D3DXVECTOR3 pos = { 0.0f,0.0f,0.0f };
+    D3DXVECTOR3 size = { 0.0f,0.0f,0.0f };
+    D3DXVECTOR3 rot = { 0.0f,0.0f,0.0f };
+    int ObjXCount = 1;
+    float ObjXSpacing = 0.0f;
+    D3DXVECTOR3 ObjXDirection = { 0.0f,0.0f,0.0f };
+    int nCntFileName = 0;
+    int nCntModel = 0;
+    int nLoadedObjects = 0;
 
-	while (true)
-	{
-		memset(aStr, 0, sizeof(aStr));			//文字列クリア
-		(void)fgets(aStr, sizeof(aStr), pFile);	//一列読み込み
+    while (true)
+    {
+        memset(aStr, 0, sizeof(aStr));
+        (void)fgets(aStr, sizeof(aStr), pFile);
+        if (strstr(aStr, LOAD_START) != NULL)
+        {
+            break;
+        }
+        if (feof(pFile) != NULL)
+        {
+            fclose(pFile);
+            return E_FAIL;
+        }
+    }
 
-		if (strstr(aStr, LOAD_START) != NULL)
-		{//LOAD_STARTを読み込めば読み込み開始
-			break;
-		}
+    while (true)
+    {
+        memset(aStr, 0, sizeof(aStr));
+        memset(aStrCpy, 0, sizeof(aStrCpy));
+        (void)fgets(aStr, sizeof(aStr), pFile);
+        LoadEnableString(&aStrCpy[0], &aStr[0]);
+        if (strstr(aStr, LOAD_NUMMODEL))
+        {
+            if ((pStart = strchr(aStr, '=')) == NULL)
+            {
+                continue;
+            }
+            (void)sscanf(pStart + 1, "%d", &nCntModel);
+            break;
+        }
+    }
 
-		if (feof(pFile) != NULL)
-		{//読み込み失敗
-			return E_FAIL;
-		}
-	}
+    while (true)
+    {
+        memset(aStr, 0, sizeof(aStr));
+        memset(aStrCpy, 0, sizeof(aStrCpy));
+        (void)fgets(aStr, sizeof(aStr), pFile);
+        LoadEnableString(&aStrCpy[0], &aStr[0]);
 
-	while (true)
-	{
-		memset(aStr, 0, sizeof(aStr));				//文字列クリア
-		memset(aStrCpy, 0, sizeof(aStrCpy));		//コピーもクリア
-		(void)fgets(aStr, sizeof(aStr), pFile);		//一列読み込み
-		LoadEnableString(&aStrCpy[0], &aStr[0]);	//有効文字だけ抜き取って複製
+        if (strstr(aStr, LOAD_OBJECT))
+        {
+            while (true)
+            {
+                if (nLoadedObjects >= nCntModel)
+                {
+                    break;
+                }
 
-		if (strstr(aStr, LOAD_NUMMODEL))
-		{//NUM_MODELを読み込んだ
-			if ((pStart = strchr(aStr, '=')) == NULL)
-			{
-				continue;
-			}
+                memset(aStr, 0, sizeof(aStr));
+                memset(aStrCpy, 0, sizeof(aStrCpy));
+                (void)fgets(aStr, sizeof(aStr), pFile);
+                LoadEnableString(&aStrCpy[0], &aStr[0]);
+                if (strstr(aStr, "WALL_COUNT") != NULL)
+                {
+                    if ((pStart = strchr(aStr, '=')) != NULL)
+                    {
+                        (void)sscanf(pStart + 1, "%d", &ObjXCount);
+                    }
+                    continue;
+                }
+                if (strstr(aStr, "WALL_DIRECTION") != NULL)
+                {
+                    if ((pStart = strchr(aStr, '=')) != NULL)
+                    {
+                        (void)sscanf(pStart + 1, "%f %f %f", &ObjXDirection.x, &ObjXDirection.y, &ObjXDirection.z);
+                    }
+                    continue;
+                }
+                if (strstr(aStr, "WALL_SPACING") != NULL)
+                {
+                    if ((pStart = strchr(aStr, '=')) != NULL)
+                    {
+                        (void)sscanf(pStart + 1, "%f", &ObjXSpacing);
+                    }
+                    continue;
+                }
+                if (strstr(aStr, LOAD_TYPE))
+                {
+                    if ((pStart = strchr(aStr, '=')) == NULL)
+                    {
+                        continue;
+                    }
+                    (void)sscanf(pStart + 1, "%d", &type);
+                    continue;
+                }
+                if (strstr(aStr, LOAD_MODELKIND))
+                {
+                    if ((pStart = strchr(aStr, '=')) == NULL)
+                    {
+                        continue;
+                    }
+                    (void)sscanf(pStart + 1, "%s", &aModelType);
+                }
+                if (strstr(aStr, LOAD_OBJECTFILE))
+                {
+                    if ((pStart = strchr(aStr, '=')) == NULL)
+                    {
+                        continue;
+                    }
+                    (void)sscanf(pStart + 1, "%s", &aObjPath);
+                }
+                if (strstr(aStr, LOAD_TEXTUREFILE))
+                {
+                    if ((pStart = strchr(aStr, '=')) == NULL)
+                    {
+                        continue;
+                    }
+                    (void)sscanf(pStart + 1, "%s", &aTexPath);
+                }
+                if (strstr(aStr, LOAD_POS))
+                {
+                    if ((pStart = strchr(aStr, '=')) == NULL)
+                    {
+                        continue;
+                    }
+                    (void)sscanf(pStart + 1, "%f %f %f", &pos.x, &pos.y, &pos.z);
+                    continue;
+                }
+                if (strstr(aStr, LOAD_SIZE))
+                {
+                    if ((pStart = strchr(aStr, '=')) == NULL)
+                    {
+                        continue;
+                    }
+                    (void)sscanf(pStart + 1, "%f %f %f", &size.x, &size.y, &size.z);
+                    continue;
+                }
+                if (strstr(aStr, LOAD_ROT))
+                {
+                    if ((pStart = strchr(aStr, '=')) == NULL)
+                    {
+                        continue;
+                    }
+                    (void)sscanf(pStart + 1, "%f %f %f", &rot.x, &rot.y, &rot.z);
+                    continue;
+                }
 
-			(void)sscanf(pStart + 1, "%d", &nCntModel);
+                if (strcmp(aStrCpy, LOAD_OBJECTEND) == 0)
+                {
+                    switch (type)
+                    {
+                    case OBJECT_TYPE_PLAYER:
+                        LoadPlayer(pos, rot, size);
+                        break;
+                    case OBJECT_TYPE_FIELD:
+                        LoadField(aTexPath, pos, size, rot);
+                        break;
+                    case OBJECT_TYPE_WALL:
+                        LoadWall(aTexPath, pos, size, rot);
+                        break;
+                    case OBJECT_TYPE_TARGET:
+                        LoadTarget(pos, rot);
+                        break;
+                    case OBJECT_TYPE_MODELWALL:
+                    case OBJECT_TYPE_MODELFLOOR:
+                    {
+                        const CObjectX::TYPE objType = (type == OBJECT_TYPE_MODELFLOOR) ? CObjectX::TYPE_FLOOR : CObjectX::TYPE_WALL;
+                        for (int ObjXIndex = 0; ObjXIndex < ObjXCount && m_nCntModelWall < MAX_WALL; ++ObjXIndex)
+                        {
+                            D3DXVECTOR3 ObjXPos = pos;
+                            ObjXPos.x += ObjXDirection.x * ObjXSpacing * ObjXIndex;
+                            ObjXPos.y += ObjXDirection.y * ObjXSpacing * ObjXIndex;
+                            ObjXPos.z += ObjXDirection.z * ObjXSpacing * ObjXIndex;
+                            LoadObjectX(objType, aObjPath, ObjXPos, rot, size);
+                        }
+                    }
+                    break;
+                    case OBJECT_TYPE_ITEM:
+                    {
+                        for (int ObjXIndex = 0; ObjXIndex < ObjXCount && m_nCntItem < MAX_ITEM; ++ObjXIndex)
+                        {
+                            D3DXVECTOR3 ObjXPos = pos;
+                            ObjXPos.x += ObjXDirection.x * ObjXSpacing * ObjXIndex;
+                            ObjXPos.y += ObjXDirection.y * ObjXSpacing * ObjXIndex;
+                            ObjXPos.z += ObjXDirection.z * ObjXSpacing * ObjXIndex;
+                            LoadObjectX(CObjectX::TYPE_ITEM, aObjPath, ObjXPos, rot, size);
+                        }
+                    }
+                    break;
+                    case OBJECT_TYPE_CORE:
+                    {
+                        for (int ObjXIndex = 0; ObjXIndex < ObjXCount && m_nCntCore < MAX_CORE; ++ObjXIndex)
+                        {
+                            D3DXVECTOR3 ObjXPos = pos;
+                            ObjXPos.x += ObjXDirection.x * ObjXSpacing * ObjXIndex;
+                            ObjXPos.y += ObjXDirection.y * ObjXSpacing * ObjXIndex;
+                            ObjXPos.z += ObjXDirection.z * ObjXSpacing * ObjXIndex;
+                            LoadObjectX(CObjectX::TYPE_CORE, aObjPath, ObjXPos, rot, size);
+                        }
+                    }
+                    break;
+                    }
 
-			break;
-		}
-	}
+                    nLoadedObjects++;
+                    memset(&pos, NULL, sizeof(D3DXVECTOR3));
+                    memset(&size, NULL, sizeof(D3DXVECTOR3));
+                    memset(&rot, NULL, sizeof(D3DXVECTOR3));
+                    ObjXCount = 1;
+                    ObjXSpacing = 0.0f;
+                    ObjXDirection = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
+                    nIdx = 0;
+                    nParent = 0;
+                    type = -1;
+                    break;
+                }
+            }
+        }
 
-	while (true)
-	{
-		memset(aStr, 0, sizeof(aStr));				//文字列クリア
-		memset(aStrCpy, 0, sizeof(aStrCpy));		//コピーもクリア
-		(void)fgets(aStr, sizeof(aStr), pFile);		//一列読み込み
-		LoadEnableString(&aStrCpy[0], &aStr[0]);	//有効文字だけ抜き取って複製
+        if (strcmp(aStrCpy, LOAD_END) == 0)
+        {
+            fclose(pFile);
+            break;
+        }
+    }
 
-		if (strstr(aStr, LOAD_OBJECT))
-		{//onjectsetを読み込んだ
-			while (true)
-			{
-				if (nLoadedObjects >= nCntModel)
-				{//最大数より多くなったら
-					break;
-				}
-
-				memset(aStr, 0, sizeof(aStr));				//文字列クリア
-				memset(aStrCpy, 0, sizeof(aStrCpy));		//コピーもクリア
-				(void)fgets(aStr, sizeof(aStr), pFile);		//一列読み込み
-				LoadEnableString(&aStrCpy[0], &aStr[0]);
-				if (strstr(aStr, "WALL_COUNT") != NULL)
-				{
-					if ((pStart = strchr(aStr, '=')) != NULL)
-					{
-						(void)sscanf(pStart + 1, "%d", &ObjXCount);
-					}
-					continue;
-				}
-
-				if (strstr(aStr, "WALL_DIRECTION") != NULL)
-				{
-					if ((pStart = strchr(aStr, '=')) != NULL)
-					{
-						(void)sscanf(pStart + 1, "%f %f %f", &ObjXDirection.x, &ObjXDirection.y, &ObjXDirection.z);
-					}
-					continue;
-				}
-
-				if (strstr(aStr, "WALL_SPACING") != NULL)
-				{
-					if ((pStart = strchr(aStr, '=')) != NULL)
-					{
-						(void)sscanf(pStart + 1, "%f", &ObjXSpacing);
-					}
-					continue;
-				}	//有効文字だけ抜き取って複製
-
-				if (strstr(aStr, LOAD_TYPE))
-				{//TYPEを読み込んだ
-					if ((pStart = strchr(aStr, '=')) == NULL)
-					{
-						continue;
-					}
-
-					(void)sscanf(pStart + 1, "%d", &type);
-					continue;
-				}
-
-				if (strstr(aStr, LOAD_MODELKIND))
-				{//モデルのタイプ名を読み込んだ
-					if ((pStart = strchr(aStr, '=')) == NULL)
-					{
-						continue;
-					}
-
-					(void)sscanf(pStart + 1, "%s", &aModelType);
-				}
-
-				if (strstr(aStr, LOAD_OBJECTFILE))
-				{//MODEL_FILENAMEを読み込んだ
-
-					if ((pStart = strchr(aStr, '=')) == NULL)
-					{
-						continue;
-					}
-
-					(void)sscanf(pStart + 1, "%s", &aObjPath);
-				}
-
-				if (strstr(aStr, LOAD_TEXTUREFILE))
-				{//MODEL_FILENAMEを読み込んだ
-
-					if ((pStart = strchr(aStr, '=')) == NULL)
-					{
-						continue;
-					}
-
-					(void)sscanf(pStart + 1, "%s", &aTexPath);
-				}
-
-				if (strstr(aStr, LOAD_POS))
-				{//POSを読み込んだ
-					if ((pStart = strchr(aStr, '=')) == NULL)
-					{
-						continue;
-					}
-
-					(void)sscanf(pStart + 1, "%f %f %f", &pos.x, &pos.y, &pos.z);
-					continue;
-				}
-
-				if (strstr(aStr, LOAD_SIZE))
-				{//SIZEを読み込んだ
-					if ((pStart = strchr(aStr, '=')) == NULL)
-					{
-						continue;
-					}
-
-					(void)sscanf(pStart + 1, "%f %f %f", &size.x, &size.y, &size.z);
-					continue;
-				}
-
-				if (strstr(aStr, LOAD_ROT))
-				{//ROTを読み込んだ
-					if ((pStart = strchr(aStr, '=')) == NULL)
-					{
-						continue;
-					}
-
-					(void)sscanf(pStart + 1, "%f %f %f", &rot.x, &rot.y, &rot.z);
-
-					continue;
-				}
-
-				if (strcmp(aStrCpy, LOAD_OBJECTEND) == 0)
-				{//END_PARTSSETを読み込んだ
-					switch (type)
-					{
-					case OBJECT_TYPE_PLAYER:
-						LoadPlayer(pos, rot, size);
-						break;
-					case OBJECT_TYPE_FIELD:
-						LoadField(aTexPath, pos, size, rot);
-						break;
-					case OBJECT_TYPE_WALL:
-						LoadWall(aTexPath, pos, size, rot);
-						break;
-					case OBJECT_TYPE_TARGET:
-						LoadTarget(pos, rot);
-						break;
-					case OBJECT_TYPE_MODELWALL:
-					case OBJECT_TYPE_MODELFLOOR:
-					{//やっていることは同じなので共通処理にする
-						const CObjectX::TYPE objType = (type == OBJECT_TYPE_MODELFLOOR) ? CObjectX::TYPE_FLOOR : CObjectX::TYPE_WALL;
-
-						for (int ObjXIndex = 0; ObjXIndex < ObjXCount && m_nCntModelWall < MAX_WALL; ++ObjXIndex)
-						{//SCRIPTの内容によってどの方向にどれだけ並べるかを決定
-							D3DXVECTOR3 ObjXPos = pos;
-							ObjXPos.x += ObjXDirection.x * ObjXSpacing * ObjXIndex;
-							ObjXPos.y += ObjXDirection.y * ObjXSpacing * ObjXIndex;
-							ObjXPos.z += ObjXDirection.z * ObjXSpacing * ObjXIndex;
-							LoadObjectX(objType, aObjPath, ObjXPos, rot, size);
-						}
-					}
-					break;
-					case OBJECT_TYPE_ITEM:
-					{
-						for (int ObjXIndex = 0; ObjXIndex < ObjXCount && m_nCntItem < MAX_ITEM; ++ObjXIndex)
-						{//SCRIPTの内容によってどの方向にどれだけ並べるかを決定
-							D3DXVECTOR3 ObjXPos = pos;
-							ObjXPos.x += ObjXDirection.x * ObjXSpacing * ObjXIndex;
-							ObjXPos.y += ObjXDirection.y * ObjXSpacing * ObjXIndex;
-							ObjXPos.z += ObjXDirection.z * ObjXSpacing * ObjXIndex;
-							LoadObjectX(CObjectX::TYPE_ITEM, aObjPath, ObjXPos, rot, size);
-						}
-					}
-					break;
-					case OBJECT_TYPE_CORE:
-					{
-						for (int ObjXIndex = 0; ObjXIndex < ObjXCount && m_nCntItem < MAX_ITEM; ++ObjXIndex)
-						{//SCRIPTの内容によってどの方向にどれだけ並べるかを決定
-							D3DXVECTOR3 ObjXPos = pos;
-							ObjXPos.x += ObjXDirection.x * ObjXSpacing * ObjXIndex;
-							ObjXPos.y += ObjXDirection.y * ObjXSpacing * ObjXIndex;
-							ObjXPos.z += ObjXDirection.z * ObjXSpacing * ObjXIndex;
-							LoadObjectX(CObjectX::TYPE_CORE, aObjPath, ObjXPos, rot, size);
-						}
-					}
-					break;
-					}
-
-					nLoadedObjects++;
-
-					//値をクリア
-					memset(&pos, NULL, sizeof(D3DXVECTOR3));
-					memset(&size, NULL, sizeof(D3DXVECTOR3));
-					memset(&rot, NULL, sizeof(D3DXVECTOR3));
-					ObjXCount = 1;
-					ObjXSpacing = 0.0f;
-					ObjXDirection = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
-					nIdx = 0;
-					nParent = 0;
-					type = -1;
-					break;
-				}
-			}
-		}
-
-		if (strcmp(aStrCpy, LOAD_END) == 0)
-		{//END_SCRIPTを読み込んだ
-			//読み込み終了
-			fclose(pFile);
-			break;
-		}
-	}
-
-	return S_OK;
+    return S_OK;
 }
 
 //=============================================================================
 //プレイヤー情報読み込み
 void CGame::LoadPlayer(D3DXVECTOR3 pos, D3DXVECTOR3 rot, D3DXVECTOR3 size)
 {
-	m_pPlayer = CPlayer::Create(pos, size);
-	CCamera* pCamera = CManager::GetCamera();
-
-	if (m_pPlayer != NULL)
-	{
-		D3DXVECTOR3 cameraRot = pCamera->GetRotation();
-
-		//プレイヤーの後ろから見る向きにする
-		cameraRot.y = rot.y - D3DX_PI;
-
-		pCamera->SetRotation(cameraRot);
-		m_pPlayer->SetRotation(rot);
-	}
+    m_pPlayer = CPlayer::Create(pos, size);
+    CCamera* pCamera = CManager::GetCamera();
+    if (m_pPlayer != NULL)
+    {
+        D3DXVECTOR3 cameraRot = pCamera->GetRotation();
+        cameraRot.y = rot.y - D3DX_PI;
+        pCamera->SetRotation(cameraRot);
+        m_pPlayer->SetRotation(rot);
+    }
 }
 
 //=============================================================================
 //床情報読み込み
 void CGame::LoadField(const char* texPath, D3DXVECTOR3 pos, D3DXVECTOR3 size, D3DXVECTOR3 rot)
 {
-	m_pField = CField::Create(texPath, pos, size, rot, CField::TYPE_FLOOR);
+    m_pField = CField::Create(texPath, pos, size, rot, CField::TYPE_FLOOR);
 }
 
 //=============================================================================
 //壁情報読み込み
 void CGame::LoadWall(const char* texPath, D3DXVECTOR3 pos, D3DXVECTOR3 size, D3DXVECTOR3 rot)
 {
-	m_pWall[m_nCntWall++] = CWall::Create(texPath, pos, size, rot);
+    m_pWall[m_nCntWall++] = CWall::Create(texPath, pos, size, rot);
 }
 
 //=============================================================================
 //ターゲット情報読み込み
 void CGame::LoadTarget(const D3DXVECTOR3 pos, const D3DXVECTOR3 rot)
 {
-	m_pTarget[m_nCntTraget++] = CTarget::Create(CTarget::TYPE_FAN, pos, rot);
+    m_pTarget[m_nCntTraget++] = CTarget::Create(CTarget::TYPE_FAN, pos, rot);
 }
 
 //=============================================================================
 //objectX情報読み込み
 void CGame::LoadObjectX(const CObjectX::TYPE type, const char* objPath, D3DXVECTOR3 pos, D3DXVECTOR3 rot, D3DXVECTOR3 scale)
 {
-	if (objPath == NULL)
-	{
-		return;
-	}
+    if (objPath == NULL)
+    {
+        return;
+    }
 
-	if (type == CObjectX::TYPE_WALL)
-	{
-		if (m_nCntModelWall < 0 || m_nCntModelWall >= MAX_WALL)
-		{
-			return;
-		}
-
-		if (m_apObjxWall[m_nCntModelWall] != NULL)
-		{
-			return;
-		}
-
-		m_apObjxWall[m_nCntModelWall] = CObjectX::Create(type, objPath, pos, rot, scale);
-		m_nCntModelWall++;
-	}
-	else if (type == CObjectX::TYPE_FLOOR)
-	{
-		if (m_nCntModelFloor < 0 || m_nCntModelFloor >= MAX_FLOOR)
-		{
-			return;
-		}
-
-		if (m_apObjxFloor[m_nCntModelFloor] != NULL)
-		{
-			return;
-		}
-
-		m_apObjxFloor[m_nCntModelFloor] = CObjectX::Create(type, objPath, pos, rot, scale);
-		m_nCntModelFloor++;
-	}
-	else if (type == CObjectX::TYPE_ITEM)
-	{
-		if (m_nCntItem < 0 || m_nCntItem >= MAX_ITEM)
-		{
-			return;
-		}
-
-		if (m_apObjxItem[m_nCntItem] != NULL)
-		{
-			return;
-		}
-
-		m_apObjxItem[m_nCntItem] = CObjectX::Create(type, objPath, pos, rot, scale);
-		m_nCntItem++;
-	}
-	else if (type == CObjectX::TYPE_CORE)
-	{
-		if (m_nCntCore < 0 || m_nCntCore >= MAX_ITEM)
-		{
-			return;
-		}
-
-		if (m_apObjxCore[m_nCntCore] != NULL)
-		{
-			return;
-		}
-
-		m_apObjxCore[m_nCntCore] = CObjectX::Create(type, objPath, pos, rot, scale);
-		m_nCntCore++;
-	}
+    if (type == CObjectX::TYPE_WALL)
+    {
+        if (m_nCntModelWall < 0 || m_nCntModelWall >= MAX_WALL) return;
+        if (m_apObjxWall[m_nCntModelWall] != NULL) return;
+        m_apObjxWall[m_nCntModelWall] = CObjectX::Create(type, objPath, pos, rot, scale);
+        m_nCntModelWall++;
+    }
+    else if (type == CObjectX::TYPE_FLOOR)
+    {
+        if (m_nCntModelFloor < 0 || m_nCntModelFloor >= MAX_FLOOR) return;
+        if (m_apObjxFloor[m_nCntModelFloor] != NULL) return;
+        m_apObjxFloor[m_nCntModelFloor] = CObjectX::Create(type, objPath, pos, rot, scale);
+        m_nCntModelFloor++;
+    }
+    else if (type == CObjectX::TYPE_ITEM)
+    {
+        if (m_nCntItem < 0 || m_nCntItem >= MAX_ITEM) return;
+        if (m_apObjxItem[m_nCntItem] != NULL) return;
+        m_apObjxItem[m_nCntItem] = CObjectX::Create(type, objPath, pos, rot, scale);
+        m_nCntItem++;
+    }
+    else if (type == CObjectX::TYPE_CORE)
+    {
+        // コア配列の容量を超えないようMAX_COREで制限する
+        if (m_nCntCore < 0 || m_nCntCore >= MAX_CORE) return;
+        if (m_apObjxCore[m_nCntCore] != NULL) return;
+        m_apObjxCore[m_nCntCore] = CObjectX::Create(type, objPath, pos, rot, scale);
+        m_nCntCore++;
+    }
 }
 
 //=============================================================================
 //有効文字抜き出し処理
 void CGame::LoadEnableString(char* aStrCpy, char* pStart)
 {
-	while (true)
-	{
-		if (*pStart == '\n')
-		{
-			pStart++;
-			continue;
-		}
-		else if (*pStart == '\t')
-		{
-			pStart++;
-			continue;
-		}
-		else if (*pStart == 0x32)
-		{
-			pStart++;
-			continue;
-		}
-		else if (*pStart == '#' || *pStart == '\0')
-		{
-			break;
-		}
-		else
-		{
-			strncat(aStrCpy, pStart, 1);
-			pStart++;
-		}
-	}
+    while (true)
+    {
+        if (*pStart == '\n')
+        {
+            pStart++;
+            continue;
+        }
+        else if (*pStart == '	')
+        {
+            pStart++;
+            continue;
+        }
+        else if (*pStart == 0x32)
+        {
+            pStart++;
+            continue;
+        }
+        else if (*pStart == '#' || *pStart == '\0')
+        {
+            break;
+        }
+        else
+        {
+            strncat(aStrCpy, pStart, 1);
+            pStart++;
+        }
+    }
 }

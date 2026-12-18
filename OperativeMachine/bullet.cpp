@@ -25,12 +25,49 @@
 #include "score.h"
 #include "target.h"
 #include "effect.h"
+#include "effectmodel.h"
 #include "particle.h"
 #include "wall.h"
 
 //静的メンバ変数宣言-----------------------------------------------------------
 int CBullet::m_nIdxTexture = -1;
 float CBullet::m_fCollisionSize = 10.0f;
+
+
+//=============================================================================
+// コア破壊時の爆発・破片生成
+static void CreateCoreExplosion(const D3DXVECTOR3& pos)
+{
+    // コアの破片を周囲へ飛ばす
+    for (int nFragment = 0; nFragment < 8; ++nFragment)
+    {
+        const float angle = D3DX_PI * 2.0f * (float)nFragment / 8.0f;
+        const float speed = 2.5f + (float)(nFragment % 3) * 0.8f;
+
+        D3DXVECTOR3 move(
+            cosf(angle) * speed,
+            3.0f + (float)(nFragment % 3),
+            sinf(angle) * speed);
+
+        // 既存の破壊モデルを使って、短時間だけ破片を表示する
+        CEffectModel::Create(
+            CEffectModel::EFFECT_BREAK,
+            "",
+            pos,
+            move,
+            75);
+    }
+
+    // 赤い粒子を発生させ、コアが爆発したことを分かりやすくする
+    CParticle::Create(
+        CEffect::TEX_CIRCLE,
+        CParticle::TYPE_GATE,
+        pos,
+        D3DXVECTOR3(32.0f, 14.0f, 0.0f),
+        COLOR_RED,
+        18,
+        16);
+}
 
 //=============================================================================
 //コンストラクタ
@@ -259,6 +296,55 @@ void CBullet::Update(void)
                 CParticle::Create(CEffect::TEX_CIRCLE, CParticle::TYPE_GATE, m_pos, D3DXVECTOR3(1.0f, 1.0f, 0.0f), COLOR_RED, 30, 2);
                 Uninit();
                 return; //壁に当たった後の処理を続けない
+            }
+        }
+
+
+        // ゲーム中は、壁や床に遮られていない位置でコアとの衝突を調べる
+        if (pScene != NULL && pScene->GetMode() == CScene::MODE_GAME)
+        {
+            CObjectX** pCores = CGame::GetCore();
+            const int coreCount = CGame::GetNumCore();
+
+            for (int nCntCore = 0; pCores != NULL && nCntCore < coreCount; ++nCntCore)
+            {
+                CObjectX* pCore = pCores[nCntCore];
+                if (pCore == NULL || pCore->GetType() != CObjectX::TYPE_CORE)
+                {
+                    continue;
+                }
+
+                // 現在のサンプル位置でコアに当たった場合
+                if (pCore->CollisionBullet(this) == true)
+                {
+                    // モデルの境界ボックス中心を爆発位置にする
+                    const D3DXVECTOR3 corePos = pCore->GetPosition();
+                    const D3DXVECTOR3 coreMin = pCore->GetMinBounds();
+                    const D3DXVECTOR3 coreMax = pCore->GetMaxBounds();
+                    const D3DXVECTOR3 coreRot = pCore->GetRotation();
+
+                    const float localCenterX = (coreMin.x + coreMax.x) * 0.5f;
+                    const float localCenterY = (coreMin.y + coreMax.y) * 0.5f;
+                    const float localCenterZ = (coreMin.z + coreMax.z) * 0.5f;
+                    const float cosine = cosf(coreRot.y);
+                    const float sine = sinf(coreRot.y);
+
+                    D3DXVECTOR3 explosionPos;
+                    explosionPos.x = corePos.x + localCenterX * cosine + localCenterZ * sine;
+                    explosionPos.y = corePos.y + localCenterY;
+                    explosionPos.z = corePos.z - localCenterX * sine + localCenterZ * cosine;
+
+                    // 管理配列から先に外し、二重に破壊されないようにする
+                    CGame::SubCore(pCore);
+                    pCore->Uninit();
+
+                    // 爆発と破片を生成
+                    CreateCoreExplosion(explosionPos);
+
+                    // コアに当たった弾も消す
+                    Uninit();
+                    return;
+                }
             }
         }
     }

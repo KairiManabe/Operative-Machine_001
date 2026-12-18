@@ -32,7 +32,7 @@ public:
     ~CNoise();
 
     //指定位置からノイズを発生させる
-    static CNoise* Create(const D3DXVECTOR3& pos);
+    static CNoise* Create(const D3DXVECTOR3& pos, const D3DXCOLOR col);
 
     HRESULT Init(D3DXVECTOR3 pos, D3DXVECTOR3 size) override;
     void Uninit(void) override;
@@ -69,6 +69,7 @@ private:
     LPDIRECT3DVERTEXBUFFER9 m_pVtxBuff;
     D3DXVECTOR3 m_pos;
     D3DXVECTOR3 m_size;
+    D3DXCOLOR m_col;
     D3DXMATRIX m_mtxWorld;
 
     float m_fCurrentRadius;

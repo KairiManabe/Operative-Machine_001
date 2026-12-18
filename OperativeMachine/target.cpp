@@ -16,6 +16,7 @@
 #include "sound.h"
 #include "color.h"
 #include "texture.h"
+#include "noise.h"
 
 #include "tutorial.h"
 #include "game.h"
@@ -508,20 +509,15 @@ void CTarget::Update(void)
 		{
 			CScene* pDeathScene = CManager::GetScene();
 
+			//ゲーム中ならターゲット数を減らす
 			if (pDeathScene != NULL &&
 				pDeathScene->GetMode() == CScene::MODE_GAME)
 			{
-				//ゲーム内のターゲット数を減らす
 				CGame::SubTarget(this);
+			}
 
-				//死亡演出終了後に爆発範囲を生成して終了
-				Vigilance();
-			}
-			else
-			{
-				//チュートリアルなどでは通常終了
-				Uninit();
-			}
+			//死亡演出終了
+			Uninit();
 		}
 		return;
 	}
@@ -816,13 +812,7 @@ void CTarget::DethTarget(void)
 
 	//円形エフェクト
 	CEffect::Create(
-		CEffect::TEX_CIRCLE,
-		flashPos,
-		D3DXVECTOR3(0.0f, 0.0f, 0.0f),
-		D3DXVECTOR3(55.0f, 55.0f, 0.0f),
-		COLOR_YELLOW,
-		8
-	);
+		CEffect::TEX_CIRCLE, flashPos, D3DXVECTOR3(0.0f, 0.0f, 0.0f), D3DXVECTOR3(55.0f, 55.0f, 0.0f), COLOR_YELLOW, 8);
 
 	//火花エフェクト
 	for (int spark = 0; spark < 18; ++spark)
@@ -839,14 +829,7 @@ void CTarget::DethTarget(void)
 		const D3DXCOLOR sparkColor =
 			(spark % 2 == 0) ? COLOR_YELLOW : COLOR_THIN_ORANGE;
 
-		CEffect::Create(
-			CEffect::TEX_DIAMOND,
-			flashPos,
-			sparkMove,
-			D3DXVECTOR3(7.0f, 34.0f, 0.0f),
-			sparkColor,
-			9
-		);
+		CEffect::Create(CEffect::TEX_DIAMOND, flashPos, sparkMove, D3DXVECTOR3(7.0f, 34.0f, 0.0f), sparkColor, 9);
 	}
 
 	//索敵範囲を削除
@@ -855,6 +838,10 @@ void CTarget::DethTarget(void)
 		m_pRange->Uninit();
 		m_pRange = NULL;
 	}
+
+	//撃破音による警戒範囲を発生させる
+	//銃を撃ったときと同じCNoiseを使用する
+	CNoise::Create(D3DXVECTOR3(m_pos.x, m_pos.y - 69.0f, m_pos.z), COLOR_YELLOW);
 }
 
 //=============================================================================

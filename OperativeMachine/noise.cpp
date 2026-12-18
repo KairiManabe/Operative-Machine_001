@@ -15,6 +15,8 @@
 #include "manager.h"
 #include "renderer.h"
 #include "texture.h"
+#include "color.h"
+
 #include "target.h"
 
 //Ã“Iƒƒ“ƒo•Ï”éŒ¾-----------------------------------------------------------
@@ -27,6 +29,7 @@ CNoise::CNoise(int nPriority) : CObject(nPriority)
     m_pVtxBuff = NULL;
     m_pos = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
     m_size = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
+    m_col = COLOR_NONE;
     D3DXMatrixIdentity(&m_mtxWorld);
 
     m_fCurrentRadius = 0.0f;
@@ -55,7 +58,7 @@ CNoise::~CNoise()
 
 //=============================================================================
 //¶¬
-CNoise* CNoise::Create(const D3DXVECTOR3& pos)
+CNoise* CNoise::Create(const D3DXVECTOR3& pos, const D3DXCOLOR col)
 {
     CTexture* pTexture = CManager::GetTexture();
     if (pTexture == NULL)
@@ -81,6 +84,8 @@ CNoise* CNoise::Create(const D3DXVECTOR3& pos)
         pNoise->Uninit();
         return NULL;
     }
+
+    pNoise->m_col = col;
 
     return pNoise;
 }

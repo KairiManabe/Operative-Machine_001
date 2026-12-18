@@ -156,7 +156,7 @@ CBullet* CBullet::Create(D3DXVECTOR3 pos, D3DXVECTOR3 size, D3DXVECTOR3 move, co
 
     if (pPlayer != NULL)
     {
-        CNoise::Create(pPlayer->GetPosition());
+        CNoise::Create(pPlayer->GetPosition(), COLOR_RED);
     }
 
     return pBullet;

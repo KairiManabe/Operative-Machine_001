@@ -194,41 +194,23 @@ static bool GetObjectXRayCache(CObjectX* pObject, OBJECTX_RAY_CACHE** ppCache)
 	return true;
 }
 
-//モデル壁のワールド変換後のレイを、頂点範囲の箱に対して判定する。
-static bool RayIntersectsObjectXBounds(CObjectX* pWall, const D3DXVECTOR3& rayStart,
-	const D3DXVECTOR3& rayEnd, float* pOutDistance)
+//キャッシュ済みの変換情報を使って、モデル壁・床へのレイ判定を行う。
+//同じオブジェクトに複数方向のレイを当てる場合、キャッシュ検索を共有できる。
+static bool RayIntersectsObjectXBoundsCached(OBJECTX_RAY_CACHE* pCache,
+	const D3DXVECTOR3& rayStart, const D3DXVECTOR3& rayEnd, float* pOutDistance)
 {
-	if (pWall == NULL)
+	if (pCache == NULL || pCache->pObject == NULL)
 	{
 		return false;
 	}
 
-	OBJECTX_RAY_CACHE temporaryCache;
-	OBJECTX_RAY_CACHE* pCache = NULL;
-	if (!GetObjectXRayCache(pWall, &pCache))
-	{
-		//キャッシュ容量を超えた場合も、従来と同じ計算で判定する。
-		temporaryCache.pObject = pWall;
-		temporaryCache.pos = pWall->GetPosition();
-		temporaryCache.rot = pWall->GetRotation();
-		temporaryCache.minBounds = pWall->GetMinBounds();
-		temporaryCache.maxBounds = pWall->GetMaxBounds();
-		D3DXMATRIX rotation;
-		D3DXMatrixRotationYawPitchRoll(&rotation, temporaryCache.rot.y, temporaryCache.rot.x, temporaryCache.rot.z);
-		D3DXMatrixTranspose(&temporaryCache.inverseRotation, &rotation);
-		BuildObjectXWorldBounds(&temporaryCache, rotation);
-		pCache = &temporaryCache;
-	}
-
-	//ワールド境界箱で先に除外する。大半の壁・床はレイから離れているため、
-	//交差しないオブジェクトに対する座標変換とローカル判定を省略できる。
+	//ワールド境界箱で先に除外する。交差しない場合は座標変換を省略する。
 	if (!RayOverlapsWorldBounds(rayStart, rayEnd, pCache->worldMin, pCache->worldMax))
 	{
 		return false;
 	}
 
 	//回転行列は直交行列なので、逆行列の代わりに転置行列を使う。
-	//キャッシュした逆回転行列で、レイをオブジェクトのローカル座標へ戻す。
 	const D3DXVECTOR3 relativeStart = rayStart - pCache->pos;
 	const D3DXVECTOR3 relativeEnd = rayEnd - pCache->pos;
 	D3DXVECTOR3 localStart, localEnd;
@@ -243,7 +225,6 @@ static bool RayIntersectsObjectXBounds(CObjectX* pWall, const D3DXVECTOR3& raySt
 	float enter = 0.0f;
 	float leave = 1.0f;
 
-	//各軸の範囲を順に絞り、レイ線分が壁モデルの範囲に入るか調べる。
 	for (int axis = 0; axis < 3; ++axis)
 	{
 		if (fabsf(direction[axis]) < 0.0001f)
@@ -279,6 +260,35 @@ static bool RayIntersectsObjectXBounds(CObjectX* pWall, const D3DXVECTOR3& raySt
 	return true;
 }
 
+//モデル壁のワールド変換後のレイを、頂点範囲の箱に対して判定する。
+static bool RayIntersectsObjectXBounds(CObjectX* pWall, const D3DXVECTOR3& rayStart,
+	const D3DXVECTOR3& rayEnd, float* pOutDistance)
+{
+	if (pWall == NULL)
+	{
+		return false;
+	}
+
+	OBJECTX_RAY_CACHE temporaryCache;
+	OBJECTX_RAY_CACHE* pCache = NULL;
+	if (!GetObjectXRayCache(pWall, &pCache))
+	{
+		//キャッシュ容量を超えた場合も、従来と同じ計算で判定する。
+		temporaryCache.pObject = pWall;
+		temporaryCache.pos = pWall->GetPosition();
+		temporaryCache.rot = pWall->GetRotation();
+		temporaryCache.minBounds = pWall->GetMinBounds();
+		temporaryCache.maxBounds = pWall->GetMaxBounds();
+		D3DXMATRIX rotation;
+		D3DXMatrixRotationYawPitchRoll(&rotation, temporaryCache.rot.y, temporaryCache.rot.x, temporaryCache.rot.z);
+		D3DXMatrixTranspose(&temporaryCache.inverseRotation, &rotation);
+		BuildObjectXWorldBounds(&temporaryCache, rotation);
+		pCache = &temporaryCache;
+	}
+
+	return RayIntersectsObjectXBoundsCached(pCache, rayStart, rayEnd, pOutDistance);
+}
+
 static bool ObjectXBoundsOverlapHeight(CObjectX* pObject, float minY, float maxY)
 {
 	if (pObject == NULL)
@@ -310,6 +320,46 @@ static bool RayIntersectsObjectXBoundsWithinHeight(CObjectX* pObject, const D3DX
 		sampleEnd.y = sampleY[sample];
 		float hitDistance = 0.0f;
 		if (RayIntersectsObjectXBounds(pObject, sampleStart, sampleEnd, &hitDistance) &&
+			(nearest < 0.0f || hitDistance < nearest))
+		{
+			nearest = hitDistance;
+		}
+	}
+	if (nearest < 0.0f)
+	{
+		return false;
+	}
+	if (pOutDistance != NULL)
+	{
+		*pOutDistance = nearest;
+	}
+	return true;
+}
+
+
+//高さ方向の5本の判定を、取得済みの変換キャッシュで行う。
+//判定する高さ・レイの本数・最短距離の求め方は従来と同じ。
+static bool RayIntersectsObjectXBoundsWithinHeightCached(OBJECTX_RAY_CACHE* pCache,
+	const D3DXVECTOR3& rayStart, const D3DXVECTOR3& rayEnd,
+	float minY, float maxY, float* pOutDistance)
+{
+	const float sampleY[5] =
+	{
+		minY,
+		minY + (maxY - minY) * 0.25f,
+		minY + (maxY - minY) * 0.5f,
+		minY + (maxY - minY) * 0.75f,
+		maxY
+	};
+	float nearest = -1.0f;
+	for (int sample = 0; sample < 5; ++sample)
+	{
+		D3DXVECTOR3 sampleStart = rayStart;
+		D3DXVECTOR3 sampleEnd = rayEnd;
+		sampleStart.y = sampleY[sample];
+		sampleEnd.y = sampleY[sample];
+		float hitDistance = 0.0f;
+		if (RayIntersectsObjectXBoundsCached(pCache, sampleStart, sampleEnd, &hitDistance) &&
 			(nearest < 0.0f || hitDistance < nearest))
 		{
 			nearest = hitDistance;
@@ -1099,13 +1149,30 @@ bool CTarget::DetectWallSides(float maxDistance, float& leftDistance, float& rig
 			continue;
 		}
 
+		//左右2方向で同じ壁の変換情報を共有し、キャッシュ検索を1回にする。
+		OBJECTX_RAY_CACHE temporaryCache;
+		OBJECTX_RAY_CACHE* pCache = NULL;
+		if (!GetObjectXRayCache(pWall, &pCache))
+		{
+			temporaryCache.pObject = pWall;
+			temporaryCache.pos = pWall->GetPosition();
+			temporaryCache.rot = pWall->GetRotation();
+			temporaryCache.minBounds = pWall->GetMinBounds();
+			temporaryCache.maxBounds = pWall->GetMaxBounds();
+			D3DXMATRIX rotation;
+			D3DXMatrixRotationYawPitchRoll(&rotation, temporaryCache.rot.y, temporaryCache.rot.x, temporaryCache.rot.z);
+			D3DXMatrixTranspose(&temporaryCache.inverseRotation, &rotation);
+			BuildObjectXWorldBounds(&temporaryCache, rotation);
+			pCache = &temporaryCache;
+		}
+
 		float hitDistance = 0.0f;
-		if (RayIntersectsObjectXBounds(pWall, rayStart, leftEnd, &hitDistance) &&
+		if (RayIntersectsObjectXBoundsCached(pCache, rayStart, leftEnd, &hitDistance) &&
 			(leftDistance < 0.0f || hitDistance < leftDistance))
 		{
 			leftDistance = hitDistance;
 		}
-		if (RayIntersectsObjectXBounds(pWall, rayStart, rightEnd, &hitDistance) &&
+		if (RayIntersectsObjectXBoundsCached(pCache, rayStart, rightEnd, &hitDistance) &&
 			(rightDistance < 0.0f || hitDistance < rightDistance))
 		{
 			rightDistance = hitDistance;
@@ -1122,13 +1189,32 @@ bool CTarget::DetectWallSides(float maxDistance, float& leftDistance, float& rig
 			continue;
 		}
 
+		//床の左右判定でも同じ変換キャッシュを共有する。
+		OBJECTX_RAY_CACHE temporaryCache;
+		OBJECTX_RAY_CACHE* pCache = NULL;
+		if (!GetObjectXRayCache(pFloor, &pCache))
+		{
+			temporaryCache.pObject = pFloor;
+			temporaryCache.pos = pFloor->GetPosition();
+			temporaryCache.rot = pFloor->GetRotation();
+			temporaryCache.minBounds = pFloor->GetMinBounds();
+			temporaryCache.maxBounds = pFloor->GetMaxBounds();
+			D3DXMATRIX rotation;
+			D3DXMatrixRotationYawPitchRoll(&rotation, temporaryCache.rot.y, temporaryCache.rot.x, temporaryCache.rot.z);
+			D3DXMatrixTranspose(&temporaryCache.inverseRotation, &rotation);
+			BuildObjectXWorldBounds(&temporaryCache, rotation);
+			pCache = &temporaryCache;
+		}
+
 		float hitDistance = 0.0f;
-		if (RayIntersectsObjectXBoundsWithinHeight(pFloor, rayStart, leftEnd, m_pos.y + m_vtxMin.y, m_pos.y + m_vtxMax.y + 2.0f, &hitDistance) &&
+		if (RayIntersectsObjectXBoundsWithinHeightCached(pCache, rayStart, leftEnd,
+			m_pos.y + m_vtxMin.y, m_pos.y + m_vtxMax.y + 2.0f, &hitDistance) &&
 			(leftDistance < 0.0f || hitDistance < leftDistance))
 		{
 			leftDistance = hitDistance;
 		}
-		if (RayIntersectsObjectXBoundsWithinHeight(pFloor, rayStart, rightEnd, m_pos.y + m_vtxMin.y, m_pos.y + m_vtxMax.y + 2.0f, &hitDistance) &&
+		if (RayIntersectsObjectXBoundsWithinHeightCached(pCache, rayStart, rightEnd,
+			m_pos.y + m_vtxMin.y, m_pos.y + m_vtxMax.y + 2.0f, &hitDistance) &&
 			(rightDistance < 0.0f || hitDistance < rightDistance))
 		{
 			rightDistance = hitDistance;

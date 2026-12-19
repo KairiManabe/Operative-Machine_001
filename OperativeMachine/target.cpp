@@ -596,6 +596,7 @@ int CTarget::m_wallnum = 0;
 CTarget::MODEL_INFO CTarget::m_aModelInfo[30];
 CMotion::INFO CTarget::m_aMotionInfo[MOTIONTYPE_MAX];
 float CTarget::m_fFanRadius = TARGET_FAN_RADIUS;
+bool CTarget::m_bChaseEnabled = false;		//ここをtrueにすると警戒態勢の敵が追いかけてくる
 
 //=============================================================================
 //コンストラクタ
@@ -625,6 +626,11 @@ CTarget::CTarget(int nPriority) :CObject(nPriority)
 	m_nDeathTimer = 0;
 	m_fDeathVelocity = 0.0f;
 	m_nAlertTimer = 0;
+	m_nChaseDecisionTimer = 0;
+	m_nChaseStuckTimer = 0;
+	m_nChaseStuckCount = 0;
+	m_vLastChasePos = m_pos;
+	m_fChaseTurnSign = 1.0f;
 	m_pMotion = NULL;
 	memset(&m_apModel[0], NULL, sizeof(m_apModel));
 	m_nNumModel = 0;
@@ -650,33 +656,21 @@ void CTarget::SetNoiseAlert(const D3DXVECTOR3& source)
 		return;
 	}
 
-	D3DXVECTOR3 toNoise = source - m_pos;
-	toNoise.y = 0.0f;
-	if (D3DXVec3LengthSq(&toNoise) <= 0.0001f)
-	{
-		return;
-	}
-
+	// 銃声を聞いた時点の位置ではなく、Noise側から渡される
+	// プレイヤーの現在位置を毎回追跡目標として更新する。
+	m_enemyPos = source;
 	m_nAlertTimer = 2;
-	m_fTargetRotY = atan2f(-toNoise.x, -toNoise.z);
-	m_rot.y = m_fTargetRotY;
-	m_state = STATE_TURN;
 
-	//銃声反応で向きを変えた直後に、描画用rangeの位置と向きも同期する。
-	if (m_pRange != NULL)
+	if (m_state != STATE_ALERT)
 	{
-		D3DXVECTOR3 rangePos = m_pos;
-		if (m_type == TYPE_FAN)
-		{
-			const float fanHalfDepth = m_pRange->GetSize().z;
-			rangePos.x -= sinf(m_rot.y) * fanHalfDepth;
-			rangePos.y = m_pos.y - 65.0f;
-			rangePos.z -= cosf(m_rot.y) * fanHalfDepth;
-		}
-
-		m_pRange->SetPosition(rangePos);
-		m_pRange->SetRotation(m_rot);
+		m_nChaseDecisionTimer = 0;
+		m_nChaseStuckTimer = 0;
+		m_nChaseStuckCount = 0;
+		m_vLastChasePos = m_pos;
+		m_fChaseTurnSign = (rand() % 2 == 0) ? 1.0f : -1.0f;
 	}
+
+	m_state = STATE_ALERT;
 }
 
 //=============================================================================
@@ -906,6 +900,16 @@ void CTarget::Update(void)
 	//ノイズ検知が途切れたら、短い猶予を残して通常状態へ戻す。
 	if (m_nAlertTimer > 0) --m_nAlertTimer;
 
+	//ノイズによる警戒通知が途切れたら、追跡を終了して巡回へ戻る。
+	if (m_state == STATE_ALERT && m_nAlertTimer <= 0)
+	{
+		m_state = STATE_PATROL;
+		m_nChaseDecisionTimer = 0;
+		m_nChaseStuckTimer = 0;
+		m_nChaseStuckCount = 0;
+	}
+
+
 	if (m_pMotion != NULL)
 	{
 		m_pMotion->Update();
@@ -955,8 +959,12 @@ void CTarget::Update(void)
 	//負荷の大きい左右の壁チェックと中央寄せだけを3フレーム周期で分散する。
 	const bool bUpdateSideWallSense = CFrame::ShouldUpdate(this, TARGET_SENSE_INTERVAL);
 
-	if (m_state == STATE_TURN)
-	{//旋回中はその場で向きを変える
+	if (m_state == STATE_ALERT && pPlayer != NULL)
+	{//警戒中はプレイヤーを追跡し、壁のない方向を選んで移動する。
+		UpdateAlertMovement(pPlayer->GetPosition());
+	}
+	else if (m_state == STATE_TURN)
+	{//巡回中の旋回処理
 		UpdateTurn();
 	}
 	else if (DetectWallRay(
@@ -1056,8 +1064,10 @@ D3DXVECTOR3 CTarget::SetFanRadius(const float radius)
 // ステージコントローラーから位置・向きを反映する
 void CTarget::SetStageControlPose(const D3DXVECTOR3 pos, const D3DXVECTOR3 rot)
 {
-	if (!m_bEnable || m_bDying)
+	if (!m_bEnable || m_bDying || m_state == STATE_ALERT)
 	{
+		// 警戒中はステージコントローラーの固定位置へ戻さず、追跡を優先する。
+		// 警戒が解除されると、次の更新から通常の固定巡回へ戻る。
 		return;
 	}
 
@@ -1449,6 +1459,182 @@ float CTarget::DetectWallRay(const D3DXVECTOR3& dir, float maxDistance) const
 
 //=============================================================================
 //前方に壁があるとき、どちらへ曲がるか決める
+//=============================================================================
+//警戒中の追跡移動
+//プレイヤーへ向かう方向だけでなく、斜め・左右方向も調べて壁を避ける。
+void CTarget::UpdateAlertMovement(const D3DXVECTOR3& playerPos)
+{
+	D3DXVECTOR3 toPlayer = playerPos - m_pos;
+	toPlayer.y = 0.0f;
+	const float distanceSq = D3DXVec3LengthSq(&toPlayer);
+
+	//追跡機能がオフなら、移動せずプレイヤーの方向を見るだけにする。
+	if (!m_bChaseEnabled)
+	{
+		if (distanceSq > 0.0001f)
+		{
+			m_fTargetRotY = atan2f(-toPlayer.x, -toPlayer.z);
+		}
+
+		const float lookAngleDiff = NormalizeAngle(m_fTargetRotY - m_rot.y);
+		if (fabsf(lookAngleDiff) <= TARGET_TURN_SPEED * 1.5f)
+		{
+			m_rot.y = m_fTargetRotY;
+		}
+		else
+		{
+			m_rot.y += (lookAngleDiff > 0.0f) ? TARGET_TURN_SPEED : -TARGET_TURN_SPEED;
+		}
+		m_rot.y = NormalizeAngle(m_rot.y);
+		return;
+	}
+
+	if (distanceSq <= TARGET_ALERT_STOP_DISTANCE * TARGET_ALERT_STOP_DISTANCE)
+	{//近づいたら重ならずに停止し、プレイヤーの方を向く。
+		if (distanceSq > 0.0001f)
+		{
+			m_fTargetRotY = atan2f(-toPlayer.x, -toPlayer.z);
+		}
+	}
+	else if (m_nChaseDecisionTimer <= 0)
+	{//進路の再判定。壁に当たらず、プレイヤーとの距離が短くなる方向を選ぶ。
+		const float desiredYaw = atan2f(-toPlayer.x, -toPlayer.z);
+		const float angleOffsets[8] =
+		{
+			0.0f,
+			D3DX_PI / 4.0f,
+			-D3DX_PI / 4.0f,
+			D3DX_PI / 2.0f,
+			-D3DX_PI / 2.0f,
+			D3DX_PI * 0.75f,
+			-D3DX_PI * 0.75f,
+			D3DX_PI
+		};
+
+		float bestScore = FLT_MAX;
+		float bestYaw = desiredYaw;
+		bool foundDirection = false;
+		float longestClearDistance = -1.0f;
+		float safestYaw = m_rot.y;
+
+		for (int index = 0; index < 8; ++index)
+		{
+			const float candidateYaw = NormalizeAngle(desiredYaw + angleOffsets[index]);
+			const D3DXVECTOR3 direction(
+				-sinf(candidateYaw),
+				0.0f,
+				-cosf(candidateYaw));
+
+			const float wallDistance = DetectWallRay(direction, TARGET_ALERT_LOOKAHEAD);
+			const float clearDistance = (wallDistance < 0.0f)
+				? TARGET_ALERT_LOOKAHEAD : wallDistance;
+
+			if (clearDistance > longestClearDistance)
+			{
+				longestClearDistance = clearDistance;
+				safestYaw = candidateYaw;
+			}
+
+			//近い位置に壁がある方向は候補から外す。
+			if (wallDistance >= 0.0f && wallDistance < TARGET_ALERT_LOOKAHEAD - 65.0f)
+			{
+				continue;
+			}
+
+			const D3DXVECTOR3 nextPos = m_pos + direction * TARGET_ALERT_LOOKAHEAD;
+			D3DXVECTOR3 remain = playerPos - nextPos;
+			remain.y = 0.0f;
+
+			//プレイヤーへ近づけるほど低評価（小さい値）にする。
+			//向きの変更が大きすぎる候補には軽いペナルティを加える。
+			const float turnAmount = fabsf(NormalizeAngle(candidateYaw - m_rot.y));
+			const float score = D3DXVec3Length(&remain) + turnAmount * 85.0f;
+
+			if (score < bestScore)
+			{
+				bestScore = score;
+				bestYaw = candidateYaw;
+				foundDirection = true;
+			}
+		}
+
+		if (foundDirection)
+		{
+			m_fTargetRotY = bestYaw;
+		}
+		else
+		{//周囲がふさがっている場合は、最も空間のある方向へ一度切り返す。
+			m_fChaseTurnSign *= -1.0f;
+			m_fTargetRotY = NormalizeAngle(safestYaw + m_fChaseTurnSign * D3DX_PI * 0.5f);
+		}
+
+		m_nChaseDecisionTimer = TARGET_ALERT_DECISION_INTERVAL;
+	}
+
+	//一定間隔で実際に移動できているか調べる。
+	if (++m_nChaseStuckTimer >= TARGET_ALERT_STUCK_INTERVAL)
+	{
+		D3DXVECTOR3 moved = m_pos - m_vLastChasePos;
+		moved.y = 0.0f;
+		if (D3DXVec3LengthSq(&moved) < 36.0f)
+		{
+			++m_nChaseStuckCount;
+		}
+		else
+		{
+			m_nChaseStuckCount = 0;
+		}
+
+		m_vLastChasePos = m_pos;
+		m_nChaseStuckTimer = 0;
+
+		if (m_nChaseStuckCount >= 2)
+		{//同じ場所に留まり続けたら旋回方向を反転して進路を再選択する。
+			m_fChaseTurnSign *= -1.0f;
+			m_fTargetRotY = NormalizeAngle(m_rot.y + m_fChaseTurnSign * D3DX_PI * 0.5f);
+			m_nChaseDecisionTimer = TARGET_ALERT_DECISION_INTERVAL;
+			m_nChaseStuckCount = 0;
+		}
+	}
+
+	//目標方向へ少しずつ旋回する。
+	const float angleDiff = NormalizeAngle(m_fTargetRotY - m_rot.y);
+	if (fabsf(angleDiff) <= TARGET_TURN_SPEED * 1.5f)
+	{
+		m_rot.y = m_fTargetRotY;
+	}
+	else
+	{
+		m_rot.y += (angleDiff > 0.0f) ? TARGET_TURN_SPEED : -TARGET_TURN_SPEED;
+	}
+	m_rot.y = NormalizeAngle(m_rot.y);
+
+	//旋回しきるまで移動を止めると、プレイヤーが動いたときに追いつけない。
+	//現在向いている方向へ歩きながら旋回し、進路上の壁だけを直前に確認する。
+	if (distanceSq > TARGET_ALERT_STOP_DISTANCE * TARGET_ALERT_STOP_DISTANCE)
+	{
+		const D3DXVECTOR3 forward(-sinf(m_rot.y), 0.0f, -cosf(m_rot.y));
+		const float wallDistance = DetectWallRay(
+			forward, TARGET_ALERT_MOVE_SPEED * 2.0f + 35.0f);
+
+		if (wallDistance < 0.0f || wallDistance > TARGET_ALERT_MOVE_SPEED + 25.0f)
+		{
+			m_pos.x += forward.x * TARGET_ALERT_MOVE_SPEED;
+			m_pos.z += forward.z * TARGET_ALERT_MOVE_SPEED;
+		}
+		else
+		{
+			//進路上に壁がある場合は、次のフレームで別方向を探す。
+			m_nChaseDecisionTimer = 0;
+		}
+	}
+
+	if (m_nChaseDecisionTimer > 0)
+	{
+		--m_nChaseDecisionTimer;
+	}
+}
+
 void CTarget::DecideTurn(void)
 {
 	float leftDistance = -1.0f;

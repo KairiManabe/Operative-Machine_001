@@ -29,6 +29,12 @@
 #define TARGET_SIDE_OPEN_DIST        (300.0f)
 #define TARGET_TURN_SPEED            (0.06f)
 #define TARGET_PRIORITY              (4)
+#define TARGET_ALERT_MOVE_SPEED        (3.2f)	//警戒中の移動速度
+#define TARGET_ALERT_LOOKAHEAD         (320.0f)	//進路を先読みする距離
+#define TARGET_ALERT_STOP_DISTANCE     (130.0f)	//プレイヤーの手前で止まる距離
+#define TARGET_ALERT_DECISION_INTERVAL (12)	//進路を再確認する間隔
+#define TARGET_ALERT_STUCK_INTERVAL    (30)	//スタック確認の間隔
+
 
 class CRange;
 
@@ -59,6 +65,7 @@ public:
     {
         STATE_PATROL = 0,
         STATE_TURN,
+        STATE_ALERT,
         STATE_MAX,
     } STATE;
 
@@ -109,6 +116,10 @@ public:
     //ノイズを検知している間は警戒タイマーを更新し、音源の方向を向く。
     void SetNoiseAlert(const D3DXVECTOR3& source);
 
+    //追跡機能のオン・オフ（全ターゲット共通）。初期状態はオン。
+    static void SetChaseEnabled(bool bEnable) { m_bChaseEnabled = bEnable; }
+    static bool IsChaseEnabled(void) { return m_bChaseEnabled; }
+
     HRESULT LoadParentModel(const std::string& fileName);
     void LoadParentFile(const std::string& fileName, int nIdxFile, int nMaxModel);
     void LoadOffSet(D3DXVECTOR3 pos, D3DXVECTOR3 rot, int nIdxParent, int nIdxModel);
@@ -134,6 +145,7 @@ private:
 
     static int m_wallnum;
     static float m_fFanRadius;
+    static bool m_bChaseEnabled;
 
     int m_nFloating;
     float m_fInit;
@@ -148,6 +160,11 @@ private:
     CMotion* m_pMotion;
     int m_nNumModel;
     int m_nAlertTimer;
+    int m_nChaseDecisionTimer;
+    int m_nChaseStuckTimer;
+    int m_nChaseStuckCount;
+    D3DXVECTOR3 m_vLastChasePos;
+    float m_fChaseTurnSign;
 
     static MODEL_INFO m_aModelInfo[30];
     static CMotion::INFO m_aMotionInfo[MOTIONTYPE_MAX];
@@ -156,6 +173,7 @@ private:
 
     void DecideTurn(void);
     void UpdateTurn(void);
+    void UpdateAlertMovement(const D3DXVECTOR3& playerPos);
     STATE m_state;
     float m_fTargetRotY;
 };

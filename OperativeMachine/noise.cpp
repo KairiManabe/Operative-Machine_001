@@ -1,9 +1,7 @@
 //=============================================================================
 //
 // 音の発生・検知範囲[noise.cpp]
-// 
-// Author : 眞鍋快陸
-// 
+//
 // range001.pngを使った円形のノイズ範囲を広げる。
 // 範囲に入ったターゲットは音源の方向を向き、一定時間その場で警戒する。
 //
@@ -15,9 +13,11 @@
 #include "manager.h"
 #include "renderer.h"
 #include "texture.h"
-#include "color.h"
-
 #include "target.h"
+#include "scene.h"
+#include "game.h"
+#include "tutorial.h"
+#include "player.h"
 
 //静的メンバ変数宣言-----------------------------------------------------------
 int CNoise::m_nIdxTexture = -1;
@@ -29,7 +29,7 @@ CNoise::CNoise(int nPriority) : CObject(nPriority)
     m_pVtxBuff = NULL;
     m_pos = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
     m_size = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
-    m_col = COLOR_NONE;
+    m_color = D3DXCOLOR(1.0f, 1.0f, 1.0f, 190.0f / 255.0f);
     D3DXMatrixIdentity(&m_mtxWorld);
 
     m_fCurrentRadius = 0.0f;
@@ -58,7 +58,7 @@ CNoise::~CNoise()
 
 //=============================================================================
 //生成
-CNoise* CNoise::Create(const D3DXVECTOR3& pos, const D3DXCOLOR col)
+CNoise* CNoise::Create(const D3DXVECTOR3& pos, const D3DXCOLOR& color)
 {
     CTexture* pTexture = CManager::GetTexture();
     if (pTexture == NULL)
@@ -79,13 +79,13 @@ CNoise* CNoise::Create(const D3DXVECTOR3& pos, const D3DXCOLOR col)
         return NULL;
     }
 
+    pNoise->m_color = color;
+
     if (FAILED(pNoise->Init(pos, D3DXVECTOR3(0.0f, 0.0f, 0.0f))))
     {
         pNoise->Uninit();
         return NULL;
     }
-
-    pNoise->m_col = col;
 
     return pNoise;
 }
@@ -261,10 +261,7 @@ HRESULT CNoise::UpdateVertexBuffer(void)
     }
 
     const float radius = m_fCurrentRadius;
-
-    //指定された色を反映する。
-    //アルファ値は少し抑えて、元の半透明表示を維持する。
-    const D3DCOLOR color = D3DCOLOR_COLORVALUE(m_col.r, m_col.g, m_col.b, m_col.a * 0.75f);
+    const D3DCOLOR color = m_color;
 
     //床面と同じ向きになるよう、X-Z平面へ頂点を置く
     pVtx[0].pos = D3DXVECTOR3(-radius, 0.0f, radius);
@@ -367,6 +364,23 @@ bool CNoise::IsTargetRegistered(const CTarget* pTarget) const
 //記録したターゲットを警戒状態に保つ
 void CNoise::UpdateAlertTargets(void)
 {
+    // ノイズ発生時の位置ではなく、現在のプレイヤー位置を追跡先にする。
+    D3DXVECTOR3 alertPlayerPos = m_pos;
+    CScene* pScene = CManager::GetScene();
+    CPlayer* pPlayer = NULL;
+    if (pScene != NULL && pScene->GetMode() == CScene::MODE_GAME)
+    {
+        pPlayer = CGame::GetPlayer();
+    }
+    else if (pScene != NULL && pScene->GetMode() == CScene::MODE_TUTORIAL)
+    {
+        pPlayer = CTutorial::GetPlayer();
+    }
+    if (pPlayer != NULL)
+    {
+        alertPlayerPos = pPlayer->GetPosition();
+    }
+
     for (int index = 0; index < NOISE_MAX_ALERT_TARGETS; ++index)
     {
         CTarget* pTarget = m_apAlertTarget[index];
@@ -393,7 +407,7 @@ void CNoise::UpdateAlertTargets(void)
         if (m_anAlertTimer[index] > 0)
         {
             //ターゲットは音源の方向を向き、既存の旋回状態を使ってその場に留まる
-            pTarget->SetNoiseAlert(m_pos);
+            pTarget->SetNoiseAlert(alertPlayerPos);
             --m_anAlertTimer[index];
         }
 

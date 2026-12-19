@@ -1,6 +1,6 @@
 //=============================================================================
 //
-// ターゲット[target.h]
+// ターゲット[target.cpp]
 //
 // Author : 眞鍋快陸
 //
@@ -10,7 +10,6 @@
 #include "target.h"
 
 #include <stddef.h>	// size_t
-#include <float.h>	// FLT_MAX
 
 #include "manager.h"
 #include "frame.h"
@@ -640,6 +639,44 @@ CTarget::CTarget(int nPriority) :CObject(nPriority)
 //デストラクタ
 CTarget::~CTarget()
 {
+}
+
+//=============================================================================
+//ノイズを検知している間は音源の方向を向き、索敵範囲も同時に同期する。
+void CTarget::SetNoiseAlert(const D3DXVECTOR3& source)
+{
+	if (!m_bEnable || m_bDying)
+	{
+		return;
+	}
+
+	D3DXVECTOR3 toNoise = source - m_pos;
+	toNoise.y = 0.0f;
+	if (D3DXVec3LengthSq(&toNoise) <= 0.0001f)
+	{
+		return;
+	}
+
+	m_nAlertTimer = 2;
+	m_fTargetRotY = atan2f(-toNoise.x, -toNoise.z);
+	m_rot.y = m_fTargetRotY;
+	m_state = STATE_TURN;
+
+	//銃声反応で向きを変えた直後に、描画用rangeの位置と向きも同期する。
+	if (m_pRange != NULL)
+	{
+		D3DXVECTOR3 rangePos = m_pos;
+		if (m_type == TYPE_FAN)
+		{
+			const float fanHalfDepth = m_pRange->GetSize().z;
+			rangePos.x -= sinf(m_rot.y) * fanHalfDepth;
+			rangePos.y = m_pos.y - 65.0f;
+			rangePos.z -= cosf(m_rot.y) * fanHalfDepth;
+		}
+
+		m_pRange->SetPosition(rangePos);
+		m_pRange->SetRotation(m_rot);
+	}
 }
 
 //=============================================================================
@@ -1660,7 +1697,7 @@ bool CTarget::CollisionPlayer(void)
 		{
 			return false;
 		}
-		if (!m_pRange->CollisionFan(pos, m_rot.y))
+		if (!m_pRange->CollisionFan(pos, m_pRange->GetRotation().y))
 		{
 			return false;
 		}

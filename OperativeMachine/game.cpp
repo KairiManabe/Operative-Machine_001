@@ -87,6 +87,7 @@ CGame::CGame() :CScene(CScene::MODE_GAME)
     m_nCntWall = 0;
     m_nCntModelWall = 0;
     m_nCntModelFloor = 0;
+    m_nCntTraget = 0;
 }
 
 //=============================================================================
@@ -103,6 +104,18 @@ void CGame::Init(void)
     m_nCntItem = 0;
     m_nCntCore = 0;
     m_nItemGetCount = 0;
+
+    m_nCntTraget = 0;
+    for (int nCntTarget = 0; nCntTarget < MAX_TARGET; ++nCntTarget)
+    {
+        m_pTarget[nCntTarget] = NULL;
+    }
+
+    m_nCntWall = 0;
+    for (int nCntWallPoly = 0; nCntWallPoly < (int)(sizeof(m_pWall) / sizeof(m_pWall[0])); ++nCntWallPoly)
+    {
+        m_pWall[nCntWallPoly] = NULL;
+    }
 
     // 前回のステージ情報が残らないようにコア配列を初期化
     for (int nCntCore = 0; nCntCore < MAX_CORE; ++nCntCore)
@@ -146,6 +159,8 @@ void CGame::Init(void)
 
     //Stage専用コントローラー
     CStageController::Create();
+
+    int nNum = CGame::GetNumModelFloor();
 }
 
 //=============================================================================
@@ -195,6 +210,22 @@ void CGame::Uninit(void)
 
     //BGMを停止
     CSound::StopSound(CSound::SOUND_LABEL_GAMEBGM);
+
+    //解放されるオブジェクトを指すポインタとカウンターを残さない
+    for (int nCntTarget = 0; nCntTarget < MAX_TARGET; ++nCntTarget)
+    {
+        m_pTarget[nCntTarget] = NULL;
+    }
+    m_nCntTraget = 0;
+
+    for (int nCntWallPoly = 0; nCntWallPoly < (int)(sizeof(m_pWall) / sizeof(m_pWall[0])); ++nCntWallPoly)
+    {
+        m_pWall[nCntWallPoly] = NULL;
+    }
+    m_nCntWall = 0;
+
+    m_nCntModelWall = 0;
+    m_nCntModelFloor = 0;
 
     //すべて破棄
     CObject::ReleaseAll();
@@ -592,6 +623,10 @@ void CGame::LoadField(const char* texPath, D3DXVECTOR3 pos, D3DXVECTOR3 size, D3
 //壁情報読み込み
 void CGame::LoadWall(const char* texPath, D3DXVECTOR3 pos, D3DXVECTOR3 size, D3DXVECTOR3 rot)
 {
+    if (m_nCntWall < 0 || m_nCntWall >= (int)(sizeof(m_pWall) / sizeof(m_pWall[0])))
+    {
+        return;
+    }
     m_pWall[m_nCntWall++] = CWall::Create(texPath, pos, size, rot);
 }
 
@@ -599,6 +634,10 @@ void CGame::LoadWall(const char* texPath, D3DXVECTOR3 pos, D3DXVECTOR3 size, D3D
 //ターゲット情報読み込み
 void CGame::LoadTarget(const D3DXVECTOR3 pos, const D3DXVECTOR3 rot)
 {
+    if (m_nCntTraget < 0 || m_nCntTraget >= MAX_TARGET)
+    {
+        return;
+    }
     m_pTarget[m_nCntTraget++] = CTarget::Create(CTarget::TYPE_FAN, pos, rot);
 }
 

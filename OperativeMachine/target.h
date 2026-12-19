@@ -107,25 +107,7 @@ public:
     bool CollisionVigilanceRange(void);
 
     //ノイズを検知している間は警戒タイマーを更新し、音源の方向を向く。
-    void SetNoiseAlert(const D3DXVECTOR3& source)
-    {
-        if (!m_bEnable || m_bDying)
-        {
-            return;
-        }
-
-        D3DXVECTOR3 toNoise = source - m_pos;
-        toNoise.y = 0.0f;
-        if (D3DXVec3LengthSq(&toNoise) <= 0.0001f)
-        {
-            return;
-        }
-
-        m_nAlertTimer = 2;
-        m_fTargetRotY = atan2f(-toNoise.x, -toNoise.z);
-        m_rot.y = m_fTargetRotY;
-        m_state = STATE_TURN;
-    }
+    void SetNoiseAlert(const D3DXVECTOR3& source);
 
     HRESULT LoadParentModel(const std::string& fileName);
     void LoadParentFile(const std::string& fileName, int nIdxFile, int nMaxModel);

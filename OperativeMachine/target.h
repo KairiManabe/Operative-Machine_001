@@ -8,7 +8,6 @@
 #ifndef _TARGET_H_
 #define _TARGET_H_
 
-//インクルードファイル---------------------------------------------------------
 #include "main.h"
 #include "object.h"
 #include "model.h"
@@ -24,17 +23,15 @@
 #define TARGET_FAN_TEXTURE_HEIGHT    (360.0f)
 #define TARGET_WALL_CENTER_MAX_DIFF  (220.0f)
 #define TARGET_WALL_MIN_DISTANCE     (180.0f)
-#define TARGET_MOVE_SPEED            (1.0f)
+#define TARGET_MOVE_SPEED            (1.5f)
 #define TARGET_FRONT_CHECK_DIST      (250.0f)
 #define TARGET_SIDE_CHECK_DIST       (500.0f)
 #define TARGET_SIDE_OPEN_DIST        (300.0f)
 #define TARGET_TURN_SPEED            (0.06f)
 #define TARGET_PRIORITY              (4)
 
-//前方宣言---------------------------------------------------------------------
 class CRange;
 
-//ターゲットクラス-------------------------------------------------------------
 class CTarget : public CObject
 {
 public:
@@ -60,8 +57,8 @@ public:
 
     typedef enum
     {
-        STATE_PATROL = 0,   //前進
-        STATE_TURN,         //その場で旋回
+        STATE_PATROL = 0,
+        STATE_TURN,
         STATE_MAX,
     } STATE;
 
@@ -75,11 +72,7 @@ public:
     void Vigilance(void);
     void DethTarget(void);
     bool CollisionBullet(const D3DXVECTOR3& start, const D3DXVECTOR3& end, float radius) const;
-
-    //左右へレイを飛ばし、壁までの距離を返す。未検出側の距離は -1.0f。
     bool DetectWallSides(float maxDistance, float& leftDistance, float& rightDistance) const;
-
-    //指定方向へレイを飛ばし、壁までの距離を返す。見つからなければ -1.0f。
     float DetectWallRay(const D3DXVECTOR3& dir, float maxDistance) const;
 
     void SetPosition(const D3DXVECTOR3 pos) { m_pos = pos; }
@@ -97,10 +90,8 @@ public:
     static D3DXVECTOR3 SetFanRadius(const float radius);
     static float GetFanRadius(void) { return m_fFanRadius; }
 
-    //ステージ制御用
     void SetStageControlPose(const D3DXVECTOR3 pos, const D3DXVECTOR3 rot);
 
-    //ステージ制御が可能か
     bool IsStageControlAvailable(void) const
     {
         return m_bEnable && !m_bDying;
@@ -115,8 +106,7 @@ public:
     bool CollisionCamera(void);
     bool CollisionVigilanceRange(void);
 
-    //ノイズを感知したときに音源の方向を向く。
-    //既存の旋回処理を利用するため、ターゲット本体のUpdate処理は増やさない。
+    //ノイズを検知している間は警戒タイマーを更新し、音源の方向を向く。
     void SetNoiseAlert(const D3DXVECTOR3& source)
     {
         if (!m_bEnable || m_bDying)
@@ -126,13 +116,12 @@ public:
 
         D3DXVECTOR3 toNoise = source - m_pos;
         toNoise.y = 0.0f;
-
         if (D3DXVec3LengthSq(&toNoise) <= 0.0001f)
         {
             return;
         }
 
-        //ターゲットの前方向は(-sin(yaw), -cos(yaw))なので、この角度で音源を向く。
+        m_nAlertTimer = 2;
         m_fTargetRotY = atan2f(-toNoise.x, -toNoise.z);
         m_rot.y = m_fTargetRotY;
         m_state = STATE_TURN;
@@ -176,7 +165,7 @@ private:
     CModel* m_apModel[30];
     CMotion* m_pMotion;
     int m_nNumModel;
-    int m_nWalkTimer;
+    int m_nAlertTimer;
 
     static MODEL_INFO m_aModelInfo[30];
     static CMotion::INFO m_aMotionInfo[MOTIONTYPE_MAX];

@@ -1,9 +1,9 @@
 //=============================================================================
 //
 // ターゲット[target.h]
-// 
+//
 // Author : 眞鍋快陸
-// 
+//
 //=============================================================================
 
 //インクルードファイル---------------------------------------------------------
@@ -13,6 +13,7 @@
 #include <float.h>	// FLT_MAX
 
 #include "manager.h"
+#include "frame.h"
 #include "renderer.h"
 #include "debugproc.h"
 #include "input.h"
@@ -36,6 +37,8 @@
 //マクロ定義-------------------------------------------------------------------
 #define COLLISION_MODEL_W		(35.0f)
 #define COLLISION_MODEL_H		(18.0f)
+#define TARGET_FAN_ALERT_SCALE	(1.5f)
+#define TARGET_SENSE_INTERVAL	(3)	//壁感知を3フレーム周期で分散
 
 //静的メンバ変数宣言-----------------------------------------------------------
 //モデル壁・床の変換情報をキャッシュする。
@@ -289,6 +292,101 @@ static bool RayIntersectsObjectXBounds(CObjectX* pWall, const D3DXVECTOR3& raySt
 	return RayIntersectsObjectXBoundsCached(pCache, rayStart, rayEnd, pOutDistance);
 }
 
+//ターゲット本体の大きさを加味して、壁との接触を事前に判定する。
+//中心線だけでは壁の端や細い壁をすり抜ける場合があるため、
+//壁のローカル境界箱をターゲット半径分だけ広げてレイ判定する。
+static bool RayIntersectsObjectXBoundsForTarget(CObjectX* pWall,
+	const D3DXVECTOR3& rayStart, const D3DXVECTOR3& rayEnd,
+	const D3DXVECTOR3& padding, float* pOutDistance)
+{
+	if (pWall == NULL)
+	{
+		return false;
+	}
+
+	OBJECTX_RAY_CACHE temporaryCache;
+	OBJECTX_RAY_CACHE* pCache = NULL;
+	if (!GetObjectXRayCache(pWall, &pCache))
+	{
+		temporaryCache.pObject = pWall;
+		temporaryCache.pos = pWall->GetPosition();
+		temporaryCache.rot = pWall->GetRotation();
+		temporaryCache.minBounds = pWall->GetMinBounds();
+		temporaryCache.maxBounds = pWall->GetMaxBounds();
+		D3DXMATRIX rotation;
+		D3DXMatrixRotationYawPitchRoll(&rotation, temporaryCache.rot.y, temporaryCache.rot.x, temporaryCache.rot.z);
+		D3DXMatrixTranspose(&temporaryCache.inverseRotation, &rotation);
+		BuildObjectXWorldBounds(&temporaryCache, rotation);
+		pCache = &temporaryCache;
+	}
+
+	//ローカル境界箱を広げた分も含めて、ワールド境界箱で事前判定する。
+	const float broadPadding = sqrtf(
+		padding.x * padding.x + padding.y * padding.y + padding.z * padding.z);
+	const D3DXVECTOR3 broadMin = pCache->worldMin - D3DXVECTOR3(broadPadding, broadPadding, broadPadding);
+	const D3DXVECTOR3 broadMax = pCache->worldMax + D3DXVECTOR3(broadPadding, broadPadding, broadPadding);
+	if (!RayOverlapsWorldBounds(rayStart, rayEnd, broadMin, broadMax))
+	{
+		return false;
+	}
+
+	const D3DXVECTOR3 relativeStart = rayStart - pCache->pos;
+	const D3DXVECTOR3 relativeEnd = rayEnd - pCache->pos;
+	D3DXVECTOR3 localStart, localEnd;
+	D3DXVec3TransformCoord(&localStart, &relativeStart, &pCache->inverseRotation);
+	D3DXVec3TransformCoord(&localEnd, &relativeEnd, &pCache->inverseRotation);
+
+	const D3DXVECTOR3 localDirection = localEnd - localStart;
+	const float start[3] = { localStart.x, localStart.y, localStart.z };
+	const float direction[3] = { localDirection.x, localDirection.y, localDirection.z };
+	const float minimum[3] = {
+		pCache->minBounds.x - padding.x,
+		pCache->minBounds.y - padding.y,
+		pCache->minBounds.z - padding.z
+	};
+	const float maximum[3] = {
+		pCache->maxBounds.x + padding.x,
+		pCache->maxBounds.y + padding.y,
+		pCache->maxBounds.z + padding.z
+	};
+
+	float enter = 0.0f;
+	float leave = 1.0f;
+	for (int axis = 0; axis < 3; ++axis)
+	{
+		if (fabsf(direction[axis]) < 0.0001f)
+		{
+			if (start[axis] < minimum[axis] || start[axis] > maximum[axis])
+			{
+				return false;
+			}
+			continue;
+		}
+
+		float first = (minimum[axis] - start[axis]) / direction[axis];
+		float second = (maximum[axis] - start[axis]) / direction[axis];
+		if (first > second)
+		{
+			const float swap = first;
+			first = second;
+			second = swap;
+		}
+		if (first > enter) enter = first;
+		if (second < leave) leave = second;
+		if (enter > leave)
+		{
+			return false;
+		}
+	}
+
+	if (pOutDistance != NULL)
+	{
+		const D3DXVECTOR3 worldDirection = rayEnd - rayStart;
+		*pOutDistance = D3DXVec3Length(&worldDirection) * enter;
+	}
+	return true;
+}
+
 static bool ObjectXBoundsOverlapHeight(CObjectX* pObject, float minY, float maxY)
 {
 	if (pObject == NULL)
@@ -335,7 +433,6 @@ static bool RayIntersectsObjectXBoundsWithinHeight(CObjectX* pObject, const D3DX
 	}
 	return true;
 }
-
 
 //高さ方向の5本の判定を、取得済みの変換キャッシュで行う。
 //判定する高さ・レイの本数・最短距離の求め方は従来と同じ。
@@ -460,7 +557,7 @@ static int GetPolygonWalls(POLYGON_WALL* pOut, int maxCount)
 //ポリゴン壁(厚みのない板)へのレイ判定。壁のローカルZ=0の平面と交わるかを調べる。
 //高さ方向は見ない(壁がターゲットより十分高い前提)。
 static bool RayIntersectsPolygonWall(const POLYGON_WALL& wall, const D3DXVECTOR3& rayStart,
-	const D3DXVECTOR3& rayEnd, float* pOutDistance)
+	const D3DXVECTOR3& rayEnd, float* pOutDistance, float horizontalPadding = 0.0f)
 {
 	//逆回転行列はGetPolygonWallsでキャッシュ済み。
 	const D3DXMATRIX& inverseRotation = wall.inverseRotation;
@@ -528,7 +625,7 @@ CTarget::CTarget(int nPriority) :CObject(nPriority)
 	m_bDying = false;
 	m_nDeathTimer = 0;
 	m_fDeathVelocity = 0.0f;
-	m_nWalkTimer = 0;
+	m_nAlertTimer = 0;
 	m_pMotion = NULL;
 	memset(&m_apModel[0], NULL, sizeof(m_apModel));
 	m_nNumModel = 0;
@@ -769,6 +866,9 @@ void CTarget::Update(void)
 		return;
 	}
 
+	//ノイズ検知が途切れたら、短い猶予を残して通常状態へ戻す。
+	if (m_nAlertTimer > 0) --m_nAlertTimer;
+
 	if (m_pMotion != NULL)
 	{
 		m_pMotion->Update();
@@ -799,15 +899,10 @@ void CTarget::Update(void)
 	//サイズが変わったときだけ頂点バッファを書き換える。
 	if (pPlayer != NULL && m_pRange != NULL)
 	{
-		D3DXVECTOR3 desiredRangeSize;
-		if (pPlayer->GetMode() == CPlayer::MODE_SPIDER)
-		{
-			desiredRangeSize = CTarget::SetFanRadius(TARGET_FAN_RADIUS_SPIDER);
-		}
-		else
-		{
-			desiredRangeSize = CTarget::SetFanRadius(TARGET_FAN_RADIUS);
-		}
+		const float baseRadius = (pPlayer->GetMode() == CPlayer::MODE_SPIDER)
+			? TARGET_FAN_RADIUS_SPIDER : TARGET_FAN_RADIUS;
+		const float alertScale = (m_nAlertTimer > 0) ? TARGET_FAN_ALERT_SCALE : 1.0f;
+		const D3DXVECTOR3 desiredRangeSize = CTarget::SetFanRadius(baseRadius * alertScale);
 
 		const D3DXVECTOR3 currentRangeSize = m_pRange->GetSize();
 		const float sizeEpsilon = 0.001f;
@@ -819,41 +914,41 @@ void CTarget::Update(void)
 		}
 	}
 
+	//前方の壁チェックは毎フレーム行い、壁へ入り込むことを防ぐ。
+	//負荷の大きい左右の壁チェックと中央寄せだけを3フレーム周期で分散する。
+	const bool bUpdateSideWallSense = CFrame::ShouldUpdate(this, TARGET_SENSE_INTERVAL);
+
 	if (m_state == STATE_TURN)
 	{//旋回中はその場で向きを変える
 		UpdateTurn();
 	}
-	else if (this != NULL)
+	else if (DetectWallRay(
+		D3DXVECTOR3(-sinf(m_rot.y), 0.0f, -cosf(m_rot.y)),
+		TARGET_FRONT_CHECK_DIST) >= 0.0f)
+	{//前方に壁があるので、毎フレーム移動前に曲がる方向を決める
+		DecideTurn();
+	}
+	else
 	{
-		const D3DXVECTOR3 forward(-sinf(m_rot.y), 0.0f, -cosf(m_rot.y));
-
-		if (DetectWallRay(forward, TARGET_FRONT_CHECK_DIST) >= 0.0f)
-		{//前方に壁があるので、曲がる方向を決める
-			DecideTurn();
-		}
-		else
-		{
-			m_pos.x -= sinf(m_rot.y);
-			m_pos.z -= cosf(m_rot.y);
-		}
+		m_pos.x -= sinf(m_rot.y) * TARGET_MOVE_SPEED;
+		m_pos.z -= cosf(m_rot.y) * TARGET_MOVE_SPEED;
 	}
 
-	float leftDistance = -1.0f;
-	float rightDistance = -1.0f;
-
-	//左右に壁がある場合は、まず壁の中央へ寄せる。
-	//							↓これは探す範囲
-	const float wallRightX = cosf(m_rot.y);
-	const float wallRightZ = -sinf(m_rot.y);
-	const bool wall = DetectWallSides(500.0f, leftDistance, rightDistance);
-	const float diff = leftDistance - rightDistance;
-
-	if (wall && leftDistance >= 0.0f && rightDistance >= 0.0f &&
-		fabsf(diff) < TARGET_WALL_CENTER_MAX_DIFF && fabsf(diff) > 0.01f && m_state == STATE_PATROL)
+	//左右の壁チェックと中央寄せはターゲットごとに3フレーム周期で分散する。
+	if (bUpdateSideWallSense && m_state == STATE_PATROL)
 	{
-		const float moveToCenter = (rightDistance - leftDistance) * 0.5f;
-		m_pos.x += wallRightX * moveToCenter;
-		m_pos.z += wallRightZ * moveToCenter;
+		float leftDistance = -1.0f;
+		float rightDistance = -1.0f;
+		const bool wall = DetectWallSides(500.0f, leftDistance, rightDistance);
+		const float diff = leftDistance - rightDistance;
+
+		if (wall && leftDistance >= 0.0f && rightDistance >= 0.0f &&
+			fabsf(diff) < TARGET_WALL_CENTER_MAX_DIFF && fabsf(diff) > 0.01f)
+		{
+			const float moveToCenter = (rightDistance - leftDistance) * 0.5f;
+			m_pos.x += cosf(m_rot.y) * moveToCenter;
+			m_pos.z -= sinf(m_rot.y) * moveToCenter;
+		}
 	}
 
 	//移動後の中心座標を当たり判定と描画に反映する。
@@ -973,26 +1068,6 @@ void CTarget::Vigilance(void)
 
 	//自身の終了処理
 	Uninit();
-
-	//カウント処理-----------------------------------------
-	//プレイヤーの取得
-	CScene* pScene = CManager::GetScene();
-	CPlayer* pPlayer = NULL;
-
-	//if (pScene->GetMode() == CScene::MODE_GAME)
-	//{
-	//	pPlayer = CGame::GetPlayer();
-	//	CGame::SubBox(this);		//ゲーム内で記録している箱の数を減らす
-	//}
-	//else if (pScene->GetMode() == CScene::MODE_TUTORIAL)
-	//{
-	//	pPlayer = CTutorial::GetPlayer();
-	//	CTutorial::SubBox(this);	//チュートリアル内で記録している箱の数を減らす
-	//}
-	//if (pPlayer != NULL)
-	//{
-	//	pPlayer->AddBreakBox();
-	//}
 
 	//爆風領域を生成（パーティクルやSEはCVigilance側に任せる）
 	CVigilance* pVigilance = CVigilance::Create(m_pos, 400.0f, 8.0f);
@@ -1281,6 +1356,12 @@ float CTarget::DetectWallRay(const D3DXVECTOR3& dir, float maxDistance) const
 		}
 	}
 
+	//ターゲットの当たり判定サイズを壁側に加えて、中心線だけの判定を補う。
+	const D3DXVECTOR3 targetPadding(
+		COLLISION_MODEL_W,
+		(m_vtxMax.y - m_vtxMin.y) * 0.5f,
+		COLLISION_MODEL_W);
+
 	float nearest = -1.0f;
 	for (int index = 0; walls != NULL && index < wallCount; ++index)
 	{
@@ -1291,7 +1372,7 @@ float CTarget::DetectWallRay(const D3DXVECTOR3& dir, float maxDistance) const
 		}
 
 		float hitDistance = 0.0f;
-		if (RayIntersectsObjectXBounds(pWall, rayStart, rayEnd, &hitDistance) &&
+		if (RayIntersectsObjectXBoundsForTarget(pWall, rayStart, rayEnd, targetPadding, &hitDistance) &&
 			(nearest < 0.0f || hitDistance < nearest))
 		{
 			nearest = hitDistance;
@@ -1319,7 +1400,7 @@ float CTarget::DetectWallRay(const D3DXVECTOR3& dir, float maxDistance) const
 	for (int index = 0; index < polygonCount; ++index)
 	{
 		float hitDistance = 0.0f;
-		if (RayIntersectsPolygonWall(polygonWalls[index], rayStart, rayEnd, &hitDistance) &&
+		if (RayIntersectsPolygonWall(polygonWalls[index], rayStart, rayEnd, &hitDistance, COLLISION_MODEL_W) &&
 			(nearest < 0.0f || hitDistance < nearest))
 		{
 			nearest = hitDistance;

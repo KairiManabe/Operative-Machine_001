@@ -596,7 +596,7 @@ int CTarget::m_wallnum = 0;
 CTarget::MODEL_INFO CTarget::m_aModelInfo[30];
 CMotion::INFO CTarget::m_aMotionInfo[MOTIONTYPE_MAX];
 float CTarget::m_fFanRadius = TARGET_FAN_RADIUS;
-bool CTarget::m_bChaseEnabled = false;		//ここをtrueにすると警戒態勢の敵が追いかけてくる
+bool CTarget::m_bChaseEnabled = true;
 
 //=============================================================================
 //コンストラクタ
@@ -648,27 +648,24 @@ CTarget::~CTarget()
 }
 
 //=============================================================================
-//ノイズを検知している間は音源の方向を向き、索敵範囲も同時に同期する。
-void CTarget::SetNoiseAlert(const D3DXVECTOR3& source)
+//ノイズを検知した瞬間の座標を記録し、その地点へ向かう。
+void CTarget::SetNoiseAlert(const D3DXVECTOR3& source, int alertFrames)
 {
 	if (!m_bEnable || m_bDying)
 	{
 		return;
 	}
 
-	// 銃声を聞いた時点の位置ではなく、Noise側から渡される
-	// プレイヤーの現在位置を毎回追跡目標として更新する。
+	//音源の座標は通知された時点で固定する。プレイヤーの現在位置は追いかけない。
 	m_enemyPos = source;
-	m_nAlertTimer = 2;
+	m_nAlertTimer = (alertFrames > 0) ? alertFrames : 1;
 
-	if (m_state != STATE_ALERT)
-	{
-		m_nChaseDecisionTimer = 0;
-		m_nChaseStuckTimer = 0;
-		m_nChaseStuckCount = 0;
-		m_vLastChasePos = m_pos;
-		m_fChaseTurnSign = (rand() % 2 == 0) ? 1.0f : -1.0f;
-	}
+	//新しい音を聞いたら、警戒中・探索中のどちらでも目的地を切り替える。
+	m_nChaseDecisionTimer = 0;
+	m_nChaseStuckTimer = 0;
+	m_nChaseStuckCount = 0;
+	m_vLastChasePos = m_pos;
+	m_fChaseTurnSign = (rand() % 2 == 0) ? 1.0f : -1.0f;
 
 	m_state = STATE_ALERT;
 }
@@ -897,11 +894,11 @@ void CTarget::Update(void)
 		return;
 	}
 
-	//ノイズ検知が途切れたら、短い猶予を残して通常状態へ戻す。
+	//音源へ向かう時間、または到着後に周囲を調べる時間を減らす。
 	if (m_nAlertTimer > 0) --m_nAlertTimer;
 
-	//ノイズによる警戒通知が途切れたら、追跡を終了して巡回へ戻る。
-	if (m_state == STATE_ALERT && m_nAlertTimer <= 0)
+	//警戒・探索時間が終わったら通常巡回へ戻る。
+	if ((m_state == STATE_ALERT || m_state == STATE_SEARCH) && m_nAlertTimer <= 0)
 	{
 		m_state = STATE_PATROL;
 		m_nChaseDecisionTimer = 0;
@@ -959,9 +956,14 @@ void CTarget::Update(void)
 	//負荷の大きい左右の壁チェックと中央寄せだけを3フレーム周期で分散する。
 	const bool bUpdateSideWallSense = CFrame::ShouldUpdate(this, TARGET_SENSE_INTERVAL);
 
-	if (m_state == STATE_ALERT && pPlayer != NULL)
-	{//警戒中はプレイヤーを追跡し、壁のない方向を選んで移動する。
-		UpdateAlertMovement(pPlayer->GetPosition());
+	if (m_state == STATE_ALERT)
+	{//警戒中はプレイヤーではなく、音が発生した固定座標へ向かう。
+		UpdateAlertMovement();
+	}
+	else if (m_state == STATE_SEARCH)
+	{//音源へ到着したら、その場で周囲を見回してプレイヤーを探す。
+		m_rot.y = NormalizeAngle(m_rot.y + TARGET_NOISE_SEARCH_TURN_SPEED);
+		m_fTargetRotY = m_rot.y;
 	}
 	else if (m_state == STATE_TURN)
 	{//巡回中の旋回処理
@@ -1016,6 +1018,15 @@ void CTarget::Update(void)
 
 	if (CollisionPlayer() == true && m_bCollisionOld != true)
 	{
+		//警戒・探索中にプレイヤーを視界内で捉えている間は、警戒を維持する。
+		if (m_type == TYPE_FAN && m_state == STATE_ALERT)
+		{
+			m_nAlertTimer = NOISE_ALERT_FRAMES;
+		}
+		else if (m_type == TYPE_FAN && m_state == STATE_SEARCH)
+		{
+			m_nAlertTimer = TARGET_NOISE_SEARCH_FRAMES;
+		}
 		return;
 	}
 }
@@ -1064,10 +1075,10 @@ D3DXVECTOR3 CTarget::SetFanRadius(const float radius)
 // ステージコントローラーから位置・向きを反映する
 void CTarget::SetStageControlPose(const D3DXVECTOR3 pos, const D3DXVECTOR3 rot)
 {
-	if (!m_bEnable || m_bDying || m_state == STATE_ALERT)
+	if (!m_bEnable || m_bDying || m_state == STATE_ALERT || m_state == STATE_SEARCH)
 	{
-		// 警戒中はステージコントローラーの固定位置へ戻さず、追跡を優先する。
-		// 警戒が解除されると、次の更新から通常の固定巡回へ戻る。
+		// 警戒中・音源探索中はステージコントローラーの固定位置へ戻さない。
+		// 探索が終了して巡回状態に戻ると、通常の固定巡回へ復帰する。
 		return;
 	}
 
@@ -1460,20 +1471,21 @@ float CTarget::DetectWallRay(const D3DXVECTOR3& dir, float maxDistance) const
 //=============================================================================
 //前方に壁があるとき、どちらへ曲がるか決める
 //=============================================================================
-//警戒中の追跡移動
-//プレイヤーへ向かう方向だけでなく、斜め・左右方向も調べて壁を避ける。
-void CTarget::UpdateAlertMovement(const D3DXVECTOR3& playerPos)
+//警戒中の音源地点への移動
+//プレイヤーの現在位置ではなく、音を聞いた瞬間に記録した座標へ向かう。
+//進路上の壁を確認し、壁がある場合は別方向へ回り込む。
+void CTarget::UpdateAlertMovement(void)
 {
-	D3DXVECTOR3 toPlayer = playerPos - m_pos;
-	toPlayer.y = 0.0f;
-	const float distanceSq = D3DXVec3LengthSq(&toPlayer);
+	D3DXVECTOR3 toNoise = m_enemyPos - m_pos;
+	toNoise.y = 0.0f;
+	const float distanceSq = D3DXVec3LengthSq(&toNoise);
 
-	//追跡機能がオフなら、移動せずプレイヤーの方向を見るだけにする。
+	//追跡機能がオフなら移動せず、音がした方向を向いて警戒する。
 	if (!m_bChaseEnabled)
 	{
 		if (distanceSq > 0.0001f)
 		{
-			m_fTargetRotY = atan2f(-toPlayer.x, -toPlayer.z);
+			m_fTargetRotY = atan2f(-toNoise.x, -toNoise.z);
 		}
 
 		const float lookAngleDiff = NormalizeAngle(m_fTargetRotY - m_rot.y);
@@ -1489,16 +1501,21 @@ void CTarget::UpdateAlertMovement(const D3DXVECTOR3& playerPos)
 		return;
 	}
 
+	//音源に十分近づいたら移動を終了し、その場で周囲を調べる。
 	if (distanceSq <= TARGET_ALERT_STOP_DISTANCE * TARGET_ALERT_STOP_DISTANCE)
-	{//近づいたら重ならずに停止し、プレイヤーの方を向く。
-		if (distanceSq > 0.0001f)
-		{
-			m_fTargetRotY = atan2f(-toPlayer.x, -toPlayer.z);
-		}
+	{
+		m_state = STATE_SEARCH;
+		m_nAlertTimer = TARGET_NOISE_SEARCH_FRAMES;
+		m_nChaseDecisionTimer = 0;
+		m_nChaseStuckTimer = 0;
+		m_nChaseStuckCount = 0;
+		m_fTargetRotY = atan2f(-toNoise.x, -toNoise.z);
+		return;
 	}
-	else if (m_nChaseDecisionTimer <= 0)
-	{//進路の再判定。壁に当たらず、プレイヤーとの距離が短くなる方向を選ぶ。
-		const float desiredYaw = atan2f(-toPlayer.x, -toPlayer.z);
+
+	if (m_nChaseDecisionTimer <= 0)
+	{//進路の再判定。壁を避けながら音源までの距離が短くなる方向を選ぶ。
+		const float desiredYaw = atan2f(-toNoise.x, -toNoise.z);
 		const float angleOffsets[8] =
 		{
 			0.0f,
@@ -1542,10 +1559,10 @@ void CTarget::UpdateAlertMovement(const D3DXVECTOR3& playerPos)
 			}
 
 			const D3DXVECTOR3 nextPos = m_pos + direction * TARGET_ALERT_LOOKAHEAD;
-			D3DXVECTOR3 remain = playerPos - nextPos;
+			D3DXVECTOR3 remain = m_enemyPos - nextPos;
 			remain.y = 0.0f;
 
-			//プレイヤーへ近づけるほど低評価（小さい値）にする。
+			//音源へ近づけるほど低評価（小さい値）にする。
 			//向きの変更が大きすぎる候補には軽いペナルティを加える。
 			const float turnAmount = fabsf(NormalizeAngle(candidateYaw - m_rot.y));
 			const float score = D3DXVec3Length(&remain) + turnAmount * 85.0f;
@@ -1609,24 +1626,20 @@ void CTarget::UpdateAlertMovement(const D3DXVECTOR3& playerPos)
 	}
 	m_rot.y = NormalizeAngle(m_rot.y);
 
-	//旋回しきるまで移動を止めると、プレイヤーが動いたときに追いつけない。
-	//現在向いている方向へ歩きながら旋回し、進路上の壁だけを直前に確認する。
-	if (distanceSq > TARGET_ALERT_STOP_DISTANCE * TARGET_ALERT_STOP_DISTANCE)
-	{
-		const D3DXVECTOR3 forward(-sinf(m_rot.y), 0.0f, -cosf(m_rot.y));
-		const float wallDistance = DetectWallRay(
-			forward, TARGET_ALERT_MOVE_SPEED * 2.0f + 35.0f);
+	//旋回しながら前進し、進路上の壁は直前に確認する。
+	const D3DXVECTOR3 forward(-sinf(m_rot.y), 0.0f, -cosf(m_rot.y));
+	const float wallDistance = DetectWallRay(
+		forward, TARGET_ALERT_MOVE_SPEED * 2.0f + 35.0f);
 
-		if (wallDistance < 0.0f || wallDistance > TARGET_ALERT_MOVE_SPEED + 25.0f)
-		{
-			m_pos.x += forward.x * TARGET_ALERT_MOVE_SPEED;
-			m_pos.z += forward.z * TARGET_ALERT_MOVE_SPEED;
-		}
-		else
-		{
-			//進路上に壁がある場合は、次のフレームで別方向を探す。
-			m_nChaseDecisionTimer = 0;
-		}
+	if (wallDistance < 0.0f || wallDistance > TARGET_ALERT_MOVE_SPEED + 25.0f)
+	{
+		m_pos.x += forward.x * TARGET_ALERT_MOVE_SPEED;
+		m_pos.z += forward.z * TARGET_ALERT_MOVE_SPEED;
+	}
+	else
+	{
+		//進路上に壁がある場合は、次のフレームで別方向を探す。
+		m_nChaseDecisionTimer = 0;
 	}
 
 	if (m_nChaseDecisionTimer > 0)

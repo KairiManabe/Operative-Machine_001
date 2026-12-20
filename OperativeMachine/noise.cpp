@@ -3,7 +3,7 @@
 // 音の発生・検知範囲[noise.cpp]
 //
 // range001.pngを使った円形のノイズ範囲を広げる。
-// 範囲に入ったターゲットは音源の方向を向き、一定時間その場で警戒する。
+// 範囲に入ったターゲットへ、音が発生した固定座標を一度だけ通知する。
 //
 //=============================================================================
 
@@ -325,6 +325,10 @@ void CNoise::DetectTargets(void)
                             {
                                 m_apAlertTarget[index] = pTarget;
                                 m_anAlertTimer[index] = NOISE_ALERT_FRAMES;
+
+                                //音を検知した瞬間のノイズ座標を一度だけ渡す。
+                                //以後、プレイヤーの移動で目的地が変わることはない。
+                                pTarget->SetNoiseAlert(m_pos, NOISE_ALERT_FRAMES);
                                 break;
                             }
                         }
@@ -361,26 +365,9 @@ bool CNoise::IsTargetRegistered(const CTarget* pTarget) const
 }
 
 //=============================================================================
-//記録したターゲットを警戒状態に保つ
+//記録したターゲットの警戒通知時間を管理する
 void CNoise::UpdateAlertTargets(void)
 {
-    // ノイズ発生時の位置ではなく、現在のプレイヤー位置を追跡先にする。
-    D3DXVECTOR3 alertPlayerPos = m_pos;
-    CScene* pScene = CManager::GetScene();
-    CPlayer* pPlayer = NULL;
-    if (pScene != NULL && pScene->GetMode() == CScene::MODE_GAME)
-    {
-        pPlayer = CGame::GetPlayer();
-    }
-    else if (pScene != NULL && pScene->GetMode() == CScene::MODE_TUTORIAL)
-    {
-        pPlayer = CTutorial::GetPlayer();
-    }
-    if (pPlayer != NULL)
-    {
-        alertPlayerPos = pPlayer->GetPosition();
-    }
-
     for (int index = 0; index < NOISE_MAX_ALERT_TARGETS; ++index)
     {
         CTarget* pTarget = m_apAlertTarget[index];
@@ -404,10 +391,9 @@ void CNoise::UpdateAlertTargets(void)
             continue;
         }
 
+        //目的地は検知した瞬間に通知済み。ここでは通知時間だけを減らす。
         if (m_anAlertTimer[index] > 0)
         {
-            //ターゲットは音源の方向を向き、既存の旋回状態を使ってその場に留まる
-            pTarget->SetNoiseAlert(alertPlayerPos);
             --m_anAlertTimer[index];
         }
 

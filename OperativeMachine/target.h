@@ -15,27 +15,27 @@
 #include "load.h"
 
 //マクロ定義-------------------------------------------------------------------
-#define MAX_TARGET  (100)
-#define TARGET_FAN_ANGLE_DEGREES        (90.0f)
-#define TARGET_FAN_RADIUS               (250.0f)
-#define TARGET_FAN_RADIUS_SPIDER        (150.0f)
-#define TARGET_FAN_TEXTURE_WIDTH        (500.0f)
-#define TARGET_FAN_TEXTURE_HEIGHT       (360.0f)
-#define TARGET_WALL_CENTER_MAX_DIFF     (220.0f)
-#define TARGET_WALL_MIN_DISTANCE        (180.0f)
-#define TARGET_MOVE_SPEED               (1.5f)
-#define TARGET_FRONT_CHECK_DIST         (250.0f)
-#define TARGET_SIDE_CHECK_DIST          (500.0f)
-#define TARGET_SIDE_OPEN_DIST           (300.0f)
-#define TARGET_TURN_SPEED               (0.06f)
-#define TARGET_PRIORITY                 (4)
-#define TARGET_ALERT_MOVE_SPEED         (3.2f)	    //警戒中の移動速度
-#define TARGET_ALERT_LOOKAHEAD          (320.0f)   //進路を先読みする距離
-#define TARGET_ALERT_STOP_DISTANCE      (130.0f)	//音源の手前で止まる距離
-#define TARGET_ALERT_DECISION_INTERVAL  (12)	    //進路を再確認する間隔
-#define TARGET_ALERT_STUCK_INTERVAL     (30)	    //スタック確認の間隔
-#define TARGET_NOISE_SEARCH_FRAMES      (600)	    //音源到着後に周囲を調べる時間
-#define TARGET_NOISE_SEARCH_TURN_SPEED  (0.035f)	//音源到着後に周囲を見回す速度
+#define MAX_TARGET                   (100)
+#define TARGET_FAN_ANGLE_DEGREES     (90.0f)
+#define TARGET_FAN_RADIUS            (250.0f)
+#define TARGET_FAN_RADIUS_SPIDER     (150.0f)
+#define TARGET_FAN_TEXTURE_WIDTH     (500.0f)
+#define TARGET_FAN_TEXTURE_HEIGHT    (360.0f)
+#define TARGET_WALL_CENTER_MAX_DIFF  (220.0f)
+#define TARGET_WALL_MIN_DISTANCE     (180.0f)
+#define TARGET_MOVE_SPEED            (1.5f)
+#define TARGET_FRONT_CHECK_DIST      (250.0f)
+#define TARGET_SIDE_CHECK_DIST       (500.0f)
+#define TARGET_SIDE_OPEN_DIST        (300.0f)
+#define TARGET_TURN_SPEED            (0.06f)
+#define TARGET_PRIORITY              (4)
+#define TARGET_ALERT_MOVE_SPEED        (3.2f)	//警戒中の移動速度
+#define TARGET_ALERT_LOOKAHEAD         (320.0f)	//進路を先読みする距離
+#define TARGET_ALERT_STOP_DISTANCE     (130.0f)	//音源の手前で止まる距離
+#define TARGET_ALERT_DECISION_INTERVAL (12)	//進路を再確認する間隔
+#define TARGET_ALERT_STUCK_INTERVAL    (30)	//スタック確認の間隔
+#define TARGET_NOISE_SEARCH_FRAMES    (180)	//音源到着後に周囲を調べる時間(約3秒)
+#define TARGET_NOISE_SEARCH_TURN_SPEED (0.035f)	//音源到着後に周囲を見回す速度
 
 
 class CRange;
@@ -133,6 +133,7 @@ public:
 private:
     int m_nIdxTexture[100];
     LPD3DXMESH m_pMesh;
+    LPDIRECT3DVERTEXBUFFER9 m_pAlertMarkVtxBuff;
     LPD3DXBUFFER m_pBuffMat;
     DWORD m_dwNumMat;
     D3DXMATRIX m_mtxWorld;
@@ -177,6 +178,8 @@ private:
     void DecideTurn(void);
     void UpdateTurn(void);
     void UpdateAlertMovement(void);
+    HRESULT InitAlertMark(void);
+    void DrawAlertMark(void);
     STATE m_state;
     float m_fTargetRotY;
 };

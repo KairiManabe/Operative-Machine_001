@@ -38,6 +38,9 @@
 #define COLLISION_MODEL_H		(18.0f)
 #define TARGET_FAN_ALERT_SCALE	(1.5f)
 #define TARGET_SENSE_INTERVAL	(3)	//壁感知を3フレーム周期で分散
+#define TARGET_ALERT_MARK_HALF_WIDTH (18.0f)	//警戒アイコンの横半分
+#define TARGET_ALERT_MARK_HEIGHT     (42.0f)	//警戒アイコンの高さ
+#define TARGET_ALERT_MARK_OFFSET_Y   (20.0f)	//頭上からアイコンまでの間隔
 
 //静的メンバ変数宣言-----------------------------------------------------------
 //モデル壁・床の変換情報をキャッシュする。
@@ -59,6 +62,9 @@ struct OBJECTX_RAY_CACHE
 };
 
 static OBJECTX_RAY_CACHE g_ObjectXRayCache[OBJECTX_RAY_CACHE_SIZE] = {};
+
+//警戒中に表示する「？」ビルボードのテクスチャ番号
+static int g_nIdxAlertMarkTexture = -1;
 
 //ローカル境界箱の8頂点から、回転・移動後のワールド境界箱を作る。
 //この境界箱はレイ判定の事前除外にだけ使用し、最終判定は従来どおり行う。
@@ -604,6 +610,7 @@ CTarget::CTarget(int nPriority) :CObject(nPriority)
 {
 	memset(&m_nIdxTexture[0], 0, sizeof(m_nIdxTexture));
 	m_pMesh = NULL;
+	m_pAlertMarkVtxBuff = NULL;
 	m_pBuffMat = NULL;
 	m_dwNumMat = 0;
 	D3DXMatrixIdentity(&m_mtxWorld);
@@ -741,6 +748,9 @@ HRESULT CTarget::Init(D3DXVECTOR3 pos, D3DXVECTOR3 size)
 		m_pRange = CRange::Create(rangePos, D3DXVECTOR3(fanHalfWidth, 0.0f, fanHalfDepth), m_rot, m_type);
 	}
 
+	//警戒アイコンは表示用なので、読み込みに失敗してもターゲット本体の生成は続ける。
+	InitAlertMark();
+
 	return S_OK;
 }
 
@@ -776,6 +786,11 @@ void CTarget::Uninit(void)
 	{
 		m_pMesh->Release();
 		m_pMesh = NULL;
+	}
+	if (m_pAlertMarkVtxBuff != NULL)
+	{
+		m_pAlertMarkVtxBuff->Release();
+		m_pAlertMarkVtxBuff = NULL;
 	}
 	if (m_pBuffMat != NULL)
 	{
@@ -1058,6 +1073,163 @@ void CTarget::Draw(void)
 	{//モデルの描画
 		if (m_apModel[nCntModel] != NULL) m_apModel[nCntModel]->Draw();
 	}
+
+	//警戒中・音源探索中だけ、頭上に「？」を表示する。
+	DrawAlertMark();
+}
+
+//=============================================================================
+//警戒アイコン用ビルボードの初期化
+HRESULT CTarget::InitAlertMark(void)
+{
+	if (m_pAlertMarkVtxBuff != NULL)
+	{
+		return S_OK;
+	}
+
+	CTexture* pTexture = CManager::GetTexture();
+	CRenderer* pRenderer = CManager::GetRenderer();
+	if (pTexture == NULL || pRenderer == NULL || pRenderer->GetDevice() == NULL)
+	{
+		return E_FAIL;
+	}
+
+	//テクスチャは全ターゲットで共有する。
+	if (g_nIdxAlertMarkTexture < 0)
+	{
+		g_nIdxAlertMarkTexture = pTexture->Register("data/TEXTURE/UI/question001.png");
+	}
+	if (g_nIdxAlertMarkTexture < 0)
+	{
+		return E_FAIL;
+	}
+
+	LPDIRECT3DDEVICE9 pDevice = pRenderer->GetDevice();
+	if (FAILED(pDevice->CreateVertexBuffer(
+		sizeof(VERTEX_3D) * 4,
+		D3DUSAGE_WRITEONLY,
+		FVF_VERTEX_3D,
+		D3DPOOL_MANAGED,
+		&m_pAlertMarkVtxBuff,
+		NULL)))
+	{
+		m_pAlertMarkVtxBuff = NULL;
+		return E_FAIL;
+	}
+
+	VERTEX_3D* pVtx = NULL;
+	if (FAILED(m_pAlertMarkVtxBuff->Lock(0, 0, (void**)&pVtx, 0)))
+	{
+		m_pAlertMarkVtxBuff->Release();
+		m_pAlertMarkVtxBuff = NULL;
+		return E_FAIL;
+	}
+
+	//カメラ正面を向く四角形。位置と向きは描画時にターゲットへ合わせる。
+	pVtx[0].pos = D3DXVECTOR3(-TARGET_ALERT_MARK_HALF_WIDTH, TARGET_ALERT_MARK_HEIGHT, 0.0f);
+	pVtx[1].pos = D3DXVECTOR3(TARGET_ALERT_MARK_HALF_WIDTH, TARGET_ALERT_MARK_HEIGHT, 0.0f);
+	pVtx[2].pos = D3DXVECTOR3(-TARGET_ALERT_MARK_HALF_WIDTH, 0.0f, 0.0f);
+	pVtx[3].pos = D3DXVECTOR3(TARGET_ALERT_MARK_HALF_WIDTH, 0.0f, 0.0f);
+
+	for (int index = 0; index < 4; ++index)
+	{
+		pVtx[index].nor = D3DXVECTOR3(0.0f, 0.0f, -1.0f);
+		pVtx[index].col = D3DCOLOR_XRGB(255, 255, 255);
+	}
+
+	pVtx[0].tex = D3DXVECTOR2(0.0f, 0.0f);
+	pVtx[1].tex = D3DXVECTOR2(1.0f, 0.0f);
+	pVtx[2].tex = D3DXVECTOR2(0.0f, 1.0f);
+	pVtx[3].tex = D3DXVECTOR2(1.0f, 1.0f);
+
+	m_pAlertMarkVtxBuff->Unlock();
+	return S_OK;
+}
+
+//=============================================================================
+//警戒中の「？」をターゲットの頭上へビルボード表示する。
+void CTarget::DrawAlertMark(void)
+{
+	if (m_bDying || m_pAlertMarkVtxBuff == NULL || g_nIdxAlertMarkTexture < 0 ||
+		(m_state != STATE_ALERT && m_state != STATE_SEARCH))
+	{
+		return;
+	}
+
+	CRenderer* pRenderer = CManager::GetRenderer();
+	CTexture* pTexture = CManager::GetTexture();
+	if (pRenderer == NULL || pTexture == NULL || pRenderer->GetDevice() == NULL)
+	{
+		return;
+	}
+
+	LPDIRECT3DDEVICE9 pDevice = pRenderer->GetDevice();
+
+	//描画ステートを保存し、アイコンの描画後に元へ戻す。
+	DWORD oldAlphaBlend = FALSE;
+	DWORD oldSrcBlend = D3DBLEND_ONE;
+	DWORD oldDestBlend = D3DBLEND_ZERO;
+	DWORD oldZEnable = TRUE;
+	DWORD oldZWriteEnable = TRUE;
+	DWORD oldZFunc = D3DCMP_LESSEQUAL;
+	DWORD oldLighting = TRUE;
+	DWORD oldCullMode = D3DCULL_CCW;
+	D3DXMATRIX oldWorld;
+	D3DXMATRIX view;
+	D3DXMATRIX billboard;
+	D3DXMATRIX trans;
+
+	pDevice->GetRenderState(D3DRS_ALPHABLENDENABLE, &oldAlphaBlend);
+	pDevice->GetRenderState(D3DRS_SRCBLEND, &oldSrcBlend);
+	pDevice->GetRenderState(D3DRS_DESTBLEND, &oldDestBlend);
+	pDevice->GetRenderState(D3DRS_ZENABLE, &oldZEnable);
+	pDevice->GetRenderState(D3DRS_ZWRITEENABLE, &oldZWriteEnable);
+	pDevice->GetRenderState(D3DRS_ZFUNC, &oldZFunc);
+	pDevice->GetRenderState(D3DRS_LIGHTING, &oldLighting);
+	pDevice->GetRenderState(D3DRS_CULLMODE, &oldCullMode);
+	pDevice->GetTransform(D3DTS_WORLD, &oldWorld);
+	pDevice->GetTransform(D3DTS_VIEW, &view);
+
+	//奥の壁や床に隠れるよう深度テストは有効、深度書き込みは無効にする。
+	pDevice->SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
+	pDevice->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+	pDevice->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+	pDevice->SetRenderState(D3DRS_ZENABLE, TRUE);
+	pDevice->SetRenderState(D3DRS_ZWRITEENABLE, FALSE);
+	pDevice->SetRenderState(D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
+	pDevice->SetRenderState(D3DRS_LIGHTING, FALSE);
+	pDevice->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
+
+	//ビューマトリックスの逆行列からカメラ正面向きの行列を作る。
+	D3DXMatrixIdentity(&billboard);
+	D3DXMatrixInverse(&billboard, NULL, &view);
+	billboard._41 = 0.0f;
+	billboard._42 = 0.0f;
+	billboard._43 = 0.0f;
+
+	//ターゲットの当たり判定上端より少し上へ配置する。
+	D3DXMatrixTranslation(&trans,
+		m_pos.x,
+		m_pos.y + m_vtxMax.y + TARGET_ALERT_MARK_OFFSET_Y,
+		m_pos.z);
+	D3DXMatrixMultiply(&billboard, &billboard, &trans);
+	pDevice->SetTransform(D3DTS_WORLD, &billboard);
+
+	pDevice->SetStreamSource(0, m_pAlertMarkVtxBuff, 0, sizeof(VERTEX_3D));
+	pDevice->SetFVF(FVF_VERTEX_3D);
+	pDevice->SetTexture(0, pTexture->GetAddres(g_nIdxAlertMarkTexture));
+	pDevice->DrawPrimitive(D3DPT_TRIANGLESTRIP, 0, 2);
+
+	//他のモデル描画へ影響しないよう、変更した状態を復元する。
+	pDevice->SetTransform(D3DTS_WORLD, &oldWorld);
+	pDevice->SetRenderState(D3DRS_ALPHABLENDENABLE, oldAlphaBlend);
+	pDevice->SetRenderState(D3DRS_SRCBLEND, oldSrcBlend);
+	pDevice->SetRenderState(D3DRS_DESTBLEND, oldDestBlend);
+	pDevice->SetRenderState(D3DRS_ZENABLE, oldZEnable);
+	pDevice->SetRenderState(D3DRS_ZWRITEENABLE, oldZWriteEnable);
+	pDevice->SetRenderState(D3DRS_ZFUNC, oldZFunc);
+	pDevice->SetRenderState(D3DRS_LIGHTING, oldLighting);
+	pDevice->SetRenderState(D3DRS_CULLMODE, oldCullMode);
 }
 
 //=============================================================================

@@ -44,12 +44,6 @@ private:
 
 	int m_nTallyTransitionFrame;	//集計画面へ移行するまでのフレーム数
 	bool m_bTallyTransitionStarted;	//集計画面への移行開始フラグ
-
-	//クリア画面の共通2D背景を生成する。
-	void CreateClearBackground(void);
-
-	//既存のCLEAR文字テクスチャを背景の手前に生成する。
-	void CreateClearMessage(void);
 };
 
 //集計画面クラス---------------------------------------------------------------

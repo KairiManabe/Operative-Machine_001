@@ -26,9 +26,10 @@
 #define TALLY_CLEAR_WAIT_FRAMES	(90)			//クリア演出を表示するフレーム数
 #define TALLY_ANIMATION_FRAMES	(100)			//集計数値のカウントアップ時間
 #define GAME_CLEAR_TIME_LIMIT	(180)			//制限時間(3分)
-#define GAME_TIME_BONUS_MULTIPLIER	(100)		//残り時間1秒あたりのボーナス倍率
-#define GAME_CHIP_BONUS_MULTIPLIER	(500)		//データチップ1個あたりのボーナス倍率
-#define GAME_ALERT_PENALTY_MULTIPLIER	(500)	//警戒1回あたりのペナルティ倍率
+
+#define GAME_TIME_BONUS_MULTIPLIER		(500)	//残り時間1秒あたりのボーナス倍率
+#define GAME_CHIP_BONUS_MULTIPLIER		(500)	//データチップ1個あたりのボーナス倍率
+#define GAME_ALERT_PENALTY_MULTIPLIER	(300)	//警戒1回あたりのペナルティ倍率
 
 //静的メンバ変数宣言-----------------------------------------------------------
 CPlayer* CClear::m_pPlayer = NULL;
@@ -51,7 +52,6 @@ CClear::~CClear()
 
 //=============================================================================
 // クリア画面の初期化
-// 2D背景と既存のCLEAR文字を生成し、集計画面への遷移状態を初期化する。
 void CClear::Init(void)
 {
 	//集計画面へ移るまでの待機時間と遷移フラグを初期化する。
@@ -66,27 +66,12 @@ void CClear::Init(void)
 		m_pObject3D[nCntObject3D] = NULL;
 	}
 
-	//背景を先に生成し、その手前にCLEAR文字を配置する。
-	CreateClearBackground();
-	CreateClearMessage();
-}
-
-//=============================================================================
-// クリア画面の背景生成
-// ユーザー指定のHUD画像を画面全体に表示し、クリア画面の共通背景として使用する。
-void CClear::CreateClearBackground(void)
-{
+	//背景を先に生成し、その手前にCLEAR文字を配置する
 	CTextureUI::Create("data\\TEXTURE\\UI\\tally_bg000.png",
 		D3DXVECTOR3(0.0f, 0.0f, 0.0f),
 		D3DXVECTOR3(1280.0f, 720.0f, 0.0f),
 		COLOR_NORMAL);
-}
 
-//=============================================================================
-// クリア画面の文字生成
-// 既存のCLEAR文字テクスチャを背景より手前に表示する。
-void CClear::CreateClearMessage(void)
-{
 	CTextureUI::Create("data\\TEXTURE\\UI\\clear000.png",
 		D3DXVECTOR3(240.0f, 210.0f, 0.0f),
 		D3DXVECTOR3(880.0f, 100.0f, 0.0f),
@@ -95,7 +80,6 @@ void CClear::CreateClearMessage(void)
 
 //=============================================================================
 // クリア画面の終了処理
-// 生成した2Dオブジェクトを破棄し、旧来の取得API用ポインターをNULLに戻す。
 void CClear::Uninit(void)
 {
 	//背景と文字を含む、クリア画面で生成したオブジェクトをすべて破棄する。
@@ -112,9 +96,8 @@ void CClear::Uninit(void)
 
 //=============================================================================
 // クリア画面の更新
-// 一定時間の経過、または決定入力を検出したらフェードで集計画面へ移動する。
 void CClear::Update(void)
-{
+{//一定時間の経過、または決定入力を検出したらフェードで集計画面へ移動する
 	CInputKeyboard* pInputKey = CManager::GetInputKeyboard();
 	CInputJoypad* pInputJoy = CManager::GetInputJoypad();
 	CFade* pFade = CManager::GetFade();
@@ -144,7 +127,6 @@ void CClear::Update(void)
 
 //=============================================================================
 // クリア画面の描画
-// 背景とCLEAR文字は共通オブジェクト描画に任せるため、個別描画は行わない。
 void CClear::Draw(void)
 {
 }
@@ -211,6 +193,67 @@ void CTally::Init(void)
 	CreateFormulaScores();
 	CreateResultScores();
 	InitializeScores();
+}
+
+
+//=============================================================================
+// 集計画面の終了処理
+void CTally::Uninit(void)
+{
+	CObject::ReleaseAll();
+
+	m_pScoreClearTime = NULL;
+	m_pScoreTimeBonus = NULL;
+	m_pScoreAlertCount = NULL;
+	m_pScoreItemCount = NULL;
+	m_pScoreChipBonus = NULL;
+	m_pScoreAlertPenalty = NULL;
+	m_pScoreFinalScore = NULL;
+
+	//計算式の数値ポインタも配列を使ってまとめて初期化
+	for (int nCntFormula = 0; nCntFormula < FORMULA_MAX; ++nCntFormula)
+	{
+		m_Formula[nCntFormula].pCount = NULL;
+		m_Formula[nCntFormula].pMultiplier = NULL;
+	}
+
+	//CResultでもCNumberを使用するため、ここではCNumber::Unload()を呼び出さない
+}
+
+//=============================================================================
+// 集計画面の更新
+void CTally::Update(void)
+{
+	//フェード中または遷移開始後は、二重遷移や演出の進行を防ぐ
+	if (m_bTransitionStarted == true || CManager::GetFadePause() == true)
+	{
+		return;
+	}
+
+	UpdateAnimation();
+	UpdateScores();
+
+	if (m_nAnimationFrame < TALLY_ANIMATION_FRAMES)
+	{
+		return;
+	}
+
+	CInputKeyboard* pInputKey = CManager::GetInputKeyboard();
+	CInputJoypad* pInputJoy = CManager::GetInputJoypad();
+	const bool bConfirm =
+		(pInputKey != NULL && pInputKey->GetTrigger(DIK_RETURN) == true) ||
+		(pInputJoy != NULL && pInputJoy->GetTrigger(JOYKEY_A) == true);
+
+	//EnterキーまたはAボタンが押されたら、フェードでリザルトへ移動
+	if (bConfirm == true)
+	{
+		CFade* pFade = CManager::GetFade();
+		if (pFade != NULL)
+		{
+			m_bTransitionStarted = true;
+			pFade->SetFade(CScene::MODE_RESULT);
+		}
+	}
 }
 
 //=============================================================================
@@ -467,66 +510,6 @@ void CTally::SetFormulaScores(int nRemainingSeconds)
 		if (m_Formula[nCntFormula].pMultiplier != NULL)
 		{
 			m_Formula[nCntFormula].pMultiplier->SetScore(aFormulaMultiplier[nCntFormula]);
-		}
-	}
-}
-
-//=============================================================================
-// 集計画面の終了処理
-void CTally::Uninit(void)
-{
-	CObject::ReleaseAll();
-
-	m_pScoreClearTime = NULL;
-	m_pScoreTimeBonus = NULL;
-	m_pScoreAlertCount = NULL;
-	m_pScoreItemCount = NULL;
-	m_pScoreChipBonus = NULL;
-	m_pScoreAlertPenalty = NULL;
-	m_pScoreFinalScore = NULL;
-
-	//計算式の数値ポインタも配列を使ってまとめて初期化
-	for (int nCntFormula = 0; nCntFormula < FORMULA_MAX; ++nCntFormula)
-	{
-		m_Formula[nCntFormula].pCount = NULL;
-		m_Formula[nCntFormula].pMultiplier = NULL;
-	}
-
-	//CResultでもCNumberを使用するため、ここではCNumber::Unload()を呼び出さない。
-}
-
-//=============================================================================
-// 集計画面の更新
-void CTally::Update(void)
-{
-	//フェード中または遷移開始後は、二重遷移や演出の進行を防ぐ。
-	if (m_bTransitionStarted == true || CManager::GetFadePause() == true)
-	{
-		return;
-	}
-
-	UpdateAnimation();
-	UpdateScores();
-
-	if (m_nAnimationFrame < TALLY_ANIMATION_FRAMES)
-	{
-		return;
-	}
-
-	CInputKeyboard* pInputKey = CManager::GetInputKeyboard();
-	CInputJoypad* pInputJoy = CManager::GetInputJoypad();
-	const bool bConfirm =
-		(pInputKey != NULL && pInputKey->GetTrigger(DIK_RETURN) == true) ||
-		(pInputJoy != NULL && pInputJoy->GetTrigger(JOYKEY_A) == true);
-
-	//EnterキーまたはAボタンが押されたら、フェードでリザルトへ移動
-	if (bConfirm == true)
-	{
-		CFade* pFade = CManager::GetFade();
-		if (pFade != NULL)
-		{
-			m_bTransitionStarted = true;
-			pFade->SetFade(CScene::MODE_RESULT);
 		}
 	}
 }

@@ -511,8 +511,14 @@ void CPlayer::Update(void)
 					D3DXVec3Normalize(&direction, &direction);
 
 					//³‹K‰»‚µ‚½Æ€•ûŒü‚É’e‘¬‚ğŠ|‚¯‚Ä’e‚ğ¶¬‚·‚éB
-					CBullet::Create(bulletPos, D3DXVECTOR3(8.0f, 8.0f, 0.0f),
+					CBullet* pBullet = CBullet::Create(bulletPos, D3DXVECTOR3(8.0f, 8.0f, 0.0f),
 						direction * 30.0f, 120, aimRay * 30.0f, distanceToStraight);
+
+					//’e‚Ì¶¬‚É¬Œ÷‚µ‚½‚Æ‚«‚¾‚¯AeŒ`‘Ô‚Ì”­ËSE‚ğÄ¶‚·‚éB
+					if (pBullet != NULL)
+					{
+						CSound::PlaySound(CSound::SOUND_LABEL_CANNONSE);
+					}
 				}
 			}
 		}

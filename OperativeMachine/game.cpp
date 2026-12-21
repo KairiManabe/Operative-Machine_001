@@ -54,7 +54,7 @@ static CScore* g_pDataChipCountScore = NULL;
 #define MODEL_WALL		"data/MODEL/object/wall002.x"
 #define MODEL_CEILING	"data/MODEL/object/ceiling000.x"
 
-// 最後のコアを破壊したときのクリア遷移を重複させないためのフラグ
+//最後のコアを破壊したときのクリア遷移を重複させないためのフラグ
 static bool s_bCoreClearStarted = false;
 
 //静的メンバ変数宣言-----------------------------------------------------------
@@ -146,7 +146,7 @@ void CGame::Init(void)
     for (int nCnt = 0; nCnt < MAX_FLOOR; ++nCnt) m_apObjxFloor[nCnt] = NULL;
     for (int nCnt = 0; nCnt < MAX_ITEM; ++nCnt) m_apObjxItem[nCnt] = NULL;
 
-    // 前回のステージ情報が残らないようにコア配列を初期化
+    //前回のステージ情報が残らないようにコア配列を初期化
     for (int nCntCore = 0; nCntCore < MAX_CORE; ++nCntCore)
     {
         m_apObjxCore[nCntCore] = NULL;

@@ -10,44 +10,6 @@
 
 #include "manager.h"
 
-#if 0
-//*****************************************************************************
-// サウンド情報の構造体定義
-//*****************************************************************************
-typedef struct
-{
-	const char *pFilename;	// ファイル名
-	int nCntLoop;			// ループカウント
-} SOUNDINFO;
-
-//*****************************************************************************
-// プロトタイプ宣言
-//*****************************************************************************
-HRESULT CheckChunk(HANDLE hFile, DWORD format, DWORD *pChunkSize, DWORD *pChunkDataPosition);
-HRESULT ReadChunkData(HANDLE hFile, void *pBuffer, DWORD dwBuffersize, DWORD dwBufferoffset);
-
-//*****************************************************************************
-// グローバル変数
-//*****************************************************************************
-IXAudio2 *g_pXAudio2 = NULL;								// XAudio2オブジェクトへのインターフェイス
-IXAudio2MasteringVoice *g_pMasteringVoice = NULL;			// マスターボイス
-IXAudio2SourceVoice *g_apSourceVoice[SOUND_LABEL_MAX] = {};	// ソースボイス
-BYTE *g_apDataAudio[SOUND_LABEL_MAX] = {};					// オーディオデータ
-DWORD g_aSizeAudio[SOUND_LABEL_MAX] = {};					// オーディオデータサイズ
-
-// サウンドの情報
-SOUNDINFO g_aSoundInfo[SOUND_LABEL_MAX] =
-{
-	{"data/BGM/mori000.wav", -1},				// BGM0
-	{"data/SE/shot000.wav", 0},					// 弾発射音 SHOT
-	{"data/SE/hit000.wav", 0},					// ヒット音 HIT
-	{"data/SE/explosion000.wav", 0},			// 爆発音 EXPLOSION
-	{"data/SE/check002.wav", 0},				// 決定音 CHECK
-	{"data/SE/alarm001.wav", 0},				// アラート音 ALARM
-};
-
-#endif
-
 //=============================================================================
 //コンストラクタオーバーロード
 CSound::CSound()

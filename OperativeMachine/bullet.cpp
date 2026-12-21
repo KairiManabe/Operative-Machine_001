@@ -15,6 +15,7 @@
 #include "input.h"
 #include "texture.h"
 #include "color.h"
+#include "sound.h"
 
 #include "game.h"
 #include "tutorial.h"
@@ -58,15 +59,9 @@ static void CreateCoreExplosion(const D3DXVECTOR3& pos)
             75);
     }
 
-    // 赤い粒子を発生させ、コアが爆発したことを分かりやすくする
-    CParticle::Create(
-        CEffect::TEX_CIRCLE,
-        CParticle::TYPE_GATE,
-        pos,
-        D3DXVECTOR3(32.0f, 14.0f, 0.0f),
-        COLOR_RED,
-        18,
-        16);
+    //赤い粒子を発生させ、コアが爆発したことを分かりやすくする
+    CParticle::Create(CEffect::TEX_CIRCLE, CParticle::TYPE_GATE, pos,
+        D3DXVECTOR3(32.0f, 14.0f, 0.0f), COLOR_RED, 18, 16);
 }
 
 //=============================================================================
@@ -237,6 +232,7 @@ void CBullet::Update(void)
             m_fDistanceToStraight -= speed;
         }
     }
+
     m_pos += frameMove;
     SetPosition(m_pos);
     m_nLife--;
@@ -245,9 +241,12 @@ void CBullet::Update(void)
 
     CObjectX** walls = NULL;
     int wallCount = 0;
+
     CObjectX** floors = NULL;
     int floorCount = 0;
+
     CScene* pScene = CManager::GetScene();
+
     if (pScene->GetMode() == CScene::MODE_GAME)
     {
         walls = CGame::GetModelWall();
@@ -257,18 +256,18 @@ void CBullet::Update(void)
     }
 
     //1フレーム分の移動を細かく確認
-    const D3DXVECTOR3 finalPos = m_pos; //このフレームで本来到達する位置を保存
-    const D3DXVECTOR3 frameDelta = finalPos - previousPos; //前フレーム位置からの移動ベクトル
-    const float frameDistance = D3DXVec3Length(&frameDelta); //1フレーム中に進む距離
-    const float collisionStep = max(1.0f, m_fCollisionSize * 0.5f); //判定間隔を弾半径の半分以下にする
+    const D3DXVECTOR3 finalPos = m_pos;                                 //このフレームで本来到達する位置を保存
+    const D3DXVECTOR3 frameDelta = finalPos - previousPos;              //前フレーム位置からの移動ベクトル
+    const float frameDistance = D3DXVec3Length(&frameDelta);            //1フレーム中に進む距離
+    const float collisionStep = max(1.0f, m_fCollisionSize * 0.5f);     //判定間隔を弾半径の半分以下にする
     const int collisionSamples = max(1, (int)ceilf(frameDistance / collisionStep)); //移動距離に応じた判定回数
 
     for (int nSample = 1; nSample <= collisionSamples; nSample++)
     {
         //前フレーム位置から到達位置まで、等間隔に弾を移動させて衝突を確認
         const float sampleRate = (float)nSample / (float)collisionSamples; //移動区間上の割合
-        m_pos = previousPos + frameDelta * sampleRate; //この判定回の弾の位置。
-        CBillboard::SetPosition(m_pos); //描画用の基底クラス側にも同じ位置を反映
+        m_pos = previousPos + frameDelta * sampleRate;  //この判定回の弾の位置。
+        CBillboard::SetPosition(m_pos);                 //描画用の基底クラス側にも同じ位置を反映
 
         //モデル管理された壁を先に調べ、交差した時点で弾の更新を終了
         for (int nCntWall = 0; nCntWall < wallCount; nCntWall++)
@@ -288,6 +287,7 @@ void CBullet::Update(void)
                 return;
             }
         }
+
         //ポリゴン壁も同じ移動サンプル位置で調べ、すり抜けを防ぐ
         for (int nCntWall = 0; nCntWall < CWall::GetNumAll(); nCntWall++)
         {
@@ -300,7 +300,7 @@ void CBullet::Update(void)
         }
 
 
-        // ゲーム中は、壁や床に遮られていない位置でコアとの衝突を調べる
+        //ゲーム中は、壁や床に遮られていない位置でコアとの衝突を調べる
         if (pScene != NULL && pScene->GetMode() == CScene::MODE_GAME)
         {
             CObjectX** pCores = CGame::GetCore();
@@ -314,10 +314,10 @@ void CBullet::Update(void)
                     continue;
                 }
 
-                // 現在のサンプル位置でコアに当たった場合
+                //現在のサンプル位置でコアに当たった場合
                 if (pCore->CollisionBullet(this) == true)
                 {
-                    // モデルの境界ボックス中心を爆発位置にする
+                    //モデルの境界ボックス中心を爆発位置にする
                     const D3DXVECTOR3 corePos = pCore->GetPosition();
                     const D3DXVECTOR3 coreMin = pCore->GetMinBounds();
                     const D3DXVECTOR3 coreMax = pCore->GetMaxBounds();
@@ -334,14 +334,17 @@ void CBullet::Update(void)
                     explosionPos.y = corePos.y + localCenterY;
                     explosionPos.z = corePos.z - localCenterX * sine + localCenterZ * cosine;
 
-                    // 管理配列から先に外し、二重に破壊されないようにする
+                    //管理配列から先に外し、二重に破壊されないようにする
                     CGame::SubCore(pCore);
                     pCore->Uninit();
 
-                    // 爆発と破片を生成
+                    //爆発と破片を生成
                     CreateCoreExplosion(explosionPos);
 
-                    // コアに当たった弾も消す
+                    //コアを破壊したときに爆発SEを再生する
+                    CSound::PlaySound(CSound::SOUND_LABEL_BOOMSE);
+
+                    //コアに当たった弾も消す
                     Uninit();
                     return;
                 }

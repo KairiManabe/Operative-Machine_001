@@ -9,7 +9,7 @@
 //インクルードファイル---------------------------------------------------------
 #include "target.h"
 
-#include <stddef.h>	// size_t
+#include <stddef.h>		//size_tを使うため
 
 #include "manager.h"
 #include "frame.h"

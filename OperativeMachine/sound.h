@@ -55,14 +55,14 @@ private:
 	// サウンドの情報
 	SOUNDINFO m_aSoundInfo[SOUND_LABEL_MAX] =
 	{
-		{"data/BGM/titleBGM001.wav", -1},			// タイトルBGM
-		{"data/BGM/BGM_GAME.wav", 0},				// ゲーム内BGM
-		{"data/BGM/stoptime.wav", 0},				// 使うかわからないBGM
-		{"data/SE/jett000.wav", 0},					// 移動SE
-		{"data/SE/jump000.wav", 0},					// ジャンプSE
-		{"data/SE/failed000.wav", 0},				// failedSE(敵の索敵範囲に当たったとき)
-		{"data/SE/transform000.wav", 0},				// 変型時に鳴らすSE1
-		{"data/SE/transform001.wav", 0},				// 変型時に鳴らすSE2
+		{"data/BGM/Operative_Machine_BGM.wav", -1},	//タイトルBGM
+		{"data/BGM/Game_BGM000.wav", 0},			//ゲーム内BGM
+		{"data/BGM/stoptime.wav", 0},				//使うかわからないBGM
+		{"data/SE/jett000.wav", 0},					//移動SE
+		{"data/SE/jump000.wav", 0},					//ジャンプSE
+		{"data/SE/failed000.wav", 0},				//failedSE(敵の索敵範囲に当たったとき)
+		{"data/SE/transform000.wav", 0},			//変型時に鳴らすSE1
+		{"data/SE/transform001.wav", 0},			//変型時に鳴らすSE2
 		{"data/SE/transform001.wav", 0},
 		{"data/SE/failed000.wav", 0}
 	};

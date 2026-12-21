@@ -182,7 +182,7 @@ void CGame::Init(void)
     m_pTimer = CTimer::Create(D3DXVECTOR3(1240.0f, 0.0f, 0.0f), D3DXVECTOR3(30.0f, 60.0f, 0.0f), COLOR_NORMAL, 30, 4, 180);
 
     //データチップ取得数の表示（ゲーム中は取得数だけを表示する）
-    CTextureUI::Create("data\\TEXTURE\\UI\\data_chip_label.png", D3DXVECTOR3(1040.0f, 72.0f, 0.0f), D3DXVECTOR3(145.0f, 34.0f, 0.0f), COLOR_NORMAL);
+    CTextureUI::Create("data\\TEXTURE\\UI\\data_chip_label.png", D3DXVECTOR3(1040.0f, 72.0f, 0.0f), D3DXVECTOR3(145.0f, 30.0f, 0.0f), COLOR_NORMAL);
     g_pDataChipCountScore = CScore::Create(D3DXVECTOR3(1205.0f, 70.0f, 0.0f), D3DXVECTOR3(22.0f, 36.0f, 0.0f), COLOR_CYAN, -22, 3);
     if (g_pDataChipCountScore != NULL)
     {

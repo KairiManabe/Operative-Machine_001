@@ -200,7 +200,6 @@ void CTally::Init(void)
 
 	m_nShownTimeBonus = 0;
 	m_nShownChipBonus = 0;
-
 	m_nShownAlertPenalty = 0;
 	m_nShownFinalScore = 0;
 	m_nAnimationFrame = 0;
@@ -216,64 +215,57 @@ void CTally::Init(void)
 
 	//項目名テクスチャ
 	CTextureUI::Create("data\\TEXTURE\\UI\\tally_cleartime.png",
-		D3DXVECTOR3(120.0f, 105.0f, 0.0f), D3DXVECTOR3(300.0f, 75.0f, 0.0f), COLOR_NORMAL);
+		D3DXVECTOR3(165.0f, 78.0f, 0.0f), D3DXVECTOR3(420.0f, 105.0f, 0.0f), COLOR_NORMAL);
 	CTextureUI::Create("data\\TEXTURE\\UI\\tally_timebonus.png",
-		D3DXVECTOR3(485.0f, 105.0f, 0.0f), D3DXVECTOR3(245.0f, 102.0f, 0.0f), COLOR_NORMAL);
-	CTextureUI::Create("data\\TEXTURE\\UI\\tally_vigilance.png",
-		D3DXVECTOR3(875.0f, 105.0f, 0.0f), D3DXVECTOR3(245.0f, 102.0f, 0.0f), COLOR_NORMAL);
-	CTextureUI::Create("data\\TEXTURE\\UI\\tally_penalty.png",
-
-		D3DXVECTOR3(85.0f, 410.0f, 0.0f), D3DXVECTOR3(280.0f, 86.0f, 0.0f), COLOR_NORMAL);
+		D3DXVECTOR3(165.0f, 205.0f, 0.0f), D3DXVECTOR3(520.0f, 78.0f, 0.0f), COLOR_NORMAL);
+	CTextureUI::Create("data\\TEXTURE\\UI\\tally_time_formula.png",
+		D3DXVECTOR3(215.0f, 292.0f, 0.0f), D3DXVECTOR3(340.0f, 45.0f, 0.0f), COLOR_NORMAL);
 
 	CTextureUI::Create("data\\TEXTURE\\UI\\tally_chipbonus.png",
+		D3DXVECTOR3(165.0f, 397.0f, 0.0f), D3DXVECTOR3(560.0f, 78.0f, 0.0f), COLOR_NORMAL);
+	CTextureUI::Create("data\\TEXTURE\\UI\\tally_chip_count.png",
+		D3DXVECTOR3(215.0f, 475.0f, 0.0f), D3DXVECTOR3(125.0f, 42.0f, 0.0f), COLOR_NORMAL);
+	CTextureUI::Create("data\\TEXTURE\\UI\\tally_chip_formula.png",
+		D3DXVECTOR3(490.0f, 475.0f, 0.0f), D3DXVECTOR3(120.0f, 42.0f, 0.0f), COLOR_NORMAL);
 
-		D3DXVECTOR3(470.0f, 410.0f, 0.0f), D3DXVECTOR3(320.0f, 66.0f, 0.0f), COLOR_NORMAL);
+	CTextureUI::Create("data\\TEXTURE\\UI\\tally_vigilance.png",
+		D3DXVECTOR3(165.0f, 510.0f, 0.0f), D3DXVECTOR3(300.0f, 82.0f, 0.0f), COLOR_NORMAL);
+	CTextureUI::Create("data\\TEXTURE\\UI\\tally_penalty.png",
+		D3DXVECTOR3(185.0f, 590.0f, 0.0f), D3DXVECTOR3(150.0f, 42.0f, 0.0f), COLOR_NORMAL);
+	CTextureUI::Create("data\\TEXTURE\\UI\\tally_chip_formula.png",
+		D3DXVECTOR3(490.0f, 590.0f, 0.0f), D3DXVECTOR3(120.0f, 42.0f, 0.0f), COLOR_NORMAL);
+
 	CTextureUI::Create("data\\TEXTURE\\UI\\tally_finalscore.png",
-
-		D3DXVECTOR3(900.0f, 410.0f, 0.0f), D3DXVECTOR3(300.0f, 75.0f, 0.0f), COLOR_NORMAL);
-
-	//残り時間ボーナスの計算式
-	CTextureUI::Create("data\\TEXTURE\\UI\\tally_time_formula.png",
-
-		D3DXVECTOR3(475.0f, 210.0f, 0.0f), D3DXVECTOR3(285.0f, 61.0f, 0.0f), COLOR_NORMAL);
+		D3DXVECTOR3(145.0f, 632.0f, 0.0f), D3DXVECTOR3(430.0f, 82.0f, 0.0f), COLOR_NORMAL);
+	CTextureUI::Create("data\\TEXTURE\\UI\\tally_colon.png",
+		D3DXVECTOR3(1000.0f, 94.0f, 0.0f), D3DXVECTOR3(16.0f, 48.0f, 0.0f), COLOR_NORMAL);
+	CTextureUI::Create("data\\TEXTURE\\UI\\tally_minus.png",
+		D3DXVECTOR3(835.0f, 535.0f, 0.0f), D3DXVECTOR3(25.0f, 28.0f, 0.0f), COLOR_NORMAL);
 
 	//クリアタイムは4桁の「分秒」表示にし、コロンを画像で重ねる。
 	//CScore/CNumber側は変更せず、4桁分だけ生成する。
 	m_pScoreClearTime = CScore::Create(
-		D3DXVECTOR3(145.0f, 225.0f, 0.0f), D3DXVECTOR3(50.0f, 70.0f, 0.0f), COLOR_NORMAL, -63, 4);
+		D3DXVECTOR3(885.0f, 84.0f, 0.0f), D3DXVECTOR3(48.0f, 66.0f, 0.0f), COLOR_NORMAL, -64, 4);
 
-	CTextureUI::Create("data\\TEXTURE\\UI\\tally_colon.png",
-		D3DXVECTOR3(258.0f, 238.0f, 0.0f), D3DXVECTOR3(13.0f, 54.0f, 0.0f), COLOR_NORMAL);
-
-	//残り時間ボーナス
+	//残り時間ボーナスの数値
 	m_pScoreTimeBonus = CScore::Create(
-		D3DXVECTOR3(465.0f, 280.0f, 0.0f), D3DXVECTOR3(36.0f, 56.0f, 0.0f), COLOR_NORMAL, -34, 8);
-
-	//警戒された回数
-	m_pScoreAlertCount = CScore::Create(
-		D3DXVECTOR3(855.0f, 235.0f, 0.0f), D3DXVECTOR3(36.0f, 56.0f, 0.0f), COLOR_NORMAL, -34, 8);
-
-	//警戒ペナルティ
-	m_pScoreAlertPenalty = CScore::Create(
-		D3DXVECTOR3(75.0f, 520.0f, 0.0f), D3DXVECTOR3(32.0f, 46.0f, 0.0f), COLOR_NORMAL, -30, 8);
+		D3DXVECTOR3(875.0f, 252.0f, 0.0f), D3DXVECTOR3(38.0f, 58.0f, 0.0f), COLOR_NORMAL, -43, 8);
 
 	//データチップ取得数と、取得数×500点のボーナス
 	m_pScoreItemCount = CScore::Create(
-
-		D3DXVECTOR3(485.0f, 500.0f, 0.0f), D3DXVECTOR3(26.0f, 38.0f, 0.0f), COLOR_CYAN, -24, 3);
-
-	CTextureUI::Create("data\\TEXTURE\\UI\\tally_chip_formula.png",
-
-		D3DXVECTOR3(565.0f, 505.0f, 0.0f), D3DXVECTOR3(84.0f, 35.0f, 0.0f), COLOR_NORMAL);
-
+		D3DXVECTOR3(360.0f, 475.0f, 0.0f), D3DXVECTOR3(30.0f, 42.0f, 0.0f), COLOR_NORMAL, -36, 3);
 	m_pScoreChipBonus = CScore::Create(
+		D3DXVECTOR3(875.0f, 410.0f, 0.0f), D3DXVECTOR3(38.0f, 58.0f, 0.0f), COLOR_NORMAL, -43, 8);
 
-		D3DXVECTOR3(505.0f, 560.0f, 0.0f), D3DXVECTOR3(30.0f, 42.0f, 0.0f), COLOR_NORMAL, -28, 8);
+	//警戒された回数とペナルティ
+	m_pScoreAlertCount = CScore::Create(
+		D3DXVECTOR3(360.0f, 590.0f, 0.0f), D3DXVECTOR3(30.0f, 42.0f, 0.0f), COLOR_NORMAL, -36, 3);
+	m_pScoreAlertPenalty = CScore::Create(
+		D3DXVECTOR3(875.0f, 535.0f, 0.0f), D3DXVECTOR3(38.0f, 58.0f, 0.0f), COLOR_NORMAL, -43, 8);
 
 	//最終スコア
-
 	m_pScoreFinalScore = CScore::Create(
-		D3DXVECTOR3(900.0f, 520.0f, 0.0f), D3DXVECTOR3(32.0f, 46.0f, 0.0f), COLOR_NORMAL, -30, 8);
+		D3DXVECTOR3(850.0f, 638.0f, 0.0f), D3DXVECTOR3(48.0f, 66.0f, 0.0f), COLOR_NORMAL, -52, 8);
 
 	//表示用の個別スコアを初期化する。
 	if (m_pScoreClearTime != NULL)
@@ -286,8 +278,7 @@ void CTally::Init(void)
 	if (m_pScoreTimeBonus != NULL) m_pScoreTimeBonus->SetScore(0);
 	if (m_pScoreItemCount != NULL) m_pScoreItemCount->SetScore(m_nItemCount * 100000);
 	if (m_pScoreChipBonus != NULL) m_pScoreChipBonus->SetScore(0);
-
-	if (m_pScoreAlertCount != NULL) m_pScoreAlertCount->SetScore(m_nAlertCount);
+	if (m_pScoreAlertCount != NULL) m_pScoreAlertCount->SetScore(m_nAlertCount * 100000);
 	if (m_pScoreAlertPenalty != NULL) m_pScoreAlertPenalty->SetScore(0);
 	if (m_pScoreFinalScore != NULL)
 	{
@@ -336,7 +327,6 @@ void CTally::Update(void)
 		const float fRate = (float)m_nAnimationFrame / (float)TALLY_ANIMATION_FRAMES;
 		m_nShownTimeBonus = (int)((float)m_nTimeBonus * fRate);
 		m_nShownChipBonus = (int)((float)m_nChipBonus * fRate);
-
 		m_nShownAlertPenalty = (int)((float)m_nAlertPenalty * fRate);
 		m_nShownFinalScore = (int)((float)m_nFinalScore * fRate);
 	}
@@ -344,29 +334,43 @@ void CTally::Update(void)
 	{
 		m_nShownTimeBonus = m_nTimeBonus;
 		m_nShownChipBonus = m_nChipBonus;
-
 		m_nShownAlertPenalty = m_nAlertPenalty;
 		m_nShownFinalScore = m_nFinalScore;
 	}
 
 	//CScoreへ現在の表示値を渡す。数字の更新・描画は既存のCNumberが行う。
-	if (m_pScoreTimeBonus != NULL) m_pScoreTimeBonus->SetScore(m_nShownTimeBonus);
-	if (m_pScoreItemCount != NULL) m_pScoreItemCount->SetScore(m_nItemCount * 100000);
-	if (m_pScoreChipBonus != NULL) m_pScoreChipBonus->SetScore(m_nShownChipBonus);
-
-	if (m_pScoreAlertCount != NULL) m_pScoreAlertCount->SetScore(m_nAlertCount);
-	if (m_pScoreAlertPenalty != NULL) m_pScoreAlertPenalty->SetScore(m_nShownAlertPenalty);
-	if (m_pScoreFinalScore != NULL) m_pScoreFinalScore->SetScore(m_nShownFinalScore);
+	if (m_pScoreTimeBonus != NULL)
+	{
+		m_pScoreTimeBonus->SetScore(m_nShownTimeBonus);
+	}
+	if (m_pScoreItemCount != NULL)
+	{
+		m_pScoreItemCount->SetScore(m_nItemCount * 100000);
+	}
+	if (m_pScoreChipBonus != NULL)
+	{
+		m_pScoreChipBonus->SetScore(m_nShownChipBonus);
+	}
+	if (m_pScoreAlertCount != NULL)
+	{
+		m_pScoreAlertCount->SetScore(m_nAlertCount * 100000);
+	}
+	if (m_pScoreAlertPenalty != NULL)
+	{
+		m_pScoreAlertPenalty->SetScore(m_nShownAlertPenalty);
+	}
+	if (m_pScoreFinalScore != NULL)
+	{
+		m_pScoreFinalScore->SetScore(m_nShownFinalScore);
+	}
 
 	if (m_nAnimationFrame >= TALLY_ANIMATION_FRAMES)
 	{
 		CInputKeyboard* pInputKey = CManager::GetInputKeyboard();
 		CInputJoypad* pInputJoy = CManager::GetInputJoypad();
-		const bool bConfirm =
-			(pInputKey != NULL && pInputKey->GetTrigger(DIK_RETURN) == true) ||
-			(pInputJoy != NULL && pInputJoy->GetTrigger(JOYKEY_A) == true);
 
-		if (bConfirm == true)
+		if ((pInputKey != NULL && pInputKey->GetTrigger(DIK_RETURN) == true) ||
+			(pInputJoy != NULL && pInputJoy->GetTrigger(JOYKEY_A) == true))
 		{
 			CFade* pFade = CManager::GetFade();
 			if (pFade != NULL)

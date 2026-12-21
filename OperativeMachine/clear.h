@@ -70,8 +70,10 @@ private:
 
 	//数値は既存のCScore/CNumberを使って表示する。
 	CScore* m_pScoreClearTime;
+	CScore* m_pScoreRemainingSeconds;	//残り時間ボーナスの計算式に表示する秒数
 	CScore* m_pScoreTimeBonus;
 	CScore* m_pScoreAlertCount;
+	CScore* m_pScoreAlertCountFormula;	//警戒ペナルティの計算式に表示する回数
 	CScore* m_pScoreItemCount;
 	CScore* m_pScoreChipBonus;
 	CScore* m_pScoreAlertPenalty;

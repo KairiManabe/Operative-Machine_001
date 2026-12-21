@@ -59,10 +59,6 @@ public:
     static CTimer* GetTimer(void) { return m_pTimer; }
     static int GetClearTime(void);
     static void RecordClearTime(void);
-
-    //集計用データ
-    static void AddAlertCount(void);
-
     static CEffect* GetEffect(void) { return m_pEffect; }
     static CParticle* GeParticle(void) { return m_pParticle; }
     static CObject3D** GetObject3D(void) { return &m_pObject3D[0]; }
@@ -87,9 +83,11 @@ public:
     static void SubItem(CObjectX* pItem);
     static void AddItemCount(void) { ++m_nItemGetCount; }
     static int GetItemGetCount(void) { return m_nItemGetCount; }
+    static int GetClearItemCount(void) { return m_nClearItemCount; }
     static void SubCore(CObjectX* pCore);
 
     //集計用データ
+    static void AddAlertCount(void);
     static int GetAlertCount(void) { return m_nAlertCount; }
     static int GetTimeBonus(void) { return m_nTimeBonus; }
     static int GetAlertPenalty(void) { return m_nAlertPenalty; }
@@ -130,10 +128,11 @@ private:
     static int m_nCntItem;
     static int m_nCntCore;
     static int m_nClearTime;
-    static int m_nAlertCount;    //警戒された回数
     static int m_nCntTraget;
     static int m_nItemGetCount;
+    static int m_nClearItemCount;	//クリア時のデータチップ取得数
 
+    static int m_nAlertCount;
     static int m_nTimeBonus;
     static int m_nAlertPenalty;
     static int m_nFinalScore;

@@ -41,6 +41,7 @@ private:
 };
 
 //クリア時間と警戒回数から最終スコアを計算・表示する---------------------------
+//データチップの取得数もボーナスとして加算する。
 class CTally : public CScene
 {
 public:
@@ -53,22 +54,27 @@ public:
 	void Draw(void);
 
 private:
-	int m_nClearTime;			//クリアまでにかかった秒数
-	int m_nAlertCount;			//警戒された回数
-	int m_nTimeBonus;			//残り時間ボーナス
-	int m_nAlertPenalty;		//警戒ペナルティ
-	int m_nFinalScore;			//最終スコア
+	int m_nClearTime;		//クリアまでにかかった秒数
+	int m_nAlertCount;		//警戒された回数
+	int m_nItemCount;		//取得したデータチップ数
+	int m_nChipBonus;		//データチップボーナス
+	int m_nTimeBonus;		//残り時間ボーナス
+	int m_nAlertPenalty;	//警戒ペナルティ
+	int m_nFinalScore;		//最終スコア
 
-	int m_nShownTimeBonus;		//画面に表示する残り時間ボーナス
+	int m_nShownTimeBonus;	//画面に表示する残り時間ボーナス
+	int m_nShownChipBonus;	//画面に表示するデータチップボーナス
 	int m_nShownAlertPenalty;	//画面に表示する警戒ペナルティ
-	int m_nShownFinalScore;		//画面に表示する最終スコア
-	int m_nAnimationFrame;		//数値のカウントアップ演出
+	int m_nShownFinalScore;	//画面に表示する最終スコア
+	int m_nAnimationFrame;	//数値のカウントアップ演出
 	bool m_bTransitionStarted;	//リザルトへの移行開始フラグ
 
 	//数値は既存のCScore/CNumberを使って表示する。
 	CScore* m_pScoreClearTime;
 	CScore* m_pScoreTimeBonus;
 	CScore* m_pScoreAlertCount;
+	CScore* m_pScoreItemCount;
+	CScore* m_pScoreChipBonus;
 	CScore* m_pScoreAlertPenalty;
 	CScore* m_pScoreFinalScore;
 };

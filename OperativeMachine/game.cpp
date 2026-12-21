@@ -45,6 +45,9 @@
 #include "crosshair.h"
 #include "bullet.h"
 
+//ゲーム中に表示するデータチップ取得数
+static CScore* g_pDataChipCountScore = NULL;
+
 //マクロ定義-------------------------------------------------------------------
 #define SIZE_MINI		(D3DXVECTOR3(100.0f, 0.0f, 100.0f))
 #define SIZE_NORMAL	(D3DXVECTOR3(1000.0f, 0.0f, 1000.0f))
@@ -75,7 +78,6 @@ CTarget* CGame::m_pTarget[MAX_TARGET] = { NULL };
 CCrosshair* CGame::m_pCrosshair = NULL;
 
 int CGame::m_nClearTime = 0;
-int CGame::m_nAlertCount = 0;
 int CGame::m_nCntTraget = 0;
 int CGame::m_nCntModelWall = 0;
 int CGame::m_nCntModelFloor = 0;
@@ -83,6 +85,8 @@ int CGame::m_nCntItem = 0;
 int CGame::m_nCntCore = 0;
 int CGame::m_nCntWall = 0;
 int CGame::m_nItemGetCount = 0;
+int CGame::m_nClearItemCount = 0;
+int CGame::m_nAlertCount = 0;
 int CGame::m_nTimeBonus = 0;
 int CGame::m_nAlertPenalty = 0;
 int CGame::m_nFinalScore = 0;
@@ -108,14 +112,12 @@ CGame::~CGame()
 void CGame::Init(void)
 {
     m_nClearTime = 0;
-
-    //新しいゲーム開始時に警戒回数をリセットする。
-    m_nAlertCount = 0;
-
     s_bCoreClearStarted = false;
     m_nCntItem = 0;
     m_nCntCore = 0;
     m_nItemGetCount = 0;
+    m_nClearItemCount = 0;
+    g_pDataChipCountScore = NULL;
     m_nCntTraget = 0;
     m_nCntWall = 0;
     m_nCntModelWall = 0;
@@ -178,6 +180,15 @@ void CGame::Init(void)
     m_pEnergy = CEnergy::Create("data\\TEXTURE\\UI\\energy001.png", D3DXVECTOR3(20.0f, 3.0f, 0.0f), D3DXVECTOR3(MAX_ENERGY, 40.0f, 0.0f), COLOR_NORMAL);
     CTextureUI::Create("data\\TEXTURE\\UI\\timer001.png", D3DXVECTOR3(1020.0f, 0.0f, 0.0f), D3DXVECTOR3(120.0f, 60.0f, 0.0f), COLOR_RED);
     m_pTimer = CTimer::Create(D3DXVECTOR3(1240.0f, 0.0f, 0.0f), D3DXVECTOR3(30.0f, 60.0f, 0.0f), COLOR_NORMAL, 30, 4, 180);
+
+    //データチップ取得数の表示（ゲーム中は取得数だけを表示する）
+    CTextureUI::Create("data\\TEXTURE\\UI\\data_chip_label.png", D3DXVECTOR3(1040.0f, 72.0f, 0.0f), D3DXVECTOR3(145.0f, 34.0f, 0.0f), COLOR_NORMAL);
+    g_pDataChipCountScore = CScore::Create(D3DXVECTOR3(1205.0f, 70.0f, 0.0f), D3DXVECTOR3(22.0f, 36.0f, 0.0f), COLOR_CYAN, -22, 3);
+    if (g_pDataChipCountScore != NULL)
+    {
+        //CScoreは8桁の上位3桁を使うため、取得数を先頭3桁に配置する。
+        g_pDataChipCountScore->SetScore(0);
+    }
 
     //クロスヘアUIの生成
     m_pCrosshair = CCrosshair::Create(CENTER_2DPOS, D3DXVECTOR3(20.0f, 20.0f, 0.0f), COLOR_NONE);
@@ -254,6 +265,9 @@ void CGame::Uninit(void)
     //すべて破棄
     CObject::ReleaseAll();
 
+    //ゲーム中のデータチップ表示用スコアへの参照をクリアする。
+    g_pDataChipCountScore = NULL;
+
     //各テクスチャの破棄
     CNumber::Unload();
     CBullet::Unload();
@@ -275,6 +289,12 @@ void CGame::Update(void)
         m_pPause->Update();
     }
 
+    //データチップを取得した数だけ表示を更新する。
+    if (g_pDataChipCountScore != NULL)
+    {
+        g_pDataChipCountScore->SetScore(m_nItemGetCount * 100000);
+    }
+
     CManager::GetDebugproc()->PrintDebugProc("\nターゲットの数:%d\n", m_nCntTraget);
 }
 
@@ -290,6 +310,9 @@ void CGame::RecordClearTime(void)
         return;
     }
     m_nClearTime = 180 - m_pTimer->GetTimer();
+
+    //CGame::Uninit()で取得数がリセットされる前にクリア時の取得数を保存する。
+    m_nClearItemCount = m_nItemGetCount;
     if (m_nClearTime < 1)
     {
         m_nClearTime = 1;

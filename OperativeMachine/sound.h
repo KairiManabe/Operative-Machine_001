@@ -39,6 +39,7 @@ public:
 		SOUND_LABEL_CURSORSE,		//カーソルSE
 		SOUND_LABEL_ENDTRANSSE,		//変型終了SE
 		SOUND_LABEL_RUBSE,			//びりびり音SE
+		SOUND_LABEL_EXPLOSION,		//ドローン破壊音SE
 
 		SOUND_LABEL_MAX,
 	} SOUND_LABEL;
@@ -81,7 +82,8 @@ private:
 		{"data/SE/cansel000.wav", 0},				//キャンセルSE
 		{"data/SE/cursor001.wav", 0},				//カーソルSE
 		{"data/SE/end_trans000.wav", 0},			//変型終了SE
-		{"data/SE/rub_SE000.wav", 0}				//rub SE
+		{"data/SE/rub_SE000.wav", 0},				//rub SE
+		{"data/SE/explosion000.wav", 0}				//ドローン破壊SE
 	};
 
 	IXAudio2* m_pXAudio2;									//XAudio2オブジェクトへのインターフェイス

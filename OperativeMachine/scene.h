@@ -22,6 +22,7 @@ public:
 		MODE_CLEAR,
 		MODE_FAIL,
 		MODE_RESULT,
+		MODE_TALLY,		//クリア後のスコア集計
 		MODE_MAX
 	}MODE;
 

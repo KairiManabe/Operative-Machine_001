@@ -373,10 +373,11 @@ void CManager::Draw(void)
 		m_pRenderer->Draw();
 	}
 
-	if (m_pScene != NULL)
-	{//シーンの描画
-		m_pScene->Draw();
-	}
+	//if (m_pScene != NULL)
+	//{//シーンの描画
+	//	m_pScene->Draw();
+	//}
+	//シーン固有の描画はCRenderer::Draw()内で実行する。
 
 	//if (m_pFade != NULL)
 	//{//フェードの描画

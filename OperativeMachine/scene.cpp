@@ -61,6 +61,10 @@ CScene* CScene::Create(MODE mode)
 		//リザルト
 		pScene = new CResult;
 		break;
+	case MODE_TALLY:
+		//集計
+		pScene = new CTally;
+		break;
 	}
 
 	if (pScene != NULL)

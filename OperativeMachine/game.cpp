@@ -51,6 +51,9 @@
 #define MODEL_WALL		"data/MODEL/object/wall002.x"
 #define MODEL_CEILING	"data/MODEL/object/ceiling000.x"
 
+// 最後のコアを破壊したときのクリア遷移を重複させないためのフラグ
+static bool s_bCoreClearStarted = false;
+
 //静的メンバ変数宣言-----------------------------------------------------------
 CPause* CGame::m_pPause = NULL;
 CPlayer* CGame::m_pPlayer = NULL;
@@ -72,6 +75,7 @@ CTarget* CGame::m_pTarget[MAX_TARGET] = { NULL };
 CCrosshair* CGame::m_pCrosshair = NULL;
 
 int CGame::m_nClearTime = 0;
+int CGame::m_nAlertCount = 0;
 int CGame::m_nCntTraget = 0;
 int CGame::m_nCntModelWall = 0;
 int CGame::m_nCntModelFloor = 0;
@@ -79,6 +83,9 @@ int CGame::m_nCntItem = 0;
 int CGame::m_nCntCore = 0;
 int CGame::m_nCntWall = 0;
 int CGame::m_nItemGetCount = 0;
+int CGame::m_nTimeBonus = 0;
+int CGame::m_nAlertPenalty = 0;
+int CGame::m_nFinalScore = 0;
 
 //=============================================================================
 //コンストラクタ
@@ -101,21 +108,41 @@ CGame::~CGame()
 void CGame::Init(void)
 {
     m_nClearTime = 0;
+
+    //新しいゲーム開始時に警戒回数をリセットする。
+    m_nAlertCount = 0;
+
+    s_bCoreClearStarted = false;
     m_nCntItem = 0;
     m_nCntCore = 0;
     m_nItemGetCount = 0;
-
     m_nCntTraget = 0;
+    m_nCntWall = 0;
+    m_nCntModelWall = 0;
+    m_nCntModelFloor = 0;
+
+    //新しいゲーム開始時に集計データをリセットする。
+    m_nAlertCount = 0;
+    m_nTimeBonus = 0;
+    m_nAlertPenalty = 0;
+    m_nFinalScore = 0;
+
+    //前回のステージ情報が残らないようにターゲット配列を初期化
     for (int nCntTarget = 0; nCntTarget < MAX_TARGET; ++nCntTarget)
     {
         m_pTarget[nCntTarget] = NULL;
     }
 
-    m_nCntWall = 0;
-    for (int nCntWallPoly = 0; nCntWallPoly < (int)(sizeof(m_pWall) / sizeof(m_pWall[0])); ++nCntWallPoly)
+    //壁配列も初期化
+    for (int nCntWallPoly = 0; nCntWallPoly < 10; ++nCntWallPoly)
     {
         m_pWall[nCntWallPoly] = NULL;
     }
+
+    //モデル壁・床・アイテム配列を初期化
+    for (int nCnt = 0; nCnt < MAX_WALL; ++nCnt) m_apObjxWall[nCnt] = NULL;
+    for (int nCnt = 0; nCnt < MAX_FLOOR; ++nCnt) m_apObjxFloor[nCnt] = NULL;
+    for (int nCnt = 0; nCnt < MAX_ITEM; ++nCnt) m_apObjxItem[nCnt] = NULL;
 
     // 前回のステージ情報が残らないようにコア配列を初期化
     for (int nCntCore = 0; nCntCore < MAX_CORE; ++nCntCore)
@@ -159,8 +186,6 @@ void CGame::Init(void)
 
     //Stage専用コントローラー
     CStageController::Create();
-
-    int nNum = CGame::GetNumModelFloor();
 }
 
 //=============================================================================
@@ -211,19 +236,18 @@ void CGame::Uninit(void)
     //BGMを停止
     CSound::StopSound(CSound::SOUND_LABEL_GAMEBGM);
 
-    //解放されるオブジェクトを指すポインタとカウンターを残さない
+    //解放されるターゲットへの参照と配列数を残さない。
     for (int nCntTarget = 0; nCntTarget < MAX_TARGET; ++nCntTarget)
     {
         m_pTarget[nCntTarget] = NULL;
     }
     m_nCntTraget = 0;
 
-    for (int nCntWallPoly = 0; nCntWallPoly < (int)(sizeof(m_pWall) / sizeof(m_pWall[0])); ++nCntWallPoly)
+    for (int nCntWallPoly = 0; nCntWallPoly < 10; ++nCntWallPoly)
     {
         m_pWall[nCntWallPoly] = NULL;
     }
     m_nCntWall = 0;
-
     m_nCntModelWall = 0;
     m_nCntModelFloor = 0;
 
@@ -270,6 +294,22 @@ void CGame::RecordClearTime(void)
     {
         m_nClearTime = 1;
     }
+}
+
+//=============================================================================
+//敵が新しく警戒状態へ入った回数を加算する。
+void CGame::AddAlertCount(void)
+{
+    ++m_nAlertCount;
+}
+
+//=============================================================================
+//集計シーンで確定した各スコアを保持する。
+void CGame::SetTallyResult(int timeBonus, int alertPenalty, int finalScore)
+{
+    m_nTimeBonus = max(0, timeBonus);
+    m_nAlertPenalty = max(0, alertPenalty);
+    m_nFinalScore = max(0, finalScore);
 }
 
 //=============================================================================
@@ -322,6 +362,8 @@ void CGame::SubCore(CObjectX* pCore)
 {
     if (pCore == NULL) return;
 
+    bool bRemoved = false;
+
     for (int nCntCore = 0; nCntCore < m_nCntCore; nCntCore++)
     {
         if (m_apObjxCore[nCntCore] == pCore)
@@ -330,7 +372,28 @@ void CGame::SubCore(CObjectX* pCore)
             m_apObjxCore[nCntCore] = m_apObjxCore[m_nCntCore - 1];
             m_apObjxCore[m_nCntCore - 1] = NULL;
             m_nCntCore--;
+            bRemoved = true;
             break;
+        }
+    }
+
+    //実際にコアを削除できていて、残りが0個になった場合だけクリアする。
+    //コアが配置されていない状態で、誤ってクリアになることを防ぐ。
+    if (bRemoved == true && m_nCntCore == 0 && s_bCoreClearStarted == false)
+    {
+        s_bCoreClearStarted = true;
+
+        //クリア時間を記録してから、既存のクリアシーンへ遷移する。
+        RecordClearTime();
+
+        CScene* pScene = CManager::GetScene();
+        CFade* pFade = CManager::GetFade();
+
+        if (pScene != NULL &&
+            pScene->GetMode() == CScene::MODE_GAME &&
+            pFade != NULL)
+        {
+            pFade->SetFade(CScene::MODE_CLEAR);
         }
     }
 }
@@ -623,10 +686,6 @@ void CGame::LoadField(const char* texPath, D3DXVECTOR3 pos, D3DXVECTOR3 size, D3
 //壁情報読み込み
 void CGame::LoadWall(const char* texPath, D3DXVECTOR3 pos, D3DXVECTOR3 size, D3DXVECTOR3 rot)
 {
-    if (m_nCntWall < 0 || m_nCntWall >= (int)(sizeof(m_pWall) / sizeof(m_pWall[0])))
-    {
-        return;
-    }
     m_pWall[m_nCntWall++] = CWall::Create(texPath, pos, size, rot);
 }
 
@@ -638,6 +697,7 @@ void CGame::LoadTarget(const D3DXVECTOR3 pos, const D3DXVECTOR3 rot)
     {
         return;
     }
+
     m_pTarget[m_nCntTraget++] = CTarget::Create(CTarget::TYPE_FAN, pos, rot);
 }
 
@@ -676,8 +736,12 @@ void CGame::LoadObjectX(const CObjectX::TYPE type, const char* objPath, D3DXVECT
         // コア配列の容量を超えないようMAX_COREで制限する
         if (m_nCntCore < 0 || m_nCntCore >= MAX_CORE) return;
         if (m_apObjxCore[m_nCntCore] != NULL) return;
-        m_apObjxCore[m_nCntCore] = CObjectX::Create(type, objPath, pos, rot, scale);
-        m_nCntCore++;
+        CObjectX* pCore = CObjectX::Create(type, objPath, pos, rot, scale);
+        if (pCore != NULL)
+        {
+            m_apObjxCore[m_nCntCore] = pCore;
+            m_nCntCore++;
+        }
     }
 }
 

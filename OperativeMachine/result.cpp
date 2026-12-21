@@ -18,13 +18,11 @@
 #include "fade.h"
 #include "sound.h"
 #include "score.h"
-#include "game.h"
 
 //マクロ定義-------------------------------------------------------------------
 #define SIZE_MINI		(D3DXVECTOR3(100.0f, 0.0f, 100.0f))
 #define SIZE_NORMAL		(D3DXVECTOR3(300.0f, 0.0f, 300.0f))
 #define IP				("127.0.0.1")
-#define TIME_RANK_BASE (1000000000)
 
 //静的メンバ変数宣言-----------------------------------------------------------
 CTextureUI* CResult::m_pTextureUI[5] = {};
@@ -63,7 +61,7 @@ void CResult::Init(void)
 	WSADATA wasaData;
 
 	//WSAStartup関数:winsockの初期化処理
-	int nErr = WSAStartup(MAKEWORD(2, 2), &wasaData);
+	int nErr = WSAStartup(WINSOCK_VERSION, &wasaData);
 
 	if (nErr != 0)
 	{
@@ -97,10 +95,9 @@ void CResult::Init(void)
 	if (m_bOK == true)
 	{
 		m_Command = COMMAND_TYPE_SET_RANKING;
-		m_nNewScore = CGame::GetClearTime();
+		m_nNewScore = CScore::GetScore();
 
-		const int nTimeRankValue = TIME_RANK_BASE - m_nNewScore;
-		int nNetworkScore = htonl(nTimeRankValue);
+		int nNetworkScore = htonl(m_nNewScore);
 
 		unsigned char aCommand[sizeof(unsigned char) + sizeof(nNetworkScore)] = {};
 		aCommand[0] = (unsigned char)m_Command;
@@ -146,30 +143,22 @@ void CResult::Init(void)
 
 		for (int nCntRank = 0; nCntRank < MAX_RANKING; nCntRank++)
 		{
-			const int nTimeRankValue = ntohl(nRankingData[nCntRank]);
-			if (nTimeRankValue >= TIME_RANK_BASE - 180 && nTimeRankValue < TIME_RANK_BASE)
-			{
-				m_nRankingScore[nCntRank] = TIME_RANK_BASE - nTimeRankValue;
-			}
-			else
-			{
-				m_nRankingScore[nCntRank] = -1;
-			}
+			m_nRankingScore[nCntRank] = ntohl(nRankingData[nCntRank]);
 
 			if (m_pScore[nCntRank] == NULL)
 			{
 				if (m_nNewRankIn == nCntRank + 1)
 				{
-					m_pScore[nCntRank] = CScore::Create(D3DXVECTOR3(1280.0f, 85.0f + (120.0f * nCntRank), 0.0f), D3DXVECTOR3(100.0f, 100.0f, 0.0f), COLOR_RED, -95, 5);
+					m_pScore[nCntRank] = CScore::Create(D3DXVECTOR3(1280.0f, 85.0f + (120.0f * nCntRank), 0.0f), D3DXVECTOR3(100.0f, 100.0f, 0.0f), COLOR_RED, -95, 8);
 				}
 				else
 				{
-					m_pScore[nCntRank] = CScore::Create(D3DXVECTOR3(420.0f, 85.0f + (120.0f * nCntRank), 0.0f), D3DXVECTOR3(100.0f, 100.0f, 0.0f), COLOR_NONE, -95, 5);
+					m_pScore[nCntRank] = CScore::Create(D3DXVECTOR3(420.0f, 85.0f + (120.0f * nCntRank), 0.0f), D3DXVECTOR3(100.0f, 100.0f, 0.0f), COLOR_NONE, -95, 8);
 				}
 
 				if (m_pScore[nCntRank] != NULL)
 				{
-					m_pScore[nCntRank]->SetTime(m_nRankingScore[nCntRank]);
+					m_pScore[nCntRank]->SetScore(m_nRankingScore[nCntRank]);
 				}
 			}
 		}
@@ -207,7 +196,7 @@ void CResult::Uninit(void)
 	}
 
 	//シーン遷移時にスコアをリセット
-	
+	CScore::ResetScore();
 
 	CSound::StopSound();
 }
@@ -302,9 +291,9 @@ bool CResult::LaunchExternalExe(void)
 //=============================================================================
 //exe終了関数
 void CResult::StopServer(void)
- {
-	if (m_hProcess != nullptr) 
 {
+	if (m_hProcess != nullptr)
+	{
 		//プロセスが起動中であれば強制終了 (終了: 0)
 		::TerminateProcess(m_hProcess, 0);
 
@@ -316,14 +305,14 @@ void CResult::StopServer(void)
 
 //=============================================================================
 //exeの起動状態の確認
-bool CResult::IsRunning(void) 
- {
+bool CResult::IsRunning(void)
+{
 	if (m_hProcess == nullptr) return false;
 
 	// プロセスがまだ実行中かチェック
 	DWORD exitCode = 0;
-	if (::GetExitCodeProcess(m_hProcess, &exitCode)) 
-{
+	if (::GetExitCodeProcess(m_hProcess, &exitCode))
+	{
 		return (exitCode == STILL_ACTIVE);
 	}
 	return false;

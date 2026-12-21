@@ -276,6 +276,13 @@ void CRenderer::Draw(void)
 		{
 			pPauseTutorial->Draw();
 		}
+
+		//シーン固有の描画（CTallyなど）をBeginScene～EndSceneの間で実行する。
+		if (pScene != NULL)
+		{
+			pScene->Draw();
+		}
+
 		CManager::GetFade()->Draw();
 
 		//描画終了

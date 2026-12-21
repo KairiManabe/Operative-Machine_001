@@ -8,6 +8,8 @@
 #define _MAIN_H_					//2重インクルード防止のマクロを定義
 
 //インクルードファイル---------------------------------------------------------
+#define _WINSOCK_DEPRECATED_NO_WARNINGS
+#include <winsock2.h>
 #include<windows.h>
 #include <time.h>
 #include <cstdio>
@@ -20,11 +22,11 @@
 #include <XInput.h>
 
 //ライブラリのリンク
-#pragma comment(lib,"d3d9.lib")		//描画処理に必要
-#pragma comment(lib,"d3dx9.lib")	//[d3d9]の拡張ライブラリ
-#pragma comment(lib,"dxguid.lib")	//DirectXコンポネント使用に必要
+#pragma comment(lib,"d3d9.lib")			//描画処理に必要
+#pragma comment(lib,"d3dx9.lib")		//[d3d9]の拡張ライブラリ
+#pragma comment(lib,"dxguid.lib")		//DirectXコンポネント使用に必要
 #pragma comment(lib,"dinput8.lib")
-#pragma comment(lib,"xinput.lib")	//ジョイパッド処理に必要
+#pragma comment(lib,"xinput.lib")		//ジョイパッド処理に必要
 #pragma comment(lib,"Ws2_32.lib")
 
 //マクロ定義

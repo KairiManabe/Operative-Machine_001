@@ -663,6 +663,13 @@ void CTarget::SetNoiseAlert(const D3DXVECTOR3& source, int alertFrames)
 		return;
 	}
 
+	//通常巡回中から新しく警戒状態へ入るときだけ、警戒回数を加算する。
+	//すでに警戒中・探索中に別の音を聞いても、同じ警戒として数える。
+	if (m_state != STATE_ALERT && m_state != STATE_SEARCH)
+	{
+		CGame::AddAlertCount();
+	}
+
 	//音源の座標は通知された時点で固定する。プレイヤーの現在位置は追いかけない。
 	m_enemyPos = source;
 	m_nAlertTimer = (alertFrames > 0) ? alertFrames : 1;

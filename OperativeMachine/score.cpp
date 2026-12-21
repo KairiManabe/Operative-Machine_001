@@ -7,15 +7,16 @@
 
 //インクルードファイル---------------------------------------------------------
 #include "score.h"
-
-#include "manager.h"
-#include "color.h"
-
-#include "scene.h"
-#include "game.h"
-#include "title.h"
-
 #include "number.h"
+#include "color.h"
+#include "manager.h"
+
+//静的メンバ変数宣言-----------------------------------------------------------
+int CScore::m_nScoreKGI = 0;
+int CScore::m_nScoreKGIOld = 0;
+int CScore::m_nScore = 0;		//静的メンバ変数にして適宜初期化
+int CScore::m_nCounter = 0;
+int CScore::m_nSubMemo = 0;
 
 //=============================================================================
 //コンストラクタオーバーロード
@@ -25,9 +26,11 @@ CScore::CScore(int nPriority) :CObject(nPriority)
 	memset(&m_apNumber[0], 0, sizeof(m_apNumber));
 	m_pos = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
 	m_col = COLOR_THIN_ORANGE;
-	m_nScore = 0;
 	m_nNumber = 0;
-	m_bTimeFormat = false;
+	m_nScore = 0;
+
+	m_nLocalScore = 0;
+	m_bUseLocal = false;
 }
 
 //=============================================================================
@@ -93,8 +96,13 @@ void CScore::Uninit(void)
 {
 	for (int nCntNum = 0; nCntNum < m_nNumber; nCntNum++)
 	{//桁数分回す
-		m_apNumber[nCntNum]->Uninit();
+		if (m_apNumber[nCntNum] != NULL)
+		{//ナンバーの終了処理
+			m_apNumber[nCntNum]->Uninit();
+		}
 	}
+
+	//破棄
 	CObject::Release();
 }
 
@@ -102,47 +110,56 @@ void CScore::Uninit(void)
 //オブジェクトの更新
 void CScore::Update(void)
 {
-	int aTexU[NUM_SCORE];		//各桁の数字を格納
-	if (m_bTimeFormat)
+	int aTexU[NUM_SCORE];	//各桁の数字を格納
+	int nDisplayScore = 0;	//実際に画面表示の計算に使う値
+
+	if (m_bUseLocal)
 	{
-		if (m_nScore < 0)
-		{
-			for (int nCntNum = 0; nCntNum < 5; nCntNum++)
-			{
-				aTexU[nCntNum] = 10;
-			}
-		}
-		else
-		{
-			const int nMinutes = m_nScore / 60;
-			const int nSeconds = m_nScore % 60;
-			aTexU[0] = (nMinutes / 10) % 10;
-			aTexU[1] = nMinutes % 10;
-			aTexU[2] = 10;
-			aTexU[3] = nSeconds / 10;
-			aTexU[4] = nSeconds % 10;
-		}
+		//SetScoreされた場合は固有のスコアを使用する
+		nDisplayScore = m_nLocalScore;
 	}
 	else
 	{
-		aTexU[0] = m_nScore % 100000000 / 10000000;
-		aTexU[1] = m_nScore % 10000000 / 1000000;
-		aTexU[2] = m_nScore % 1000000 / 100000;
-		aTexU[3] = m_nScore % 100000 / 10000;
-		aTexU[4] = m_nScore % 10000 / 1000;
-		aTexU[5] = m_nScore % 1000 / 100;
-		aTexU[6] = m_nScore % 100 / 10;
-		aTexU[7] = m_nScore % 10 / 1;
+		//スコアを目標値(確定しているスコア)に向けて加算して一桁ずつ増えているようにする計算
+		float fDiff = (float)(m_nScoreKGI - m_nScore);
+		float fAdd = fDiff / 10.0f;
+
+		if (m_nScoreKGI != m_nScore)
+		{
+			if (m_nScoreKGI >= m_nScore && fAdd >= 1.0f)
+			{//一応目標値を超えたら、かつfAdd(加算値)が1以下なら
+				m_nScore += (int)fAdd;
+			}
+			else
+			{//もしfAddが小さすぎて加算できなくなったら目標値を代入
+				m_nScore = m_nScoreKGI;
+			}
+		}
+		nDisplayScore = m_nScore;
 	}
+
+	aTexU[0] = nDisplayScore % 100000000 / 10000000;
+	aTexU[1] = nDisplayScore % 10000000 / 1000000;
+	aTexU[2] = nDisplayScore % 1000000 / 100000;
+	aTexU[3] = nDisplayScore % 100000 / 10000;
+	aTexU[4] = nDisplayScore % 10000 / 1000;
+	aTexU[5] = nDisplayScore % 1000 / 100;
+	aTexU[6] = nDisplayScore % 100 / 10;
+	aTexU[7] = nDisplayScore % 10 / 1;
 
 	for (int nCntNum = 0; nCntNum < m_nNumber; nCntNum++)
 	{
-		m_apNumber[nCntNum]->SetPosition(m_pos);
-		m_apNumber[nCntNum]->SetSize(m_size, m_nInterval);
-		m_apNumber[nCntNum]->SetNumber(aTexU[nCntNum]);
-		m_apNumber[nCntNum]->SetColor(m_col);
-		m_apNumber[nCntNum]->Update();
+		if (m_apNumber[nCntNum] != NULL)
+		{
+			m_apNumber[nCntNum]->SetPosition(m_pos);
+			m_apNumber[nCntNum]->SetSize(m_size, m_nInterval);
+			m_apNumber[nCntNum]->SetNumber(aTexU[nCntNum]);
+			m_apNumber[nCntNum]->SetColor(m_col);
+			m_apNumber[nCntNum]->Update();
+		}
 	}
+
+	m_nScoreKGIOld = m_nScoreKGI;
 }
 
 //=============================================================================
@@ -159,5 +176,26 @@ void CScore::Draw(void)
 //スコアの設定処理
 void CScore::AddScore(int nScore)
 {
-	m_nScore += nScore;
+	if (m_nScoreKGI == 0 && nScore < 0)
+	{
+		m_nSubMemo = nScore;
+	}
+	else
+	{
+		m_nScoreKGI += nScore;
+	}
+
+	if (m_nScoreKGI <= 0)
+	{
+		m_nScoreKGI = 0;
+	}
+	m_nCounter++;
+}
+
+//=============================================================================
+//スコアの設定(result用)
+void CScore::SetScore(int nScore)
+{
+	m_nLocalScore = nScore;
+	m_bUseLocal = true; // 個別表示フラグをONにする
 }

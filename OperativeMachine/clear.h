@@ -1,22 +1,23 @@
 //=============================================================================
+//
+// クリア・集計処理[clear.h]
 // 
-// タイトル処理[clear.h]
 // Author : 眞鍋快陸
-// 
+//
 //=============================================================================
-#ifndef _CLEAR_H_					//このマクロが定義されてなかったら
-#define _CLEAR_H_					//2重インクルード防止のマクロを定義
+#ifndef _CLEAR_H_
+#define _CLEAR_H_
 
 //インクルードファイル---------------------------------------------------------
 #include "scene.h"
 
-//前方宣言---------------------------------------------------------------------
-class CPlayer;			//プレイヤー
-class CObjectX;			//Xオブジェクト
-class CObject3D;		//3Dオブジェクト
-class CScore;			//スコア
+// 前方宣言--------------------------------------------------------------------
+class CPlayer;
+class CObjectX;
+class CObject3D;
+class CScore;
 
-//タイトルクラス---------------------------------------------------------------
+// クリア画面クラス------------------------------------------------------------
 class CClear : public CScene
 {
 public:
@@ -31,6 +32,7 @@ public:
 	static CPlayer* GetPlayer(void) { return m_pPlayer; }
 	static CObjectX* GetObjectX(void) { return m_pObjectX; }
 	static CObject3D** GetObject3D(void) { return &m_pObject3D[0]; }
+
 private:
 	static CPlayer* m_pPlayer;
 	static CObjectX* m_pObjectX;
@@ -40,7 +42,7 @@ private:
 	bool m_bTallyTransitionStarted;	//集計画面への移行開始フラグ
 };
 
-//クリア時間と警戒回数から最終スコアを計算・表示する---------------------------
+// 集計画面クラス--------------------------------------------------------------
 class CTally : public CScene
 {
 public:
@@ -53,31 +55,80 @@ public:
 	void Draw(void);
 
 private:
-	int m_nClearTime;		//クリアまでにかかった秒数
-	int m_nAlertCount;		//警戒された回数
-	int m_nItemCount;		//取得したデータチップ数
-	int m_nChipBonus;		//データチップボーナス
-	int m_nTimeBonus;		//残り時間ボーナス
-	int m_nAlertPenalty;	//警戒ペナルティ
-	int m_nFinalScore;		//最終スコア
+	//計算式の種類。配列の添字として使用
+	enum FORMULA_TYPE
+	{
+		FORMULA_TIME = 0,	//残り時間ボーナスの計算式
+		FORMULA_CHIP,		//データチップボーナスの計算式
+		FORMULA_ALERT,		//警戒ペナルティの計算式
+		FORMULA_MAX
+	};
 
-	int m_nShownTimeBonus;	//画面に表示する残り時間ボーナス
-	int m_nShownChipBonus;	//画面に表示するデータチップボーナス
-	int m_nShownAlertPenalty;	//画面に表示する警戒ペナルティ
-	int m_nShownFinalScore;	//画面に表示する最終スコア
-	int m_nAnimationFrame;	//数値のカウントアップ演出
-	bool m_bTransitionStarted;	//リザルトへの移行開始フラグ
+	//各計算式に表示する「×の前の数値」と「倍率」を一組で管理
+	struct FORMULA_DISPLAY
+	{
+		CScore* pCount;			//秒数、または1を表示する数字オブジェクト
+		CScore* pMultiplier;	//マクロで指定した倍率を表示する数字オブジェクト
+	};
 
-	//数値は既存のCScore/CNumberを使って表示する。
+	// 集計結果・演出の計算に使用する値。
+	int m_nClearTime;			//クリアまでにかかった秒数
+	int m_nAlertCount;			//警戒された回数
+	int m_nItemCount;			//取得したデータチップ数
+	int m_nChipBonus;			//データチップボーナス
+	int m_nTimeBonus;			//残り時間ボーナス
+	int m_nAlertPenalty;		//警戒ペナルティ
+	int m_nFinalScore;			//最終スコア
+
+	//カウントアップ演出中に画面へ表示する値
+	int m_nShownTimeBonus;		//表示中の残り時間ボーナス
+	int m_nShownChipBonus;		//表示中のデータチップボーナス
+	int m_nShownAlertPenalty;	//表示中の警戒ペナルティ
+	int m_nShownFinalScore;		//表示中の最終スコア
+	int m_nAnimationFrame;		//数値カウントアップの経過フレーム
+	bool m_bTransitionStarted;	//リザルトへの遷移開始フラグ
+
+	//集計結果として画面に表示する数値オブジェクト
 	CScore* m_pScoreClearTime;
-	CScore* m_pScoreRemainingSeconds;	//残り時間ボーナスの計算式に表示する秒数
 	CScore* m_pScoreTimeBonus;
 	CScore* m_pScoreAlertCount;
-	CScore* m_pScoreAlertCountFormula;	//警戒ペナルティの計算式に表示する回数
 	CScore* m_pScoreItemCount;
 	CScore* m_pScoreChipBonus;
 	CScore* m_pScoreAlertPenalty;
 	CScore* m_pScoreFinalScore;
+
+	//時間・チップ・警戒の計算式表示
+	FORMULA_DISPLAY m_Formula[FORMULA_MAX];
+
+	//ゲーム中の記録を取得し、各ボーナス・ペナルティ・最終スコアを計算する
+	void InitializeTallyData(void);
+
+	//制限時間からクリア時間を引き、0秒以上の残り秒数を返す
+	int GetRemainingSeconds(void) const;
+
+	//タイトル・項目名・固定文字などのテクスチャを生成
+	void CreateTallyLabels(void);
+
+	//×、POINT、「個」「回」計算式の固定表示素材を生成
+	void CreateFormulaDecorations(void);
+
+	//計算式3種類の数値・倍率オブジェクトを配列で生成
+	void CreateFormulaScores(void);
+
+	//クリアタイムやボーナスなど、集計結果の数値オブジェクトを生成
+	void CreateResultScores(void);
+
+	//各数値オブジェクトに初期表示値を設定
+	void InitializeScores(void);
+
+	//残り秒数と倍率マクロを使って、計算式の数値と倍率を一括更新
+	void SetFormulaScores(int nRemainingSeconds);
+
+	//カウントアップ演出の経過フレームと補間表示値を更新
+	void UpdateAnimation(void);
+
+	//現在のカウントアップ値と計算式の値を各CScoreへ反映
+	void UpdateScores(void);
 };
 
 #endif

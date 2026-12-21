@@ -1960,7 +1960,7 @@ END_SET
 # Data chip - entrance-side secure room
 OBJECTSET
     TYPE = 7
-    OBJECT_FILENAME = data/MODEL/object/datacip000.x
+    OBJECT_FILENAME = data/MODEL/object/datacip002.x
     POS = -3200.0000 50.0000 -4800.0000
     ROT = 0.0000 0.0000 0.0000
     WALL_COUNT = 1
@@ -1971,7 +1971,7 @@ END_SET
 # Data chip - 2F east wing
 OBJECTSET
     TYPE = 7
-    OBJECT_FILENAME = data/MODEL/object/datacip000.x
+    OBJECT_FILENAME = data/MODEL/object/datacip002.x
     POS = 4000.0000 450.0000 2400.0000
     ROT = 0.0000 0.0000 0.0000
     WALL_COUNT = 1
@@ -1982,7 +1982,7 @@ END_SET
 # Data chip - south secure room
 OBJECTSET
     TYPE = 7
-    OBJECT_FILENAME = data/MODEL/object/datacip000.x
+    OBJECT_FILENAME = data/MODEL/object/datacip002.x
     POS = 0.0000 50.0000 4800.0000
     ROT = 0.0000 0.0000 0.0000
     WALL_COUNT = 1
@@ -2433,7 +2433,7 @@ END_SET
 # Additional data chip 01
 OBJECTSET
     TYPE = 7
-    OBJECT_FILENAME = data/MODEL/object/datacip000.x
+    OBJECT_FILENAME = data/MODEL/object/datacip002.x
     POS = -5000.0000 50.0000 -800.0000
     ROT = 0.0000 0.0000 0.0000
     WALL_COUNT = 1
@@ -2444,7 +2444,7 @@ END_SET
 # Additional data chip 02
 OBJECTSET
     TYPE = 7
-    OBJECT_FILENAME = data/MODEL/object/datacip000.x
+    OBJECT_FILENAME = data/MODEL/object/datacip002.x
     POS = 5000.0000 50.0000 800.0000
     ROT = 0.0000 0.0000 0.0000
     WALL_COUNT = 1
@@ -2455,7 +2455,7 @@ END_SET
 # Additional data chip 03
 OBJECTSET
     TYPE = 7
-    OBJECT_FILENAME = data/MODEL/object/datacip000.x
+    OBJECT_FILENAME = data/MODEL/object/datacip002.x
     POS = -2400.0000 50.0000 2400.0000
     ROT = 0.0000 0.0000 0.0000
     WALL_COUNT = 1
@@ -2466,7 +2466,7 @@ END_SET
 # Additional data chip 04
 OBJECTSET
     TYPE = 7
-    OBJECT_FILENAME = data/MODEL/object/datacip000.x
+    OBJECT_FILENAME = data/MODEL/object/datacip002.x
     POS = 2400.0000 50.0000 2400.0000
     ROT = 0.0000 0.0000 0.0000
     WALL_COUNT = 1
@@ -2477,7 +2477,7 @@ END_SET
 # Additional data chip 05
 OBJECTSET
     TYPE = 7
-    OBJECT_FILENAME = data/MODEL/object/datacip000.x
+    OBJECT_FILENAME = data/MODEL/object/datacip002.x
     POS = 0.0000 450.0000 4800.0000
     ROT = 0.0000 0.0000 0.0000
     WALL_COUNT = 1
@@ -2608,7 +2608,7 @@ END_SET
 # 破壊目標コア 01（1F 北西区画）
 OBJECTSET
     TYPE = 8
-    OBJECT_FILENAME = data/MODEL/object/core000.x
+    OBJECT_FILENAME = data/MODEL/object/core001.x
     SIZE = 1.0000 1.0000 1.0000
     POS = 0.0000 0.0000 -5400.0000
     ROT = 0.0000 0.0000 0.0000

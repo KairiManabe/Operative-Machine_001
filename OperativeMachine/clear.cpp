@@ -16,19 +16,13 @@
 #include "input.h"
 #include "fade.h"
 
-#include "camera.h"
 #include "textureUI.h"
-#include "player.h"
-#include "object2D.h"
-#include "object3D.h"
-#include "objectX.h"
+#include "object.h"
 #include "game.h"
 #include "score.h"
 #include "number.h"
 
 //マクロ定義-------------------------------------------------------------------
-#define SIZE_MINI		(D3DXVECTOR3(100.0f, 0.0f, 100.0f))
-#define SIZE_NORMAL		(D3DXVECTOR3(300.0f, 0.0f, 300.0f))
 #define TALLY_CLEAR_WAIT_FRAMES	(90)			//クリア演出を表示するフレーム数
 #define TALLY_ANIMATION_FRAMES	(100)			//集計数値のカウントアップ時間
 #define GAME_CLEAR_TIME_LIMIT	(180)			//制限時間(3分)
@@ -57,44 +51,60 @@ CClear::~CClear()
 
 //=============================================================================
 // クリア画面の初期化
+// 2D背景と既存のCLEAR文字を生成し、集計画面への遷移状態を初期化する。
 void CClear::Init(void)
-{//カメラ、床モデル、クリア表示UI、プレイヤーを生成
+{
+	//集計画面へ移るまでの待機時間と遷移フラグを初期化する。
 	m_nTallyTransitionFrame = 0;
 	m_bTallyTransitionStarted = false;
 
-	//カメラ情報の初期化
-	CManager::GetCamera()->SetAll(D3DXVECTOR3(0.0f, CAMERA_ANGLE_PY, -700.0f - CAMERA_ANGLE_PZ),
-		D3DXVECTOR3(0.0f, 30.0f, -950.0f),
-		D3DXVECTOR3(0.0f, 1.0f, 0.0f),
-		D3DXVECTOR3(0.0f, 0.0f, 0.0f));
-
-	//各テクスチャの生成=========================
-	CObject3D::Load();
-
-	for (int nCntField = 0; nCntField < 2; nCntField++)
-	{//床
-		m_pObject3D[nCntField] = CObject3D::Create(D3DXVECTOR3(SIZE_MINI.x * nCntField, 0.0f, 0.0f), D3DXVECTOR3(0.0f, D3DX_PI / 2.0f, 0.0f), SIZE_NORMAL);
+	//旧来の取得APIとの互換性を保つため、3D関連ポインターをNULLにする。
+	m_pPlayer = NULL;
+	m_pObjectX = NULL;
+	for (int nCntObject3D = 0; nCntObject3D < 256; ++nCntObject3D)
+	{
+		m_pObject3D[nCntObject3D] = NULL;
 	}
 
-	//クリアUI表示
-	CTextureUI::Create("data\\TEXTURE\\UI\\clear000.png", D3DXVECTOR3(240.0f, 210.0f, 0.0f), D3DXVECTOR3(880.0f, 100.0f, 0.0f), COLOR_NORMAL);
+	//背景を先に生成し、その手前にCLEAR文字を配置する。
+	CreateClearBackground();
+	CreateClearMessage();
+}
 
-	//プレイヤーの生成
-	m_pPlayer = CPlayer::Create(D3DXVECTOR3(0.0f, 0.0f, 0.0f), D3DXVECTOR3(0.0f, 0.0f, 0.0f));
+//=============================================================================
+// クリア画面の背景生成
+// ユーザー指定のHUD画像を画面全体に表示し、クリア画面の共通背景として使用する。
+void CClear::CreateClearBackground(void)
+{
+	CTextureUI::Create("data\\TEXTURE\\UI\\tally_bg000.png",
+		D3DXVECTOR3(0.0f, 0.0f, 0.0f),
+		D3DXVECTOR3(1280.0f, 720.0f, 0.0f),
+		COLOR_NORMAL);
+}
+
+//=============================================================================
+// クリア画面の文字生成
+// 既存のCLEAR文字テクスチャを背景より手前に表示する。
+void CClear::CreateClearMessage(void)
+{
+	CTextureUI::Create("data\\TEXTURE\\UI\\clear000.png",
+		D3DXVECTOR3(240.0f, 210.0f, 0.0f),
+		D3DXVECTOR3(880.0f, 100.0f, 0.0f),
+		COLOR_NORMAL);
 }
 
 //=============================================================================
 // クリア画面の終了処理
+// 生成した2Dオブジェクトを破棄し、旧来の取得API用ポインターをNULLに戻す。
 void CClear::Uninit(void)
-{//生成したオブジェクトと床モデルを解放し、静的メンバポインタをNULLへ戻す
-	//すべて破棄
+{
+	//背景と文字を含む、クリア画面で生成したオブジェクトをすべて破棄する。
 	CObject::ReleaseAll();
 
-	//各テクスチャの破棄=========================
-	CObject3D::Unload();
+	//3Dモデルやプレイヤーは生成していないため、互換用ポインターのみ初期化する。
 	m_pPlayer = NULL;
 	m_pObjectX = NULL;
-	for (int nCntObject3D = 0; nCntObject3D < 256; nCntObject3D++)
+	for (int nCntObject3D = 0; nCntObject3D < 256; ++nCntObject3D)
 	{
 		m_pObject3D[nCntObject3D] = NULL;
 	}
@@ -102,8 +112,9 @@ void CClear::Uninit(void)
 
 //=============================================================================
 // クリア画面の更新
+// 一定時間の経過、または決定入力を検出したらフェードで集計画面へ移動する。
 void CClear::Update(void)
-{//一定時間の経過、または決定入力を検出したらフェードで集計画面へ移動する
+{
 	CInputKeyboard* pInputKey = CManager::GetInputKeyboard();
 	CInputJoypad* pInputJoy = CManager::GetInputJoypad();
 	CFade* pFade = CManager::GetFade();
@@ -133,6 +144,7 @@ void CClear::Update(void)
 
 //=============================================================================
 // クリア画面の描画
+// 背景とCLEAR文字は共通オブジェクト描画に任せるため、個別描画は行わない。
 void CClear::Draw(void)
 {
 }
@@ -396,11 +408,26 @@ void CTally::InitializeScores(void)
 	SetFormulaScores(nRemainingSeconds);
 
 	//カウントアップ演出の開始時点では、ボーナス・ペナルティ・最終スコアを0から表示
-	if (m_pScoreTimeBonus != NULL) m_pScoreTimeBonus->SetScore(0);
-	if (m_pScoreItemCount != NULL) m_pScoreItemCount->SetScore(m_nItemCount * 100000);
-	if (m_pScoreChipBonus != NULL) m_pScoreChipBonus->SetScore(0);
-	if (m_pScoreAlertCount != NULL) m_pScoreAlertCount->SetScore(m_nAlertCount * 1000);
-	if (m_pScoreAlertPenalty != NULL) m_pScoreAlertPenalty->SetScore(0);
+	if (m_pScoreTimeBonus != NULL)
+	{
+		m_pScoreTimeBonus->SetScore(0);
+	}
+	if (m_pScoreItemCount != NULL)
+	{
+		m_pScoreItemCount->SetScore(m_nItemCount * 100000);
+	}
+	if (m_pScoreChipBonus != NULL)
+	{
+		m_pScoreChipBonus->SetScore(0);
+	}
+	if (m_pScoreAlertCount != NULL)
+	{
+		m_pScoreAlertCount->SetScore(m_nAlertCount * 1000);
+	}
+	if (m_pScoreAlertPenalty != NULL)
+	{
+		m_pScoreAlertPenalty->SetScore(0);
+	}
 
 	//CResultがCScore::GetScore()でランキング送信するため、最終スコアを共通スコアへ登録
 	CScore::ResetScore();
@@ -529,7 +556,7 @@ void CTally::UpdateAnimation(void)
 //=============================================================================
 // 集計画面の数値表示更新
 void CTally::UpdateScores(void)
-{//計算式の秒数・倍率と、各集計結果の現在値をCScoreへ反映す
+{//計算式の秒数・倍率と、各集計結果の現在値をCScoreへ反映する。
 	SetFormulaScores(GetRemainingSeconds());
 
 	if (m_pScoreTimeBonus != NULL)

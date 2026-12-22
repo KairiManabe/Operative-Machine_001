@@ -1,17 +1,17 @@
 //=============================================================================
 //
-// ã‚¿ãƒ¼ã‚²ãƒƒãƒˆã®ãƒ¬ã‚¤åˆ¤å®š[targetRay.cpp]
+// ƒ^[ƒQƒbƒg‚ÌƒŒƒC”»’è[targetRay.cpp]
 //
-// Author : çœé‹å¿«é™¸
+// Author : áÁ“ç‰õ—¤
 //
 //=============================================================================
 
-//ã‚¤ãƒ³ã‚¯ãƒ«ãƒ¼ãƒ‰ãƒ•ã‚¡ã‚¤ãƒ«---------------------------------------------------------
+//ƒCƒ“ƒNƒ‹[ƒhƒtƒ@ƒCƒ‹---------------------------------------------------------
 #include "targetRay.h"
 
-#include <stddef.h>		//size_tã‚’ä½¿ã†ãŸã‚
-#include <float.h>		//FLT_MAXã‚’ä½¿ã†ãŸã‚
-#include <math.h>		//æ•°å­¦é–¢æ•°ã‚’ä½¿ã†ãŸã‚
+#include <stddef.h>		//size_t‚ğg‚¤‚½‚ß
+#include <float.h>		//FLT_MAX‚ğg‚¤‚½‚ß
+#include <math.h>		//”ŠwŠÖ”‚ğg‚¤‚½‚ß
 
 #include "manager.h"
 #include "scene.h"
@@ -20,14 +20,14 @@
 #include "wall.h"
 #include "objectX.h"
 
-//ãƒã‚¯ãƒ­å®šç¾©-------------------------------------------------------------------
-#define TARGET_RAY_COLLISION_MODEL_W	(35.0f)	//ã‚¿ãƒ¼ã‚²ãƒƒãƒˆã®æ°´å¹³æ–¹å‘ã®åˆ¤å®šå¹…
+//ƒ}ƒNƒ’è‹`-------------------------------------------------------------------
+#define TARGET_RAY_COLLISION_MODEL_W	(35.0f)	//ƒ^[ƒQƒbƒg‚Ì…•½•ûŒü‚Ì”»’è•
 
-//é™çš„ãƒ‡ãƒ¼ã‚¿å®£è¨€---------------------------------------------------------------
-//ãƒ¢ãƒ‡ãƒ«å£ãƒ»åºŠã®å¤‰æ›æƒ…å ±ã‚’ã‚­ãƒ£ãƒƒã‚·ãƒ¥ã™ã‚‹ã€‚
-//åŒã˜å£ãƒ»åºŠã«å¯¾ã—ã¦è¤‡æ•°ã‚¿ãƒ¼ã‚²ãƒƒãƒˆãŒä½•åº¦ã‚‚ãƒ¬ã‚¤åˆ¤å®šã‚’è¡Œã†ãŸã‚ã€
-//ä½ç½®ãƒ»å›è»¢ãƒ»å¢ƒç•Œç®±ãŒå¤‰ã‚ã£ã¦ã„ãªã„é–“ã¯å›è»¢è¡Œåˆ—ã‚’ä½œã‚Šç›´ã•ãªã„ã€‚
-//ãƒ¬ã‚¤åˆ¤å®šãã®ã‚‚ã®ã®è¨ˆç®—å¼ã¨åˆ¤å®šç¯„å›²ã¯å¾“æ¥ã©ãŠã‚Šã€‚
+//Ã“Iƒf[ƒ^éŒ¾---------------------------------------------------------------
+//ƒ‚ƒfƒ‹•ÇE°‚Ì•ÏŠ·î•ñ‚ğƒLƒƒƒbƒVƒ…‚·‚éB
+//“¯‚¶•ÇE°‚É‘Î‚µ‚Ä•¡”ƒ^[ƒQƒbƒg‚ª‰½“x‚àƒŒƒC”»’è‚ğs‚¤‚½‚ßA
+//ˆÊ’uE‰ñ“]E‹«ŠE” ‚ª•Ï‚í‚Á‚Ä‚¢‚È‚¢ŠÔ‚Í‰ñ“]s—ñ‚ğì‚è’¼‚³‚È‚¢B
+//ƒŒƒC”»’è‚»‚Ì‚à‚Ì‚ÌŒvZ®‚Æ”»’è”ÍˆÍ‚Í]—ˆ‚Ç‚¨‚èB
 #define OBJECTX_RAY_CACHE_SIZE (2048)
 
 struct OBJECTX_RAY_CACHE
@@ -46,9 +46,9 @@ static OBJECTX_RAY_CACHE g_ObjectXRayCache[OBJECTX_RAY_CACHE_SIZE] = {};
 
 
 //=============================================================================
-//ãƒ¢ãƒ‡ãƒ«ã®ãƒ¯ãƒ¼ãƒ«ãƒ‰å¢ƒç•Œç®±ã‚’ä½œæˆã™ã‚‹
-//ãƒ­ãƒ¼ã‚«ãƒ«å¢ƒç•Œç®±ã®8é ‚ç‚¹ã‹ã‚‰ã€å›è»¢ãƒ»ç§»å‹•å¾Œã®ãƒ¯ãƒ¼ãƒ«ãƒ‰å¢ƒç•Œç®±ã‚’ä½œã‚‹ã€‚
-//ã“ã®å¢ƒç•Œç®±ã¯ãƒ¬ã‚¤åˆ¤å®šã®äº‹å‰é™¤å¤–ã«ã ã‘ä½¿ç”¨ã—ã€æœ€çµ‚åˆ¤å®šã¯å¾“æ¥ã©ãŠã‚Šè¡Œã†ã€‚
+//ƒ‚ƒfƒ‹‚Ìƒ[ƒ‹ƒh‹«ŠE” ‚ğì¬‚·‚é
+//ƒ[ƒJƒ‹‹«ŠE” ‚Ì8’¸“_‚©‚çA‰ñ“]EˆÚ“®Œã‚Ìƒ[ƒ‹ƒh‹«ŠE” ‚ğì‚éB
+//‚±‚Ì‹«ŠE” ‚ÍƒŒƒC”»’è‚Ì–‘OœŠO‚É‚¾‚¯g—p‚µAÅI”»’è‚Í]—ˆ‚Ç‚¨‚ès‚¤B
 static void BuildObjectXWorldBounds(OBJECTX_RAY_CACHE* pCache, const D3DXMATRIX& rotation)
 {
 	pCache->worldMin = D3DXVECTOR3(FLT_MAX, FLT_MAX, FLT_MAX);
@@ -96,8 +96,8 @@ static void BuildObjectXWorldBounds(OBJECTX_RAY_CACHE* pCache, const D3DXMATRIX&
 }
 
 //=============================================================================
-//ç·šåˆ†ã¨ãƒ¯ãƒ¼ãƒ«ãƒ‰å¢ƒç•Œç®±ã®äº¤å·®åˆ¤å®š
-//ãƒ¯ãƒ¼ãƒ«ãƒ‰å¢ƒç•Œç®±ã¨ã®äº¤å·®ã‚’å…ˆã«èª¿ã¹ã€ä¸è¦ãªåº§æ¨™å¤‰æ›ã‚’çœç•¥ã™ã‚‹ã€‚
+//ü•ª‚Æƒ[ƒ‹ƒh‹«ŠE” ‚ÌŒğ·”»’è
+//ƒ[ƒ‹ƒh‹«ŠE” ‚Æ‚ÌŒğ·‚ğæ‚É’²‚×A•s—v‚ÈÀ•W•ÏŠ·‚ğÈ—ª‚·‚éB
 static bool RayOverlapsWorldBounds(const D3DXVECTOR3& rayStart, const D3DXVECTOR3& rayEnd,
 	const D3DXVECTOR3& minimum, const D3DXVECTOR3& maximum)
 {
@@ -143,15 +143,15 @@ static bool RayOverlapsWorldBounds(const D3DXVECTOR3& rayStart, const D3DXVECTOR
 }
 
 //=============================================================================
-//ãƒ™ã‚¯ãƒˆãƒ«ã®å€¤ãŒåŒã˜ã‹ã‚’èª¿ã¹ã‚‹
+//ƒxƒNƒgƒ‹‚Ì’l‚ª“¯‚¶‚©‚ğ’²‚×‚é
 static bool IsSameVector3(const D3DXVECTOR3& a, const D3DXVECTOR3& b)
 {
 	return a.x == b.x && a.y == b.y && a.z == b.z;
 }
 
 //=============================================================================
-//ãƒ¢ãƒ‡ãƒ«å£ã®å¤‰æ›æƒ…å ±ã‚’ã‚­ãƒ£ãƒƒã‚·ãƒ¥ã‹ã‚‰å–å¾—ã™ã‚‹
-//ã‚­ãƒ£ãƒƒã‚·ãƒ¥ãŒæº€æ¯ã®å ´åˆã¯ã€å‘¼ã³å‡ºã—å´ã§ä¸€æ™‚ãƒ‡ãƒ¼ã‚¿ã‚’ä½¿ã†ã€‚
+//ƒ‚ƒfƒ‹•Ç‚Ì•ÏŠ·î•ñ‚ğƒLƒƒƒbƒVƒ…‚©‚çæ“¾‚·‚é
+//ƒLƒƒƒbƒVƒ…‚ª–”t‚Ìê‡‚ÍAŒÄ‚Ño‚µ‘¤‚Åˆêƒf[ƒ^‚ğg‚¤B
 static bool GetObjectXRayCache(CObjectX* pObject, OBJECTX_RAY_CACHE** ppCache)
 {
 	if (pObject == NULL || ppCache == NULL)
@@ -174,7 +174,7 @@ static bool GetObjectXRayCache(CObjectX* pObject, OBJECTX_RAY_CACHE** ppCache)
 			const D3DXVECTOR3 minBounds = pObject->GetMinBounds();
 			const D3DXVECTOR3 maxBounds = pObject->GetMaxBounds();
 
-			//ã‚ªãƒ–ã‚¸ã‚§ã‚¯ãƒˆãŒå‹•ã„ãŸãƒ»å›è»¢ã—ãŸãƒ»å¢ƒç•Œç®±ãŒå¤‰ã‚ã£ãŸå ´åˆã ã‘æ›´æ–°ã™ã‚‹ã€‚
+			//ƒIƒuƒWƒFƒNƒg‚ª“®‚¢‚½E‰ñ“]‚µ‚½E‹«ŠE” ‚ª•Ï‚í‚Á‚½ê‡‚¾‚¯XV‚·‚éB
 			if (!IsSameVector3(pCache->pos, pos) ||
 				!IsSameVector3(pCache->rot, rot) ||
 				!IsSameVector3(pCache->minBounds, minBounds) ||
@@ -223,8 +223,8 @@ static bool GetObjectXRayCache(CObjectX* pObject, OBJECTX_RAY_CACHE** ppCache)
 }
 
 //=============================================================================
-//ã‚­ãƒ£ãƒƒã‚·ãƒ¥æ¸ˆã¿ã®ãƒ¢ãƒ‡ãƒ«å¢ƒç•Œç®±ã¨ãƒ¬ã‚¤ã®äº¤å·®åˆ¤å®š
-//åŒã˜ã‚ªãƒ–ã‚¸ã‚§ã‚¯ãƒˆã¸ã®è¤‡æ•°æ–¹å‘ã®åˆ¤å®šã§ã€å¤‰æ›æƒ…å ±ã‚’å…±æœ‰ã™ã‚‹ã€‚
+//ƒLƒƒƒbƒVƒ…Ï‚İ‚Ìƒ‚ƒfƒ‹‹«ŠE” ‚ÆƒŒƒC‚ÌŒğ·”»’è
+//“¯‚¶ƒIƒuƒWƒFƒNƒg‚Ö‚Ì•¡”•ûŒü‚Ì”»’è‚ÅA•ÏŠ·î•ñ‚ğ‹¤—L‚·‚éB
 static bool RayIntersectsObjectXBoundsCached(OBJECTX_RAY_CACHE* pCache,
 	const D3DXVECTOR3& rayStart, const D3DXVECTOR3& rayEnd, float* pOutDistance)
 {
@@ -233,13 +233,13 @@ static bool RayIntersectsObjectXBoundsCached(OBJECTX_RAY_CACHE* pCache,
 		return false;
 	}
 
-	//ãƒ¯ãƒ¼ãƒ«ãƒ‰å¢ƒç•Œç®±ã§å…ˆã«é™¤å¤–ã™ã‚‹ã€‚äº¤å·®ã—ãªã„å ´åˆã¯åº§æ¨™å¤‰æ›ã‚’çœç•¥ã™ã‚‹ã€‚
+	//ƒ[ƒ‹ƒh‹«ŠE” ‚Åæ‚ÉœŠO‚·‚éBŒğ·‚µ‚È‚¢ê‡‚ÍÀ•W•ÏŠ·‚ğÈ—ª‚·‚éB
 	if (!RayOverlapsWorldBounds(rayStart, rayEnd, pCache->worldMin, pCache->worldMax))
 	{
 		return false;
 	}
 
-	//å›è»¢è¡Œåˆ—ã¯ç›´äº¤è¡Œåˆ—ãªã®ã§ã€é€†è¡Œåˆ—ã®ä»£ã‚ã‚Šã«è»¢ç½®è¡Œåˆ—ã‚’ä½¿ã†ã€‚
+	//‰ñ“]s—ñ‚Í’¼Œğs—ñ‚È‚Ì‚ÅA‹ts—ñ‚Ì‘ã‚í‚è‚É“]’us—ñ‚ğg‚¤B
 	const D3DXVECTOR3 relativeStart = rayStart - pCache->pos;
 	const D3DXVECTOR3 relativeEnd = rayEnd - pCache->pos;
 	D3DXVECTOR3 localStart, localEnd;
@@ -296,7 +296,7 @@ static bool RayIntersectsObjectXBoundsCached(OBJECTX_RAY_CACHE* pCache,
 }
 
 //=============================================================================
-//ãƒ¢ãƒ‡ãƒ«å£ã®å¢ƒç•Œç®±ã¨ãƒ¬ã‚¤ã®äº¤å·®åˆ¤å®š
+//ƒ‚ƒfƒ‹•Ç‚Ì‹«ŠE” ‚ÆƒŒƒC‚ÌŒğ·”»’è
 static bool RayIntersectsObjectXBoundsInternal(CObjectX* pWall, const D3DXVECTOR3& rayStart,
 	const D3DXVECTOR3& rayEnd, float* pOutDistance)
 {
@@ -309,7 +309,7 @@ static bool RayIntersectsObjectXBoundsInternal(CObjectX* pWall, const D3DXVECTOR
 	OBJECTX_RAY_CACHE* pCache = NULL;
 	if (!GetObjectXRayCache(pWall, &pCache))
 	{
-		//ã‚­ãƒ£ãƒƒã‚·ãƒ¥å®¹é‡ã‚’è¶…ãˆãŸå ´åˆã‚‚ã€å¾“æ¥ã¨åŒã˜è¨ˆç®—ã§åˆ¤å®šã™ã‚‹ã€‚
+		//ƒLƒƒƒbƒVƒ…—e—Ê‚ğ’´‚¦‚½ê‡‚àA]—ˆ‚Æ“¯‚¶ŒvZ‚Å”»’è‚·‚éB
 		temporaryCache.pObject = pWall;
 		temporaryCache.pos = pWall->GetPosition();
 		temporaryCache.rot = pWall->GetRotation();
@@ -326,12 +326,69 @@ static bool RayIntersectsObjectXBoundsInternal(CObjectX* pWall, const D3DXVECTOR
 }
 
 //=============================================================================
-//ã‚¿ãƒ¼ã‚²ãƒƒãƒˆã®å¤§ãã•ã‚’å«ã‚ãŸãƒ¢ãƒ‡ãƒ«å£ã®ãƒ¬ã‚¤åˆ¤å®š
-//ä¸­å¿ƒç·šã ã‘ã§ã¯å£ã®ç«¯ã‚„ç´°ã„å£ã‚’ã™ã‚ŠæŠœã‘ã‚‹å ´åˆãŒã‚ã‚‹ãŸã‚ã€
-//å£ã®ãƒ­ãƒ¼ã‚«ãƒ«å¢ƒç•Œç®±ã‚’ã‚¿ãƒ¼ã‚²ãƒƒãƒˆã®å¤§ãã•åˆ†ã ã‘åºƒã’ã¦ãƒ¬ã‚¤åˆ¤å®šã™ã‚‹ã€‚
+//ƒ^[ƒQƒbƒg‚ÌˆÚ“®æ‚Æƒ‚ƒfƒ‹•Ç‚ªd‚È‚é‚©‚ğ’²‚×‚é
+//ƒ^[ƒQƒbƒg‚Ì…•½•ûŒü‚ÍŠOÚ‰~‚Åˆµ‚¢A•Ç‚ÌŠp‚Ö‚Ì‚ß‚è‚İ‚à–h‚®B
+static bool TargetOverlapsObjectXBounds(OBJECTX_RAY_CACHE* pCache,
+	const D3DXVECTOR3& targetPos, const D3DXVECTOR3& targetRot,
+	const D3DXVECTOR3& targetMin, const D3DXVECTOR3& targetMax)
+{
+	if (pCache == NULL || pCache->pObject == NULL)
+	{
+		return false;
+	}
+
+	const D3DXVECTOR3 localCenter(
+		(targetMin.x + targetMax.x) * 0.5f,
+		(targetMin.y + targetMax.y) * 0.5f,
+		(targetMin.z + targetMax.z) * 0.5f);
+
+	const float halfX = (targetMax.x - targetMin.x) * 0.5f;
+	const float halfY = (targetMax.y - targetMin.y) * 0.5f;
+	const float halfZ = (targetMax.z - targetMin.z) * 0.5f;
+	const float cosine = cosf(targetRot.y);
+	const float sine = sinf(targetRot.y);
+
+	const D3DXVECTOR3 worldCenter(
+		targetPos.x + localCenter.x * cosine + localCenter.z * sine,
+		targetPos.y + localCenter.y,
+		targetPos.z - localCenter.x * sine + localCenter.z * cosine);
+
+	const float horizontalRadius = sqrtf(halfX * halfX + halfZ * halfZ);
+	const float worldHalfY = halfY;
+
+	//ƒ[ƒ‹ƒh‹«ŠE” ‚Åæ‚ÉœŠO‚µA•s—v‚ÈÀ•W•ÏŠ·‚ğŒ¸‚ç‚·B
+	if (worldCenter.x + horizontalRadius <= pCache->worldMin.x ||
+		worldCenter.x - horizontalRadius >= pCache->worldMax.x ||
+		worldCenter.y + worldHalfY <= pCache->worldMin.y ||
+		worldCenter.y - worldHalfY >= pCache->worldMax.y ||
+		worldCenter.z + horizontalRadius <= pCache->worldMin.z ||
+		worldCenter.z - horizontalRadius >= pCache->worldMax.z)
+	{
+		return false;
+	}
+
+	const D3DXVECTOR3 relativeCenter = worldCenter - pCache->pos;
+	D3DXVECTOR3 localTargetCenter;
+	D3DXVec3TransformCoord(
+		&localTargetCenter, &relativeCenter, &pCache->inverseRotation);
+
+	const D3DXVECTOR3 localHalf(horizontalRadius, halfY, horizontalRadius);
+	return !(localTargetCenter.x + localHalf.x <= pCache->minBounds.x ||
+		localTargetCenter.x - localHalf.x >= pCache->maxBounds.x ||
+		localTargetCenter.y + localHalf.y <= pCache->minBounds.y ||
+		localTargetCenter.y - localHalf.y >= pCache->maxBounds.y ||
+		localTargetCenter.z + localHalf.z <= pCache->minBounds.z ||
+		localTargetCenter.z - localHalf.z >= pCache->maxBounds.z);
+}
+
+//=============================================================================
+//ƒ^[ƒQƒbƒg‚Ì‘å‚«‚³‚ğŠÜ‚ß‚½ƒ‚ƒfƒ‹•Ç‚ÌƒŒƒC”»’è
+//’†Sü‚¾‚¯‚Å‚Í•Ç‚Ì’[‚â×‚¢•Ç‚ğ‚·‚è”²‚¯‚éê‡‚ª‚ ‚é‚½‚ßA
+//•Ç‚Ìƒ[ƒJƒ‹‹«ŠE” ‚ğƒ^[ƒQƒbƒg‚Ì‘å‚«‚³•ª‚¾‚¯L‚°‚ÄƒŒƒC”»’è‚·‚éB
 static bool RayIntersectsObjectXBoundsForTarget(CObjectX* pWall,
 	const D3DXVECTOR3& rayStart, const D3DXVECTOR3& rayEnd,
-	const D3DXVECTOR3& padding, float* pOutDistance)
+	const D3DXVECTOR3& padding, const TARGET_RAY_INFO& target,
+	const D3DXVECTOR3* pCheckPosition, float* pOutDistance)
 {
 	if (pWall == NULL)
 	{
@@ -354,7 +411,18 @@ static bool RayIntersectsObjectXBoundsForTarget(CObjectX* pWall,
 		pCache = &temporaryCache;
 	}
 
-	//ãƒ­ãƒ¼ã‚«ãƒ«å¢ƒç•Œç®±ã‚’åºƒã’ãŸåˆ†ã‚‚å«ã‚ã¦ã€ãƒ¯ãƒ¼ãƒ«ãƒ‰å¢ƒç•Œç®±ã§äº‹å‰åˆ¤å®šã™ã‚‹ã€‚
+	//ˆÚ“®æ‚ª•Ç‚Ì’†‚Ö“ü‚éê‡‚ÍA‹——£0‚Ì•ÇÚG‚Æ‚µ‚Äˆµ‚¤B
+	if (pCheckPosition != NULL &&
+		TargetOverlapsObjectXBounds(pCache, *pCheckPosition, target.rot, target.vtxMin, target.vtxMax))
+	{
+		if (pOutDistance != NULL)
+		{
+			*pOutDistance = 0.0f;
+		}
+		return true;
+	}
+
+	//ƒ[ƒJƒ‹‹«ŠE” ‚ğL‚°‚½•ª‚àŠÜ‚ß‚ÄAƒ[ƒ‹ƒh‹«ŠE” ‚Å–‘O”»’è‚·‚éB
 	const float broadPadding = sqrtf(
 		padding.x * padding.x + padding.y * padding.y + padding.z * padding.z);
 	const D3DXVECTOR3 broadMin = pCache->worldMin - D3DXVECTOR3(broadPadding, broadPadding, broadPadding);
@@ -428,7 +496,7 @@ static bool RayIntersectsObjectXBoundsForTarget(CObjectX* pWall,
 }
 
 //=============================================================================
-//ãƒ¢ãƒ‡ãƒ«ã®é«˜ã•ç¯„å›²ãŒé‡ãªã‚‹ã‹ã‚’èª¿ã¹ã‚‹
+//ƒ‚ƒfƒ‹‚Ì‚‚³”ÍˆÍ‚ªd‚È‚é‚©‚ğ’²‚×‚é
 static bool ObjectXBoundsOverlapHeight(CObjectX* pObject, float minY, float maxY)
 {
 	if (pObject == NULL)
@@ -441,8 +509,8 @@ static bool ObjectXBoundsOverlapHeight(CObjectX* pObject, float minY, float maxY
 }
 
 //=============================================================================
-//ã‚­ãƒ£ãƒƒã‚·ãƒ¥ã‚’ä½¿ã£ã¦é«˜ã•ã‚’å¤‰ãˆãŸãƒ¬ã‚¤åˆ¤å®šã‚’è¡Œã†
-//é«˜ã•ã®ã‚µãƒ³ãƒ—ãƒ«æ•°ã¨æœ€çŸ­è·é›¢ã®æ±‚ã‚æ–¹ã¯å¾“æ¥ã®åˆ¤å®šã¨åŒã˜ã€‚
+//ƒLƒƒƒbƒVƒ…‚ğg‚Á‚Ä‚‚³‚ğ•Ï‚¦‚½ƒŒƒC”»’è‚ğs‚¤
+//‚‚³‚ÌƒTƒ“ƒvƒ‹”‚ÆÅ’Z‹——£‚Ì‹‚ß•û‚Í]—ˆ‚Ì”»’è‚Æ“¯‚¶B
 static bool RayIntersectsObjectXBoundsWithinHeightCached(OBJECTX_RAY_CACHE* pCache,
 	const D3DXVECTOR3& rayStart, const D3DXVECTOR3& rayEnd,
 	float minY, float maxY, float* pOutDistance)
@@ -482,17 +550,18 @@ static bool RayIntersectsObjectXBoundsWithinHeightCached(OBJECTX_RAY_CACHE* pCac
 
 
 //=============================================================================
-//ãƒãƒªã‚´ãƒ³å£æƒ…å ±ï¼ˆãƒ¬ã‚¤åˆ¤å®šã«å¿…è¦ãªåˆ†ã ã‘ï¼‰
+//ƒ|ƒŠƒSƒ“•Çî•ñiƒŒƒC”»’è‚É•K—v‚È•ª‚¾‚¯j
 struct POLYGON_WALL
 {
-	D3DXVECTOR3 pos;	//ä¸­å¿ƒä½ç½®
-	D3DXVECTOR3 rot;	//å‘ã
-	float fWidth;		//æ¨ªå¹…(ä¸­å¿ƒã‹ã‚‰ç‰‡å´ã®é•·ã•ã€‚ã‚¹ã‚¯ãƒªãƒ—ãƒˆã®SIZE.xã¨åŒã˜)
-	D3DXMATRIX inverseRotation; //é€†å›è»¢è¡Œåˆ—(è¤‡æ•°ã‚¿ãƒ¼ã‚²ãƒƒãƒˆé–“ã§å…±æœ‰)
+	D3DXVECTOR3 pos;	//’†SˆÊ’u
+	D3DXVECTOR3 rot;	//Œü‚«
+	float fWidth;		//‰¡•(’†S‚©‚ç•Ğ‘¤‚Ì’·‚³BƒXƒNƒŠƒvƒg‚ÌSIZE.x‚Æ“¯‚¶)
+	float fHeight;		//‚‚³(’†S‚©‚ç•Ğ‘¤‚Ì’·‚³)
+	D3DXMATRIX inverseRotation; //‹t‰ñ“]s—ñ(•¡”ƒ^[ƒQƒbƒgŠÔ‚Å‹¤—L)
 };
 
 //=============================================================================
-//ã‚·ãƒ¼ãƒ³ã«é…ç½®ã•ã‚ŒãŸãƒãƒªã‚´ãƒ³å£ã‚’å–å¾—ã™ã‚‹
+//ƒV[ƒ“‚É”z’u‚³‚ê‚½ƒ|ƒŠƒSƒ“•Ç‚ğæ“¾‚·‚é
 static int GetPolygonWalls(POLYGON_WALL* pOut, int maxCount)
 {
 	CScene* pScene = CManager::GetScene();
@@ -505,13 +574,13 @@ static int GetPolygonWalls(POLYGON_WALL* pOut, int maxCount)
 	int wallCount = 0;
 	if (pScene->GetMode() == CScene::MODE_GAME)
 	{
-		walls = CGame::GetWall();			//ãƒãƒªã‚´ãƒ³å£ã®é…åˆ—ã‚’è¿”ã™é–¢æ•°
-		wallCount = CGame::GetNumWall();	//ãã®æ•°ã‚’è¿”ã™é–¢æ•°
+		walls = CGame::GetWall();			//ƒ|ƒŠƒSƒ“•Ç‚Ì”z—ñ‚ğ•Ô‚·ŠÖ”
+		wallCount = CGame::GetNumWall();	//‚»‚Ì”‚ğ•Ô‚·ŠÖ”
 	}
-	//ãƒãƒ¥ãƒ¼ãƒˆãƒªã‚¢ãƒ«ã«ã‚‚ãƒãƒªã‚´ãƒ³å£ãŒã‚ã‚‹ãªã‚‰ã€ã“ã“ã«MODE_TUTORIALã®åˆ†ã‚‚æ›¸ãã€‚
+	//ƒ`ƒ…[ƒgƒŠƒAƒ‹‚É‚àƒ|ƒŠƒSƒ“•Ç‚ª‚ ‚é‚È‚çA‚±‚±‚ÉMODE_TUTORIAL‚Ì•ª‚à‘‚­B
 
-	// ãƒãƒªã‚´ãƒ³å£ã®å›è»¢è¡Œåˆ—ã¯ã‚¹ãƒ†ãƒ¼ã‚¸ä¸­ã»ã¼å¤‰åŒ–ã—ãªã„ãŸã‚ã€å£ã”ã¨ã«ä¿æŒã™ã‚‹ã€‚
-	// ã‚¿ãƒ¼ã‚²ãƒƒãƒˆãŒè¤‡æ•°ã„ã¦ã‚‚ã€åŒã˜å£ã®è¡Œåˆ—ã‚’æ¯å›ä½œã‚Šç›´ã•ãªã„ã€‚
+	// ƒ|ƒŠƒSƒ“•Ç‚Ì‰ñ“]s—ñ‚ÍƒXƒe[ƒW’†‚Ù‚Ú•Ï‰»‚µ‚È‚¢‚½‚ßA•Ç‚²‚Æ‚É•Û‚·‚éB
+	// ƒ^[ƒQƒbƒg‚ª•¡”‚¢‚Ä‚àA“¯‚¶•Ç‚Ìs—ñ‚ğ–ˆ‰ñì‚è’¼‚³‚È‚¢B
 	static CWall* s_cachedSource[256] = {};
 	static D3DXVECTOR3 s_cachedPos[256] = {};
 	static D3DXVECTOR3 s_cachedRot[256] = {};
@@ -543,7 +612,8 @@ static int GetPolygonWalls(POLYGON_WALL* pOut, int maxCount)
 
 		pOut[outCount].pos = pos;
 		pOut[outCount].rot = rot;
-		pOut[outCount].fWidth = pSource->GetSize().x;	//SIZE.xã¯ä¸­å¿ƒã‹ã‚‰ç‰‡å´ã®é•·ã•
+		pOut[outCount].fWidth = pSource->GetSize().x;	//SIZE.x‚Í’†S‚©‚ç•Ğ‘¤‚Ì’·‚³
+		pOut[outCount].fHeight = pSource->GetSize().y;	//SIZE.y‚Í’†S‚©‚ç•Ğ‘¤‚Ì‚‚³
 		pOut[outCount].inverseRotation = s_cachedInverseRotation[cacheIndex];
 		++outCount;
 	}
@@ -551,12 +621,46 @@ static int GetPolygonWalls(POLYGON_WALL* pOut, int maxCount)
 }
 
 //=============================================================================
-//ãƒãƒªã‚´ãƒ³å£ã¨ãƒ¬ã‚¤ã®äº¤å·®åˆ¤å®š
-//å£ã®ãƒ­ãƒ¼ã‚«ãƒ«Z=0ã®å¹³é¢ã¨äº¤ã‚ã‚‹ã‹ã‚’èª¿ã¹ã‚‹ã€‚é«˜ã•æ–¹å‘ã¯å¾“æ¥ã©ãŠã‚Šè¦‹ãªã„ã€‚
+//ƒ^[ƒQƒbƒg‚ÌˆÚ“®æ‚Æƒ|ƒŠƒSƒ“•Ç‚ªd‚È‚é‚©‚ğ’²‚×‚é
+static bool TargetOverlapsPolygonWall(const POLYGON_WALL& wall,
+	const D3DXVECTOR3& targetPos, const D3DXVECTOR3& targetRot,
+	const D3DXVECTOR3& targetMin, const D3DXVECTOR3& targetMax)
+{
+	const D3DXVECTOR3 localCenter(
+		(targetMin.x + targetMax.x) * 0.5f,
+		(targetMin.y + targetMax.y) * 0.5f,
+		(targetMin.z + targetMax.z) * 0.5f);
+	const float halfX = (targetMax.x - targetMin.x) * 0.5f;
+	const float halfY = (targetMax.y - targetMin.y) * 0.5f;
+	const float halfZ = (targetMax.z - targetMin.z) * 0.5f;
+	const float cosine = cosf(targetRot.y);
+	const float sine = sinf(targetRot.y);
+
+	const D3DXVECTOR3 worldCenter(
+		targetPos.x + localCenter.x * cosine + localCenter.z * sine,
+		targetPos.y + localCenter.y,
+		targetPos.z - localCenter.x * sine + localCenter.z * cosine);
+	const D3DXVECTOR3 relativeCenter = worldCenter - wall.pos;
+	D3DXVECTOR3 localTargetCenter;
+	D3DXVec3TransformCoord(&localTargetCenter, &relativeCenter, &wall.inverseRotation);
+
+	const float horizontalRadius = sqrtf(halfX * halfX + halfZ * halfZ);
+	if (fabsf(localTargetCenter.x) > wall.fWidth + horizontalRadius ||
+		fabsf(localTargetCenter.z) > horizontalRadius ||
+		fabsf(localTargetCenter.y) > wall.fHeight + halfY)
+	{
+		return false;
+	}
+	return true;
+}
+
+//=============================================================================
+//ƒ|ƒŠƒSƒ“•Ç‚ÆƒŒƒC‚ÌŒğ·”»’è
+//•Ç‚Ìƒ[ƒJƒ‹Z=0‚Ì•½–Ê‚ÆŒğ‚í‚é‚©‚ğ’²‚×‚éB‚‚³•ûŒü‚Í]—ˆ‚Ç‚¨‚èŒ©‚È‚¢B
 static bool RayIntersectsPolygonWall(const POLYGON_WALL& wall, const D3DXVECTOR3& rayStart,
 	const D3DXVECTOR3& rayEnd, float* pOutDistance, float horizontalPadding = 0.0f)
 {
-	//é€†å›è»¢è¡Œåˆ—ã¯GetPolygonWallsã§ã‚­ãƒ£ãƒƒã‚·ãƒ¥æ¸ˆã¿ã€‚
+	//‹t‰ñ“]s—ñ‚ÍGetPolygonWalls‚ÅƒLƒƒƒbƒVƒ…Ï‚İB
 	const D3DXMATRIX& inverseRotation = wall.inverseRotation;
 
 	const D3DXVECTOR3 relativeStart = rayStart - wall.pos;
@@ -567,19 +671,19 @@ static bool RayIntersectsPolygonWall(const POLYGON_WALL& wall, const D3DXVECTOR3
 	const D3DXVECTOR3 localDirection = localEnd - localStart;
 
 	if (fabsf(localDirection.z) < 0.0001f)
-	{//ãƒ¬ã‚¤ãŒå£ã¨å¹³è¡Œ
+	{//ƒŒƒC‚ª•Ç‚Æ•½s
 		return false;
 	}
 
 	const float t = -localStart.z / localDirection.z;
 	if (t < 0.0f || t > 1.0f)
-	{//ç·šåˆ†ã®ç¯„å›²ã§å¹³é¢ã¨äº¤ã‚ã‚‰ãªã„
+	{//ü•ª‚Ì”ÍˆÍ‚Å•½–Ê‚ÆŒğ‚í‚ç‚È‚¢
 		return false;
 	}
 
 	const float hitX = localStart.x + localDirection.x * t;
 	if (fabsf(hitX) > wall.fWidth + horizontalPadding)
-	{//å£ã®æ¨ªå¹…ã®å¤–
+	{//•Ç‚Ì‰¡•‚ÌŠO
 		return false;
 	}
 
@@ -592,7 +696,7 @@ static bool RayIntersectsPolygonWall(const POLYGON_WALL& wall, const D3DXVECTOR3
 }
 
 //=============================================================================
-//ã‚­ãƒ£ãƒƒã‚·ãƒ¥æ¸ˆã¿ã®ãƒ¢ãƒ‡ãƒ«å£åˆ¤å®šã‚’ã€ä»–ã®ãƒ•ã‚¡ã‚¤ãƒ«ã‹ã‚‰åˆ©ç”¨ã™ã‚‹ãŸã‚ã®å…¬é–‹é–¢æ•°ã€‚
+//ƒLƒƒƒbƒVƒ…Ï‚İ‚Ìƒ‚ƒfƒ‹•Ç”»’è‚ğA‘¼‚Ìƒtƒ@ƒCƒ‹‚©‚ç—˜—p‚·‚é‚½‚ß‚ÌŒöŠJŠÖ”B
 bool CTargetRay::RayIntersectsObjectXBounds(CObjectX* pWall,
 	const D3DXVECTOR3& rayStart, const D3DXVECTOR3& rayEnd,
 	float* pOutDistance)
@@ -601,10 +705,10 @@ bool CTargetRay::RayIntersectsObjectXBounds(CObjectX* pWall,
 }
 
 //=============================================================================
-//å·¦å³ã«å£ãŒã‚ã‚‹ã‹ã‚’èª¿ã¹ã‚‹
+//¶‰E‚É•Ç‚ª‚ ‚é‚©‚ğ’²‚×‚é
 bool CTargetRay::DetectWallSides(const TARGET_RAY_INFO& target, float maxDistance, float& leftDistance, float& rightDistance)
 {
-	// åˆæœŸå€¤ -1.0f ã¯ã€ãã®æ–¹å‘ã«å£ãŒè¦‹ã¤ã‹ã‚‰ãªã‹ã£ãŸã“ã¨ã‚’ç¤ºã™ã€‚
+	// ‰Šú’l -1.0f ‚ÍA‚»‚Ì•ûŒü‚É•Ç‚ªŒ©‚Â‚©‚ç‚È‚©‚Á‚½‚±‚Æ‚ğ¦‚·B
 	leftDistance = -1.0f;
 	rightDistance = -1.0f;
 	if (!target.bEnable || maxDistance <= 0.0f)
@@ -612,7 +716,7 @@ bool CTargetRay::DetectWallSides(const TARGET_RAY_INFO& target, float maxDistanc
 		return false;
 	}
 
-	//ã‚¿ãƒ¼ã‚²ãƒƒãƒˆã®å½“ãŸã‚Šåˆ¤å®šç¯„å›²ã®ä¸­å¿ƒã‹ã‚‰ã€ã‚¿ãƒ¼ã‚²ãƒƒãƒˆã®å‘ãã«å¿œã˜ãŸå·¦å³ã¸ãƒ¬ã‚¤ã‚’ä¼¸ã°ã™ã€‚
+	//ƒ^[ƒQƒbƒg‚Ì“–‚½‚è”»’è”ÍˆÍ‚Ì’†S‚©‚çAƒ^[ƒQƒbƒg‚ÌŒü‚«‚É‰‚¶‚½¶‰E‚ÖƒŒƒC‚ğL‚Î‚·B
 	D3DXVECTOR3 rayStart(
 		target.pos.x + (target.vtxMin.x + target.vtxMax.x) * 0.5f,
 		target.pos.y + (target.vtxMin.y + target.vtxMax.y) * 0.5f,
@@ -623,7 +727,7 @@ bool CTargetRay::DetectWallSides(const TARGET_RAY_INFO& target, float maxDistanc
 	const D3DXVECTOR3 leftEnd = rayStart + leftDir * maxDistance;
 	const D3DXVECTOR3 rightEnd = rayStart + rightDir * maxDistance;
 
-	//ç¾åœ¨ã®ã‚·ãƒ¼ãƒ³ãŒç®¡ç†ã™ã‚‹ãƒ¢ãƒ‡ãƒ«å£ã®é…åˆ—ã‹ã‚‰èª¿ã¹ã‚‹ã€‚
+	//Œ»İ‚ÌƒV[ƒ“‚ªŠÇ—‚·‚éƒ‚ƒfƒ‹•Ç‚Ì”z—ñ‚©‚ç’²‚×‚éB
 	CObjectX** walls = NULL;
 	int wallCount = 0;
 	CObjectX** floors = NULL;
@@ -649,7 +753,7 @@ bool CTargetRay::DetectWallSides(const TARGET_RAY_INFO& target, float maxDistanc
 		}
 	}
 
-	//å„ãƒ¢ãƒ‡ãƒ«å£ã®ãƒ­ãƒ¼ã‚«ãƒ«å¢ƒç•Œç®±ã«å·¦å³ã®ãƒ¬ã‚¤ç·šåˆ†ã‚’å½“ã¦ã€æœ€çŸ­è·é›¢ã‚’ä¿å­˜ã™ã‚‹ã€‚
+	//Šeƒ‚ƒfƒ‹•Ç‚Ìƒ[ƒJƒ‹‹«ŠE” ‚É¶‰E‚ÌƒŒƒCü•ª‚ğ“–‚ÄAÅ’Z‹——£‚ğ•Û‘¶‚·‚éB
 	for (int index = 0; walls != NULL && index < wallCount; ++index)
 	{
 		CObjectX* pWall = walls[index];
@@ -658,7 +762,7 @@ bool CTargetRay::DetectWallSides(const TARGET_RAY_INFO& target, float maxDistanc
 			continue;
 		}
 
-		//å·¦å³2æ–¹å‘ã§åŒã˜å£ã®å¤‰æ›æƒ…å ±ã‚’å…±æœ‰ã—ã€ã‚­ãƒ£ãƒƒã‚·ãƒ¥æ¤œç´¢ã‚’1å›ã«ã™ã‚‹ã€‚
+		//¶‰E2•ûŒü‚Å“¯‚¶•Ç‚Ì•ÏŠ·î•ñ‚ğ‹¤—L‚µAƒLƒƒƒbƒVƒ…ŒŸõ‚ğ1‰ñ‚É‚·‚éB
 		OBJECTX_RAY_CACHE temporaryCache;
 		OBJECTX_RAY_CACHE* pCache = NULL;
 		if (!GetObjectXRayCache(pWall, &pCache))
@@ -688,7 +792,7 @@ bool CTargetRay::DetectWallSides(const TARGET_RAY_INFO& target, float maxDistanc
 		}
 	}
 
-	//ãƒãƒªã‚´ãƒ³å£ã‚‚åŒã˜ãƒ¬ã‚¤ã§èª¿ã¹ã‚‹ã€‚
+	//ƒ|ƒŠƒSƒ“•Ç‚à“¯‚¶ƒŒƒC‚Å’²‚×‚éB
 	for (int index = 0; floors != NULL && index < floorCount; ++index)
 	{
 		CObjectX* pFloor = floors[index];
@@ -698,7 +802,7 @@ bool CTargetRay::DetectWallSides(const TARGET_RAY_INFO& target, float maxDistanc
 			continue;
 		}
 
-		//åºŠã®å·¦å³åˆ¤å®šã§ã‚‚åŒã˜å¤‰æ›ã‚­ãƒ£ãƒƒã‚·ãƒ¥ã‚’å…±æœ‰ã™ã‚‹ã€‚
+		//°‚Ì¶‰E”»’è‚Å‚à“¯‚¶•ÏŠ·ƒLƒƒƒbƒVƒ…‚ğ‹¤—L‚·‚éB
 		OBJECTX_RAY_CACHE temporaryCache;
 		OBJECTX_RAY_CACHE* pCache = NULL;
 		if (!GetObjectXRayCache(pFloor, &pCache))
@@ -750,8 +854,9 @@ bool CTargetRay::DetectWallSides(const TARGET_RAY_INFO& target, float maxDistanc
 }
 
 //=============================================================================
-//æŒ‡å®šæ–¹å‘ã®å£ã¾ã§ã®è·é›¢ã‚’èª¿ã¹ã‚‹
-float CTargetRay::DetectWallRay(const TARGET_RAY_INFO& target, const D3DXVECTOR3& dir, float maxDistance)
+//w’è•ûŒü‚Ì•Ç‚Ü‚Å‚Ì‹——£‚ğ’²‚×‚é
+float CTargetRay::DetectWallRay(const TARGET_RAY_INFO& target, const D3DXVECTOR3& dir,
+	float maxDistance, const D3DXVECTOR3* pCheckPosition)
 {
 	if (!target.bEnable || maxDistance <= 0.0f)
 	{
@@ -764,7 +869,7 @@ float CTargetRay::DetectWallRay(const TARGET_RAY_INFO& target, const D3DXVECTOR3
 		target.pos.z + (target.vtxMin.z + target.vtxMax.z) * 0.5f);
 	const D3DXVECTOR3 rayEnd = rayStart + dir * maxDistance;
 
-	//ç¾åœ¨ã®ã‚·ãƒ¼ãƒ³ãŒç®¡ç†ã™ã‚‹ãƒ¢ãƒ‡ãƒ«å£ã®é…åˆ—ã‹ã‚‰èª¿ã¹ã‚‹ã€‚
+	//Œ»İ‚ÌƒV[ƒ“‚ªŠÇ—‚·‚éƒ‚ƒfƒ‹•Ç‚Ì”z—ñ‚©‚ç’²‚×‚éB
 	CObjectX** walls = NULL;
 	int wallCount = 0;
 	CObjectX** floors = NULL;
@@ -790,7 +895,7 @@ float CTargetRay::DetectWallRay(const TARGET_RAY_INFO& target, const D3DXVECTOR3
 		}
 	}
 
-	//ã‚¿ãƒ¼ã‚²ãƒƒãƒˆã®å½“ãŸã‚Šåˆ¤å®šã‚µã‚¤ã‚ºã‚’å£å´ã«åŠ ãˆã¦ã€ä¸­å¿ƒç·šã ã‘ã®åˆ¤å®šã‚’è£œã†ã€‚
+	//ƒ^[ƒQƒbƒg‚Ì“–‚½‚è”»’èƒTƒCƒY‚ğ•Ç‘¤‚É‰Á‚¦‚ÄA’†Sü‚¾‚¯‚Ì”»’è‚ğ•â‚¤B
 	const D3DXVECTOR3 targetPadding(
 		TARGET_RAY_COLLISION_MODEL_W,
 		(target.vtxMax.y - target.vtxMin.y) * 0.5f,
@@ -806,13 +911,14 @@ float CTargetRay::DetectWallRay(const TARGET_RAY_INFO& target, const D3DXVECTOR3
 		}
 
 		float hitDistance = 0.0f;
-		if (RayIntersectsObjectXBoundsForTarget(pWall, rayStart, rayEnd, targetPadding, &hitDistance) &&
+		if (RayIntersectsObjectXBoundsForTarget(pWall, rayStart, rayEnd, targetPadding,
+			target, pCheckPosition, &hitDistance) &&
 			(nearest < 0.0f || hitDistance < nearest))
 		{
 			nearest = hitDistance;
 		}
 	}
-	//ãƒãƒªã‚´ãƒ³å£ã‚‚åŒã˜ãƒ¬ã‚¤ã§èª¿ã¹ã€ãƒ¢ãƒ‡ãƒ«å£ã‚ˆã‚Šè¿‘ã‘ã‚Œã°æ›´æ–°ã™ã‚‹ã€‚
+	//ƒ|ƒŠƒSƒ“•Ç‚à“¯‚¶ƒŒƒC‚Å’²‚×Aƒ‚ƒfƒ‹•Ç‚æ‚è‹ß‚¯‚ê‚ÎXV‚·‚éB
 	for (int index = 0; floors != NULL && index < floorCount; ++index)
 	{
 		CObjectX* pFloor = floors[index];
@@ -824,7 +930,7 @@ float CTargetRay::DetectWallRay(const TARGET_RAY_INFO& target, const D3DXVECTOR3
 			continue;
 		}
 
-		//åŒã˜åºŠã«å¯¾ã™ã‚‹5æœ¬ã®é«˜ã•åˆ¤å®šã§ã€å¤‰æ›æƒ…å ±ã®å–å¾—ã‚’ç¹°ã‚Šè¿”ã•ãªã„ã€‚
+		//“¯‚¶°‚É‘Î‚·‚é5–{‚Ì‚‚³”»’è‚ÅA•ÏŠ·î•ñ‚Ìæ“¾‚ğŒJ‚è•Ô‚³‚È‚¢B
 		OBJECTX_RAY_CACHE temporaryCache;
 		OBJECTX_RAY_CACHE* pCache = NULL;
 		if (!GetObjectXRayCache(pFloor, &pCache))
@@ -842,9 +948,20 @@ float CTargetRay::DetectWallRay(const TARGET_RAY_INFO& target, const D3DXVECTOR3
 		}
 
 		float hitDistance = 0.0f;
-		if (RayIntersectsObjectXBoundsWithinHeightCached(pCache, rayStart, rayEnd,
-			targetMinY, targetMaxY, &hitDistance) &&
-			(nearest < 0.0f || hitDistance < nearest))
+		bool bHitFloor = false;
+		if (pCheckPosition != NULL &&
+			TargetOverlapsObjectXBounds(pCache, *pCheckPosition, target.rot, target.vtxMin, target.vtxMax))
+		{
+			hitDistance = 0.0f;
+			bHitFloor = true;
+		}
+		else
+		{
+			bHitFloor = RayIntersectsObjectXBoundsWithinHeightCached(pCache, rayStart, rayEnd,
+				targetMinY, targetMaxY, &hitDistance);
+		}
+
+		if (bHitFloor && (nearest < 0.0f || hitDistance < nearest))
 		{
 			nearest = hitDistance;
 		}
@@ -854,8 +971,21 @@ float CTargetRay::DetectWallRay(const TARGET_RAY_INFO& target, const D3DXVECTOR3
 	for (int index = 0; index < polygonCount; ++index)
 	{
 		float hitDistance = 0.0f;
-		if (RayIntersectsPolygonWall(polygonWalls[index], rayStart, rayEnd, &hitDistance, TARGET_RAY_COLLISION_MODEL_W) &&
-			(nearest < 0.0f || hitDistance < nearest))
+		bool bHitPolygon = false;
+		if (pCheckPosition != NULL &&
+			TargetOverlapsPolygonWall(polygonWalls[index], *pCheckPosition,
+				target.rot, target.vtxMin, target.vtxMax))
+		{
+			hitDistance = 0.0f;
+			bHitPolygon = true;
+		}
+		else
+		{
+			bHitPolygon = RayIntersectsPolygonWall(polygonWalls[index], rayStart, rayEnd,
+					&hitDistance, TARGET_RAY_COLLISION_MODEL_W);
+		}
+
+		if (bHitPolygon && (nearest < 0.0f || hitDistance < nearest))
 		{
 			nearest = hitDistance;
 		}

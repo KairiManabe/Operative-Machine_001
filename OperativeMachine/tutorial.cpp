@@ -1,11 +1,11 @@
-ï»¿//=============================================================================
+//=============================================================================
 // 
-// ãƒãƒ¥ãƒ¼ãƒˆãƒªã‚¢ãƒ«å‡¦ç†[tutorial.cpp]
-// Author : çœé‹å¿«é™¸
+// ƒ`ƒ…[ƒgƒŠƒAƒ‹ˆ—[tutorial.cpp]
+// Author : áÁ“ç‰õ—¤
 // 
 //=============================================================================
 
-//ã‚¤ãƒ³ã‚¯ãƒ«ãƒ¼ãƒ‰ãƒ•ã‚¡ã‚¤ãƒ«---------------------------------------------------------
+//ƒCƒ“ƒNƒ‹[ƒhƒtƒ@ƒCƒ‹---------------------------------------------------------
 #include "tutorial.h"
 
 #include "manager.h"
@@ -33,17 +33,167 @@
 #include "meshfield.h"
 #include "billboard.h"
 #include "range.h"
-#include "particle.h"
-#include "objectX.h"
 #include "crosshair.h"
 #include "wall.h"
+#include "target.h"
 
-//ãƒã‚¯ãƒ­å®šç¾©-------------------------------------------------------------------
-#define SIZE_MINI		(D3DXVECTOR3(100.0f, 0.0f, 100.0f))
-#define SIZE_NORMAL		(D3DXVECTOR3(1000.0f, 0.0f, 1000.0f))
-#define MODEL_WALL		"data/MODEL/object/wall002.x"
+//ƒ}ƒNƒ’è‹`-------------------------------------------------------------------
+#define SIZE_MINI                   (D3DXVECTOR3(100.0f, 0.0f, 100.0f))
+#define SIZE_NORMAL                 (D3DXVECTOR3(1000.0f, 0.0f, 1000.0f))
+#define MODEL_WALL                  "data/MODEL/object/wall002.x"
+#define MODEL_TUTORIAL_CORE         "data/MODEL/object/core001.x"
+#define TUTORIAL_CLIMB_CLEAR_HEIGHT (20.0f)   //•Ç‚ğ‚±‚Ì‚‚³ˆÈã“o‚Á‚½‚ç’B¬
+#define TUTORIAL_COMPLETE_WAIT      (100)     //‘Sƒ^ƒXƒN’B¬ŒãAƒQ[ƒ€ŠJn‚Ü‚Å‚Ì‘Ò‚¿ŠÔ
 
-//é™çš„ãƒ¡ãƒ³ãƒå¤‰æ•°å®£è¨€-----------------------------------------------------------
+//ü•ª‚Æ‹«ŠE” ‚Ì”»’èŒ‹‰Ê‚ğ•Û‚·‚éB
+struct TUTORIAL_SEGMENT_RESULT
+{
+    float startRate;
+    float endRate;
+};
+
+//ƒxƒNƒgƒ‹‚©‚çw’è‚µ‚½²‚Ì’l‚ğæ“¾‚·‚éB
+static float TutorialGetVectorComponent(const D3DXVECTOR3& value, int axis)
+{
+    switch (axis)
+    {
+    case 0:
+        return value.x;
+    case 1:
+        return value.y;
+    default:
+        return value.z;
+    }
+}
+
+//ü•ª‚ª‹«ŠE” ‚ÌŠe²‚Ì”ÍˆÍ‚ğ’Ê‚é‚©’²‚×AŒğ·‚·‚é‹æŠÔ‚ğresult‚Éc‚·B
+static bool TutorialSegmentHitAxis(const D3DXVECTOR3& start, const D3DXVECTOR3& move,
+    const D3DXVECTOR3& minBounds, const D3DXVECTOR3& maxBounds,
+    int axis, TUTORIAL_SEGMENT_RESULT& result)
+{
+    const float startValue = TutorialGetVectorComponent(start, axis);
+    const float moveValue = TutorialGetVectorComponent(move, axis);
+    const float minValue = TutorialGetVectorComponent(minBounds, axis);
+    const float maxValue = TutorialGetVectorComponent(maxBounds, axis);
+
+    if (fabsf(moveValue) <= 0.0001f)
+    {
+        return (startValue >= minValue && startValue <= maxValue);
+    }
+
+    float startRate = (minValue - startValue) / moveValue;
+    float endRate = (maxValue - startValue) / moveValue;
+    if (startRate > endRate)
+    {
+        const float temp = startRate;
+        startRate = endRate;
+        endRate = temp;
+    }
+
+    if (startRate > result.startRate)
+    {
+        result.startRate = startRate;
+    }
+    if (endRate < result.endRate)
+    {
+        result.endRate = endRate;
+    }
+
+    return (result.startRate <= result.endRate);
+}
+
+//ƒRƒA‚Ì‹«ŠE” ’†S‚ğƒ[ƒ‹ƒhÀ•W‚Ö•ÏŠ·‚·‚éB
+static D3DXVECTOR3 TutorialGetCoreWorldCenter(CObjectX* pCore)
+{
+    const D3DXVECTOR3 corePos = pCore->GetPosition();
+    const D3DXVECTOR3 coreMin = pCore->GetMinBounds();
+    const D3DXVECTOR3 coreMax = pCore->GetMaxBounds();
+    const D3DXVECTOR3 coreRot = pCore->GetRotation();
+    const D3DXVECTOR3 localCenter = (coreMin + coreMax) * 0.5f;
+
+    D3DXMATRIX rotation;
+    D3DXMATRIX translation;
+    D3DXMATRIX world;
+    D3DXMatrixRotationY(&rotation, coreRot.y);
+    D3DXMatrixTranslation(&translation, corePos.x, corePos.y, corePos.z);
+    D3DXMatrixMultiply(&world, &rotation, &translation);
+
+    D3DXVECTOR3 result;
+    D3DXVec3TransformCoord(&result, &localCenter, &world);
+    return result;
+}
+
+//ƒ[ƒ‹ƒhÀ•W‚ğƒRƒA‚Ìƒ[ƒJƒ‹À•W‚Ö•ÏŠ·‚·‚éB
+static D3DXVECTOR3 TutorialToCoreLocal(CObjectX* pCore, const D3DXVECTOR3& worldPos)
+{
+    const D3DXVECTOR3 coreRot = pCore->GetRotation();
+    const D3DXVECTOR3 coreCenter = TutorialGetCoreWorldCenter(pCore);
+    const D3DXVECTOR3 offset = worldPos - coreCenter;
+
+    D3DXMATRIX inverseRotation;
+    D3DXMatrixRotationY(&inverseRotation, -coreRot.y);
+
+    D3DXVECTOR3 result;
+    D3DXVec3TransformNormal(&result, &offset, &inverseRotation);
+    return result;
+}
+
+//’e‚Ì1ƒtƒŒ[ƒ€•ª‚ÌˆÚ“®‹æŠÔ‚ÆAƒRƒA‚Ìƒ[ƒJƒ‹‹«ŠE” ‚ªŒğ·‚·‚é‚©’²‚×‚éB
+static bool TutorialSegmentHitsCore(CObjectX* pCore, const D3DXVECTOR3& bulletStart,
+    const D3DXVECTOR3& bulletEnd, float radius)
+{
+    if (pCore == NULL)
+    {
+        return false;
+    }
+
+    const D3DXVECTOR3 coreMin = pCore->GetMinBounds();
+    const D3DXVECTOR3 coreMax = pCore->GetMaxBounds();
+    const D3DXVECTOR3 localStart = TutorialToCoreLocal(pCore, bulletStart);
+    const D3DXVECTOR3 localEnd = TutorialToCoreLocal(pCore, bulletEnd);
+    const D3DXVECTOR3 move = localEnd - localStart;
+    const D3DXVECTOR3 halfSize = (coreMax - coreMin) * 0.5f;
+    const D3DXVECTOR3 padding(radius, radius, radius);
+    const D3DXVECTOR3 minBounds = D3DXVECTOR3(
+        -halfSize.x - padding.x,
+        -halfSize.y - padding.y,
+        -halfSize.z - padding.z);
+    const D3DXVECTOR3 maxBounds = D3DXVECTOR3(
+        halfSize.x + padding.x,
+        halfSize.y + padding.y,
+        halfSize.z + padding.z);
+
+    TUTORIAL_SEGMENT_RESULT result = { 0.0f, 1.0f };
+    for (int axis = 0; axis < 3; ++axis)
+    {
+        if (!TutorialSegmentHitAxis(localStart, move, minBounds, maxBounds, axis, result))
+        {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+//’e‚Ì’¼‘O‚ÌˆÚ“®‹æŠÔ‚ÆŸ‚ÌˆÚ“®‹æŠÔ‚Ì—¼•û‚ğ’²‚×‚éB
+static bool TutorialBulletHitsCore(CObjectX* pCore, CBullet* pBullet)
+{
+    if (pCore == NULL || pBullet == NULL)
+    {
+        return false;
+    }
+
+    const D3DXVECTOR3 bulletPos = pBullet->GetPosition();
+    const D3DXVECTOR3 bulletMove = pBullet->GetMove();
+    const D3DXVECTOR3 previousPos = bulletPos - bulletMove;
+    const D3DXVECTOR3 nextPos = bulletPos + bulletMove;
+    const float radius = pBullet->GetCollsionSize();
+
+    return TutorialSegmentHitsCore(pCore, previousPos, bulletPos, radius) ||
+        TutorialSegmentHitsCore(pCore, bulletPos, nextPos, radius);
+}
+
+//Ã“Iƒƒ“ƒo•Ï”éŒ¾-----------------------------------------------------------
 CPause* CTutorial::m_pPause = NULL;
 CPlayer* CTutorial::m_pPlayer = NULL;
 CBullet* CTutorial::m_pBullet = NULL;
@@ -57,219 +207,384 @@ CObjectX* CTutorial::m_apObjxWall[MAX_WALL] = {};
 CTextureUI* CTutorial::m_pTextureUI[UI_MAX] = {};
 CCrosshair* CTutorial::m_pCrosshair = NULL;
 CWall* CTutorial::m_pWall[10] = {};
+CTarget* CTutorial::m_pTarget = NULL;
+CObjectX* CTutorial::m_pCore = NULL;
+
+bool CTutorial::m_bTaskClear[TASK_MAX] = {};
+bool CTutorial::m_bClimbTracking = false;
+float CTutorial::m_fClimbStartY = 0.0f;
+int CTutorial::m_nCompleteWaitFrame = -1;
+bool CTutorial::m_bGameStartRequested = false;
 bool CTutorial::m_tutorialUI = false;
 
 //=============================================================================
-//ã‚³ãƒ³ã‚¹ãƒˆãƒ©ã‚¯ã‚¿
+//ƒRƒ“ƒXƒgƒ‰ƒNƒ^
 CTutorial::CTutorial() :CScene(CScene::MODE_TUTORIAL)
 {
 }
 
 //=============================================================================
-//ãƒ‡ã‚¹ãƒˆãƒ©ã‚¯ã‚¿
+//ƒfƒXƒgƒ‰ƒNƒ^
 CTutorial::~CTutorial()
 {
 }
 
 //=============================================================================
-//åˆæœŸåŒ–
+//ƒ^ƒXƒN’B¬ó‘Ô‚Ìæ“¾
+bool CTutorial::IsTaskClear(TASK task)
+{
+    if (task < TASK_TRANSFORM || task >= TASK_MAX)
+    {
+        return false;
+    }
+
+    return m_bTaskClear[task];
+}
+
+//=============================================================================
+//ƒ^ƒXƒN’B¬B’B¬‚µ‚½€–Ú‚É‰¡üƒeƒNƒXƒ`ƒƒ‚ğ•\¦‚·‚éB
+void CTutorial::SetTaskClear(TASK task)
+{
+    if (task < TASK_TRANSFORM || task >= TASK_MAX || m_bTaskClear[task])
+    {
+        return;
+    }
+
+    m_bTaskClear[task] = true;
+
+    //‘Î‰‚·‚és‚Ì‰¡ü‚¾‚¯‚ğ•\¦‚·‚éB
+    const int lineIndex = UI_TASK_LINE_0 + static_cast<int>(task);
+    if (lineIndex >= UI_TASK_LINE_0 && lineIndex <= UI_TASK_LINE_3 &&
+        m_pTextureUI[lineIndex] != NULL)
+    {
+        m_pTextureUI[lineIndex]->SetColor(COLOR_NORMAL);
+    }
+}
+
+//=============================================================================
+//‰Šú‰»
 void CTutorial::Init(void)
 {
-	//ã‚«ãƒ¡ãƒ©æƒ…å ±ã®åˆæœŸåŒ–
-	CManager::GetCamera()->SetAll(D3DXVECTOR3(0.0f, CAMERA_ANGLE_PY, -700.0f - CAMERA_ANGLE_PZ),
-		D3DXVECTOR3(0.0f, 30.0f, -950.0f),
-		D3DXVECTOR3(0.0f, 1.0f, 0.0f),
-		D3DXVECTOR3(0.0f, 0.0f, 0.0f));
+    //ƒ`ƒ…[ƒgƒŠƒAƒ‹‚ğŠJn‚·‚é‚½‚Ñ‚É’B¬ó‘Ô‚ğ‰Šú‰»‚·‚éB
+    for (int nTask = 0; nTask < TASK_MAX; ++nTask)
+    {
+        m_bTaskClear[nTask] = false;
+    }
+    m_bClimbTracking = false;
+    m_fClimbStartY = 0.0f;
+    m_nCompleteWaitFrame = -1;
+    m_bGameStartRequested = false;
+    m_tutorialUI = false;
+    m_pTarget = NULL;
+    m_pCore = NULL;
 
-	//å„ãƒ†ã‚¯ã‚¹ãƒãƒ£ã®ç”Ÿæˆ
-	CObject3D::Load();
-	CEffect::Load();
-	CBullet::Load();
-	CNumber::Load();
-	CRange::Load();
+    //UIQÆ‚ğ‰Šú‰»‚·‚éB
+    for (int nCntUI = 0; nCntUI < UI_MAX; ++nCntUI)
+    {
+        m_pTextureUI[nCntUI] = NULL;
+    }
 
-	if (m_pPause == NULL)
-	{ //ãƒãƒ¼ã‚ºå‡¦ç†
-		m_pPause = new CPause;
-		if (m_pPause != NULL)
-		{
-			m_pPause->Init();
-		}
-	}
+    //ƒJƒƒ‰î•ñ‚Ì‰Šú‰»
+    CManager::GetCamera()->SetAll(D3DXVECTOR3(0.0f, CAMERA_ANGLE_PY, -700.0f - CAMERA_ANGLE_PZ),
+        D3DXVECTOR3(0.0f, 30.0f, -950.0f),
+        D3DXVECTOR3(0.0f, 1.0f, 0.0f),
+        D3DXVECTOR3(0.0f, 0.0f, 0.0f));
 
-	//BGMã‚’å†ç”Ÿ
-	CSound::PlaySound(CSound::SOUND_LABEL_GAMEBGM);
+    //ŠeƒeƒNƒXƒ`ƒƒ‚Ì¶¬
+    CObject3D::Load();
+    CEffect::Load();
+    CBullet::Load();
+    CNumber::Load();
+    CRange::Load();
 
-	//=========================================================================
-	// ãƒ•ã‚£ãƒ¼ãƒ«ãƒ‰åºŠé¢ã®ç”Ÿæˆ
-	int nCntField = 0;
-	float fTileSizeX = (SIZE_NORMAL.x > 0.0f) ? SIZE_NORMAL.x : 200.0f;
-	float fTileSizeZ = (SIZE_NORMAL.z > 0.0f) ? SIZE_NORMAL.z : 200.0f;
+    if (m_pPause == NULL)
+    {//ƒ|[ƒYˆ—
+        m_pPause = new CPause;
+        if (m_pPause != NULL)
+        {
+            m_pPause->Init();
+        }
+    }
 
-	for (float fPosZ = -800.0f; fPosZ <= 2000.0f; fPosZ += fTileSizeZ)
-	{
-		for (float fPosX = -800.0f; fPosX <= 800.0f; fPosX += fTileSizeX)
-		{
-			if (nCntField < NUM_OBJ3D1)
-			{
-				m_pObject3D[nCntField++] = CObject3D::Create(
-					D3DXVECTOR3(fPosX + (fTileSizeX * 0.5f), 0.0f, fPosZ + (fTileSizeZ * 0.5f)),
-					D3DXVECTOR3(0.0f, 0.0f, 0.0f),
-					SIZE_NORMAL);
-			}
-		}
-	}
+    //BGM‚ğÄ¶
+    CSound::PlaySound(CSound::SOUND_LABEL_GAMEBGM);
 
-	for (int nIndexField = nCntField; nIndexField < NUM_OBJ3D1; nIndexField++)
-	{
-		m_pObject3D[nIndexField] = NULL;
-	}
+    //=========================================================================
+    //ƒtƒB[ƒ‹ƒh°–Ê‚Ì¶¬
+    int nCntField = 0;
+    float fTileSizeX = (SIZE_NORMAL.x > 0.0f) ? SIZE_NORMAL.x : 200.0f;
+    float fTileSizeZ = (SIZE_NORMAL.z > 0.0f) ? SIZE_NORMAL.z : 200.0f;
 
-	//UIãƒ»ã‚¿ã‚¤ãƒãƒ¼ã®ç”Ÿæˆ
-	CTextureUI::Create("data\\TEXTURE\\UI\\energy000.png", D3DXVECTOR3(19.0f, 3.0f, 0.0f), D3DXVECTOR3(322.0f, 40.0f, 0.0f), COLOR_CYAN);
-	m_pEnergy = CEnergy::Create("data\\TEXTURE\\UI\\energy001.png", D3DXVECTOR3(20.0f, 3.0f, 0.0f), D3DXVECTOR3(MAX_ENERGY, 40.0f, 0.0f), COLOR_NORMAL);
+    for (float fPosZ = -800.0f; fPosZ <= 2000.0f; fPosZ += fTileSizeZ)
+    {
+        for (float fPosX = -800.0f; fPosX <= 800.0f; fPosX += fTileSizeX)
+        {
+            if (nCntField < NUM_OBJ3D1)
+            {
+                m_pObject3D[nCntField++] = CObject3D::Create(
+                    D3DXVECTOR3(fPosX + (fTileSizeX * 0.5f), 0.0f, fPosZ + (fTileSizeZ * 0.5f)),
+                    D3DXVECTOR3(0.0f, 0.0f, 0.0f),
+                    SIZE_NORMAL);
+            }
+        }
+    }
 
-	//ã‚¯ãƒ­ã‚¹ãƒ˜ã‚¢UIã®ç”Ÿæˆ
-	m_pCrosshair = CCrosshair::Create(CENTER_2DPOS, D3DXVECTOR3(20.0f, 20.0f, 0.0f), COLOR_NONE);
+    for (int nIndexField = nCntField; nIndexField < NUM_OBJ3D1; nIndexField++)
+    {
+        m_pObject3D[nIndexField] = NULL;
+    }
 
-	//ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ç”Ÿæˆï¼ˆã‚¹ã‚¿ãƒ¼ãƒˆä½ç½®ï¼‰
-	m_pPlayer = CPlayer::Create(D3DXVECTOR3(0.0f, 0.0f, -400.0f), D3DXVECTOR3(0.0f, 0.0f, 0.0f));
+    //ƒGƒlƒ‹ƒM[UI
+    CTextureUI::Create("data\\TEXTURE\\UI\\energy000.png", D3DXVECTOR3(19.0f, 3.0f, 0.0f), D3DXVECTOR3(322.0f, 40.0f, 0.0f), COLOR_CYAN);
+    m_pEnergy = CEnergy::Create("data\\TEXTURE\\UI\\energy001.png", D3DXVECTOR3(20.0f, 3.0f, 0.0f), D3DXVECTOR3(MAX_ENERGY, 40.0f, 0.0f), COLOR_NORMAL);
 
-	//=========================================================================
-	// å£ã®é…ç½®
-	int wallIdx = 0;
-	const int maxWallCount = sizeof(m_apObjxWall) / sizeof(m_apObjxWall[0]);
+    //ƒNƒƒXƒwƒAUI‚Ì¶¬
+    m_pCrosshair = CCrosshair::Create(CENTER_2DPOS, D3DXVECTOR3(20.0f, 20.0f, 0.0f), COLOR_NONE);
 
-	for (float fPosX = -600.0f; fPosX <= 600.0f; fPosX += 400.0f)
-	{
-		if (wallIdx < maxWallCount)
-			m_apObjxWall[wallIdx++] = CObjectX::Create(CObjectX::TYPE_WALL, MODEL_WALL, D3DXVECTOR3(fPosX, 0.0f, -600.0f), D3DXVECTOR3(0.0f, 0.0f, 0.0f), D3DXVECTOR3(0.0f, 0.0f, 0.0f));
-	}
+    //ƒvƒŒƒCƒ„[¶¬iƒXƒ^[ƒgˆÊ’uj
+    m_pPlayer = CPlayer::Create(D3DXVECTOR3(0.0f, 0.0f, -400.0f), D3DXVECTOR3(0.0f, 0.0f, 0.0f));
+    if (m_pPlayer != NULL && CPlayer::GetMode() != CPlayer::MODE_HUMAN)
+    {
+        m_pPlayer->SetMode(CPlayer::MODE_HUMAN);
+    }
 
-	for (float fPosX = -600.0f; fPosX <= 600.0f; fPosX += 400.0f)
-	{
-		if (wallIdx < maxWallCount)
-			m_apObjxWall[wallIdx++] = CObjectX::Create(CObjectX::TYPE_WALL, MODEL_WALL, D3DXVECTOR3(fPosX, 0.0f, 1800.0f), D3DXVECTOR3(0.0f, 0.0f, 0.0f), D3DXVECTOR3(0.0f, 0.0f, 0.0f));
-	}
+    //=========================================================================
+    //•Ç‚Ì”z’u
+    int wallIdx = 0;
+    const int maxWallCount = sizeof(m_apObjxWall) / sizeof(m_apObjxWall[0]);
 
-	for (float fPosZ = -200.0f; fPosZ <= 1400.0f; fPosZ += 400.0f)
-	{
-		if (wallIdx < maxWallCount)
-			m_apObjxWall[wallIdx++] = CObjectX::Create(CObjectX::TYPE_WALL, MODEL_WALL, D3DXVECTOR3(-600.0f, 0.0f, fPosZ), D3DXVECTOR3(0.0f, 1.57f, 0.0f), D3DXVECTOR3(0.0f, 0.0f, 0.0f));
-	}
+    for (float fPosX = -600.0f; fPosX <= 600.0f; fPosX += 400.0f)
+    {
+        if (wallIdx < maxWallCount)
+            m_apObjxWall[wallIdx++] = CObjectX::Create(CObjectX::TYPE_WALL, MODEL_WALL, D3DXVECTOR3(fPosX, 0.0f, -600.0f), D3DXVECTOR3(0.0f, 0.0f, 0.0f), D3DXVECTOR3(0.0f, 0.0f, 0.0f));
+    }
 
-	for (float fPosZ = -200.0f; fPosZ <= 1400.0f; fPosZ += 400.0f)
-	{
-		if (wallIdx < maxWallCount)
-			m_apObjxWall[wallIdx++] = CObjectX::Create(CObjectX::TYPE_WALL, MODEL_WALL, D3DXVECTOR3(600.0f, 0.0f, fPosZ), D3DXVECTOR3(0.0f, 1.57f, 0.0f), D3DXVECTOR3(0.0f, 0.0f, 0.0f));
-	}
+    for (float fPosX = -600.0f; fPosX <= 600.0f; fPosX += 400.0f)
+    {
+        if (wallIdx < maxWallCount)
+            m_apObjxWall[wallIdx++] = CObjectX::Create(CObjectX::TYPE_WALL, MODEL_WALL, D3DXVECTOR3(fPosX, 0.0f, 1800.0f), D3DXVECTOR3(0.0f, 0.0f, 0.0f), D3DXVECTOR3(0.0f, 0.0f, 0.0f));
+    }
 
-	//é€šè·¯å…¨ä½“ã‚’å¡ãã‚ˆã†ã«é…ç½®ã—ã€è¶Šãˆã‚‹ã‚¢ã‚¯ã‚·ãƒ§ãƒ³ã‚’å¼·åˆ¶ãƒ»å­¦ç¿’ã•ã‚‹
-	for (float fPosX = -400.0f; fPosX <= 400.0f; fPosX += 400.0f)
-	{
-		if (wallIdx < maxWallCount)
-		{
-			//Yåº§æ¨™ã‚’-70.0fã«ä¸‹ã’ã¦ä½ãè¨­ç½®
-			m_apObjxWall[wallIdx++] = CObjectX::Create(CObjectX::TYPE_WALL, MODEL_WALL, D3DXVECTOR3(fPosX, -70.0f, 600.0f), D3DXVECTOR3(0.0f, 0.0f, 0.0f), D3DXVECTOR3(0.0f, 0.0f, 0.0f));
-		}
-	}
+    for (float fPosZ = -200.0f; fPosZ <= 1400.0f; fPosZ += 400.0f)
+    {
+        if (wallIdx < maxWallCount)
+            m_apObjxWall[wallIdx++] = CObjectX::Create(CObjectX::TYPE_WALL, MODEL_WALL, D3DXVECTOR3(-600.0f, 0.0f, fPosZ), D3DXVECTOR3(0.0f, 1.57f, 0.0f), D3DXVECTOR3(0.0f, 0.0f, 0.0f));
+    }
 
-	// é…åˆ—ã®æ®‹ã‚Šã‚’NULLã‚¯ãƒªã‚¢
-	for (int nCntWall = wallIdx; nCntWall < maxWallCount; nCntWall++)
-	{
-		m_apObjxWall[nCntWall] = NULL;
-	}
+    for (float fPosZ = -200.0f; fPosZ <= 1400.0f; fPosZ += 400.0f)
+    {
+        if (wallIdx < maxWallCount)
+            m_apObjxWall[wallIdx++] = CObjectX::Create(CObjectX::TYPE_WALL, MODEL_WALL, D3DXVECTOR3(600.0f, 0.0f, fPosZ), D3DXVECTOR3(0.0f, 1.57f, 0.0f), D3DXVECTOR3(0.0f, 0.0f, 0.0f));
+    }
 
-	//æ•µ
-	//CEnemy::Create(D3DXVECTOR3(300.0f, 100.0f, 10.0f), D3DXVECTOR3(0.0f, 0.0f, 0.0f), D3DXVECTOR3(0.0f, 3.14f, 0.0f), CEnemy::TYPE_NONE);
+    //’Ê˜H‚ğÇ‚®•ÇBƒNƒ‚Œ^‚Å•Ç‚ğ“o‚é‘€ì‚ğŠo‚¦‚éB
+    for (float fPosX = -400.0f; fPosX <= 400.0f; fPosX += 400.0f)
+    {
+        if (wallIdx < maxWallCount)
+        {
+            //YÀ•W‚ğ­‚µ‰º‚°A’Ê‚è”²‚¯‚ç‚ê‚È‚¢’i·•Ç‚É‚·‚éB
+            m_apObjxWall[wallIdx++] = CObjectX::Create(CObjectX::TYPE_WALL, MODEL_WALL, D3DXVECTOR3(fPosX, -70.0f, 600.0f), D3DXVECTOR3(0.0f, 0.0f, 0.0f), D3DXVECTOR3(0.0f, 0.0f, 0.0f));
+        }
+    }
 
-	//=========================================================================
-	// ã‚´ãƒ¼ãƒ«
-	CObjectX::Create(CObjectX::TYPE_GOAL, "data/MODEL/object/safe001.x", D3DXVECTOR3(0.0f, 0.0f, 1200.0f), D3DXVECTOR3(0.0f, 0.0f, 0.0f));
+    //”z—ñ‚Ìc‚è‚ğNULLƒNƒŠƒA
+    for (int nCntWall = wallIdx; nCntWall < maxWallCount; nCntWall++)
+    {
+        m_apObjxWall[nCntWall] = NULL;
+    }
 
-	if (m_pTextureUI[UI_TUTORIAL] == NULL)
-	{
-		m_pTextureUI[UI_TUTORIAL] = CTextureUI::Create("data\\TEXTURE\\UI\\tutorial001.png", D3DXVECTOR3(100.0f, 50.0f, 0.0f), D3DXVECTOR3(1000.0f, 600.0f, 0.0f), COLOR_NORMAL);
-	}
+    //=========================================================================
+    //”j‰ó‘ÎÛ‚Ìƒ^[ƒQƒbƒg‚ÆƒRƒA‚ğ”z’u‚·‚éB
+    m_pTarget = CTarget::Create(CTarget::TYPE_FAN,
+        D3DXVECTOR3(0.0f, 0.0f, 1000.0f),
+        D3DXVECTOR3(0.0f, D3DX_PI, 0.0f));
 
-	m_pTextureUI[UI_BOTTUN] = CTextureUI::Create("data\\TEXTURE\\UI\\PressEnter.png", D3DXVECTOR3(490.0f, 600.0f, 0.0f), D3DXVECTOR3(300.0f, 100.0f, 0.0f), COLOR_NORMAL);
+    m_pCore = CObjectX::Create(CObjectX::TYPE_CORE, MODEL_TUTORIAL_CORE,
+        D3DXVECTOR3(0.0f, 0.0f, 1450.0f),
+        D3DXVECTOR3(0.0f, 0.0f, 0.0f));
+
+    //=========================================================================
+    //¶ã‚Éƒ^ƒXƒNˆê——‚ğ•\¦‚·‚éB•¶š‚ÍƒeƒNƒXƒ`ƒƒ‚ÉŠÜ‚ß‚Ä‚¢‚éB
+    m_pTextureUI[UI_TASK_PANEL] = CTextureUI::Create(
+        "data\\TEXTURE\\UI\\tutorial_task_panel.png",
+        D3DXVECTOR3(24.0f, 18.0f, 0.0f),
+        D3DXVECTOR3(480.0f, 315.0f, 0.0f), COLOR_NORMAL);
+
+    //’B¬‚É•¶š‚Ìã‚Öd‚Ë‚é‰¡üBŠJn‚Í“§–¾‚É‚µ‚Ä‚¨‚­B
+    const float lineY[TASK_MAX] = { 114.0f, 162.0f, 210.0f, 258.0f };
+    for (int nTask = 0; nTask < TASK_MAX; ++nTask)
+    {
+        m_pTextureUI[UI_TASK_LINE_0 + nTask] = CTextureUI::Create(
+            "data\\TEXTURE\\UI\\tutorial_task_line.png",
+            D3DXVECTOR3(105.0f, lineY[nTask], 0.0f),
+            D3DXVECTOR3(300.0f, 7.0f, 0.0f), COLOR_TOUMEI);
+    }
 }
 
 //=============================================================================
-//çµ‚äº†
+//I—¹
 void CTutorial::Uninit(void)
 {
-	if (m_pPause != NULL)
-	{//çµ‚äº†ã€NULLã«ã™ã‚‹
-		m_pPause->Uninit();
-		delete m_pPause;
-		m_pPause = NULL;
-	}
+    if (m_pPause != NULL)
+    {//I—¹ANULL‚É‚·‚é
+        m_pPause->Uninit();
+        delete m_pPause;
+        m_pPause = NULL;
+    }
 
-	//é…åˆ—æ•°ã‚’å–å¾—
-	int nWallNum = sizeof(m_apObjxWall) / sizeof(m_apObjxWall[0]);
+    //”z—ñ”‚ğæ“¾
+    const int nWallNum = sizeof(m_apObjxWall) / sizeof(m_apObjxWall[0]);
+    for (int nCntWall = 0; nCntWall < nWallNum; nCntWall++)
+    {
+        m_apObjxWall[nCntWall] = NULL;
+    }
 
-	for (int nCntWall = 0; nCntWall < nWallNum; nCntWall++)
-	{//NULLã«ã™ã‚‹
-		m_apObjxWall[nCntWall] = NULL;
-	}
+    //UI‚ÍCObject::ReleaseAll()‚Å”jŠü‚·‚é‚½‚ßAQÆ‚¾‚¯‚ğƒNƒŠƒA‚·‚éB
+    for (int nCntUI = 0; nCntUI < UI_MAX; nCntUI++)
+    {
+        m_pTextureUI[nCntUI] = NULL;
+    }
 
-	for (int nCntUI = 0; nCntUI < UI_MAX; nCntUI++)
-	{
-		if (m_pTextureUI[nCntUI] != NULL)
-		{
-			m_pTextureUI[nCntUI] = NULL;
-		}
-	}
+    m_pTarget = NULL;
+    m_pCore = NULL;
+    m_pPlayer = NULL;
+    m_pCrosshair = NULL;
+    m_pEnergy = NULL;
+    m_pMeshField = NULL;
+    m_pScore = NULL;
+    m_pEffect = NULL;
+    m_pParticle = NULL;
+    m_pBullet = NULL;
+    m_bClimbTracking = false;
+    m_nCompleteWaitFrame = -1;
+    m_bGameStartRequested = false;
 
-	//BGMã‚’åœæ­¢
-	CSound::StopSound(CSound::SOUND_LABEL_GAMEBGM);
+    //BGM‚ğ’â~
+    CSound::StopSound(CSound::SOUND_LABEL_GAMEBGM);
 
-	//ã™ã¹ã¦ç ´æ£„
-	CObject::ReleaseAll();
+    //‚·‚×‚Ä”jŠü
+    CObject::ReleaseAll();
 
-	//å„ãƒ†ã‚¯ã‚¹ãƒãƒ£ã®ç ´æ£„
-	CNumber::Unload();
-	CBullet::Unload();
-	CEffect::Unload();
-	CObject3D::Unload();
+    //ŠeƒeƒNƒXƒ`ƒƒ‚Ì”jŠü
+    CNumber::Unload();
+    CBullet::Unload();
+    CEffect::Unload();
+    CObject3D::Unload();
 }
 
 //=============================================================================
-//æ›´æ–°
+//XV
 void CTutorial::Update(void)
 {
-	//ã‚­ãƒ¼å…¥åŠ›
-	CInputKeyboard* pInputKey = CManager::GetInputKeyboard();
-	CInputJoypad* pInputJoy = CManager::GetInputJoypad();
+    if (m_pPause != NULL)
+    {//ƒ|[ƒY‚ÌƒAƒbƒvƒf[ƒg
+        m_pPause->Update();
+    }
 
-	//ãƒ•ã‚§ãƒ¼ãƒ‰ã‚’å–å¾—
-	CFade* pFade = CManager::GetFade();
+    //ƒ|[ƒY’†‚ÆƒtƒF[ƒh’†‚Íƒ^ƒXƒN”»’èEŠ®—¹‚Ü‚Å‚ÌƒJƒEƒ“ƒg‚ği‚ß‚È‚¢B
+    if (CManager::GetPause() == true || CManager::GetFadePause() == true)
+    {
+        return;
+    }
 
-	if (m_pPause != NULL)
-	{//ãƒãƒ¼ã‚ºã®ã‚¢ãƒƒãƒ—ãƒ‡ãƒ¼ãƒˆ
-		m_pPause->Update();
-	}
+    //ƒNƒ‚Œ^‚Ö•ÏŒ`‚µ‚½‚ç’B¬B
+    if (CPlayer::GetMode() == CPlayer::MODE_SPIDER)
+    {
+        SetTaskClear(TASK_TRANSFORM);
+    }
 
-	if (pInputKey->GetTrigger(DIK_RETURN) || pInputJoy->GetTrigger(JOYKEY_A))
-	{
-		if (m_pTextureUI[UI_TUTORIAL] != NULL && m_pTextureUI[UI_BOTTUN] != NULL && m_pTextureUI[UI_SPIDER] == NULL)
-		{
-			m_pTextureUI[UI_TUTORIAL]->SetColor(COLOR_TOUMEI);
-			m_pTextureUI[UI_BOTTUN]->SetColor(COLOR_TOUMEI);
+    //ƒNƒ‚Œ^‚Å•Ç‚ğ“o‚èAˆê’è—ÊˆÈãYÀ•W‚ªã‚ª‚Á‚½‚ç’B¬B
+    if (m_pPlayer != NULL && m_pPlayer->IsClimbingWall())
+    {
+        if (!m_bClimbTracking)
+        {
+            m_fClimbStartY = m_pPlayer->GetPosition().y;
+            m_bClimbTracking = true;
+        }
+        else if (m_pPlayer->GetPosition().y >= m_fClimbStartY + TUTORIAL_CLIMB_CLEAR_HEIGHT)
+        {
+            SetTaskClear(TASK_WALL_CLIMB);
+            m_bClimbTracking = false;
+        }
+    }
+    else
+    {
+        m_bClimbTracking = false;
+    }
 
-			//m_pTextureUI[UI_SPIDER]->CTextureUI::Create("data\\TEXTURE\\UI\\player_tutorial001.png", D3DXVECTOR3(390.0f, 20.0f, 0.0f), D3DXVECTOR3(500.0f, 600.0f, 0.0f), COLOR_NORMAL);
-		}
-		//else if (m_pTextureUI[UI_SPIDER] != NULL && m_pTextureUI[UI_BOTTUN] != NULL)
-		//{
-		//	m_pTextureUI[UI_SPIDER]->SetColor(COLOR_TOUMEI);
-		//	m_pTextureUI[UI_BOTTUN]->SetColor(COLOR_TOUMEI);
-		//}
-	}
+    //ƒ^[ƒQƒbƒg‚ª€–S‰‰o‚É“ü‚Á‚½“_‚Å’B¬‚É‚·‚éB
+    if (m_pTarget != NULL && !m_pTarget->IsStageControlAvailable())
+    {
+        SetTaskClear(TASK_TARGET_DESTROY);
+        m_pTarget = NULL;
+    }
+
+    //ƒ`ƒ…[ƒgƒŠƒAƒ‹—pƒRƒA‚Æ’e‚Ì“–‚½‚è”»’èB
+    //’e‚ÍBILLBOARD_PRIORITY(3)AƒRƒA‚à’ÊíƒIƒuƒWƒFƒNƒg—Dæ“x(3)‚ÅŠÇ—‚³‚ê‚éB
+    if (m_pCore != NULL)
+    {
+        CObject* pObject = CObject::GetTop(BILLBOARD_PRIORITY);
+        while (pObject != NULL)
+        {
+            CObject* pNext = pObject->GetNext();
+            CBullet* pBullet = dynamic_cast<CBullet*>(pObject);
+
+            if (pBullet != NULL && TutorialBulletHitsCore(m_pCore, pBullet))
+            {
+                //ƒ‚ƒfƒ‹‚Ì‹«ŠEƒ{ƒbƒNƒX’†S‚ğ”š”­ˆÊ’u‚É‚·‚éB
+                const D3DXVECTOR3 explosionPos = TutorialGetCoreWorldCenter(m_pCore);
+
+                //“–‚½‚Á‚½ƒRƒA‚Æ’e‚ğÁ‚µA”j‰óƒGƒtƒFƒNƒg‚ğo‚·B
+                m_pCore->Uninit();
+                m_pCore = NULL;
+                pBullet->Uninit();
+                CEffect::Create(CEffect::TEX_CIRCLE, explosionPos,
+                    D3DXVECTOR3(0.0f, 0.0f, 0.0f),
+                    D3DXVECTOR3(100.0f, 100.0f, 0.0f), COLOR_YELLOW, 24);
+                CSound::PlaySound(CSound::SOUND_LABEL_BOOMSE);
+                SetTaskClear(TASK_CORE_DESTROY);
+                break;
+            }
+
+            pObject = pNext;
+        }
+    }
+
+    //4€–Ú‚·‚×‚Ä‚É‰¡ü‚ª“ü‚Á‚½‚çAŠ®—¹•\¦Œã‚É–{•Ò‚ÖˆÚs‚·‚éB
+    bool bAllTaskClear = true;
+    for (int nTask = 0; nTask < TASK_MAX; ++nTask)
+    {
+        if (!m_bTaskClear[nTask])
+        {
+            bAllTaskClear = false;
+            break;
+        }
+    }
+
+    if (bAllTaskClear && !m_bGameStartRequested)
+    {
+        if (m_nCompleteWaitFrame < 0)
+        {
+            m_nCompleteWaitFrame = TUTORIAL_COMPLETE_WAIT;
+            m_pTextureUI[UI_TASK_COMPLETE] = CTextureUI::Create(
+                "data\\TEXTURE\\UI\\tutorial_task_complete.png",
+                D3DXVECTOR3(430.0f, 310.0f, 0.0f),
+                D3DXVECTOR3(420.0f, 82.0f, 0.0f), COLOR_NORMAL);
+        }
+        else if (m_nCompleteWaitFrame > 0)
+        {
+            --m_nCompleteWaitFrame;
+            if (m_nCompleteWaitFrame <= 0)
+            {
+                m_bGameStartRequested = true;
+                CFade::SetFade(CScene::MODE_GAME);
+            }
+        }
+    }
 }
 
 //=============================================================================
-//æç”»
+//•`‰æ
 void CTutorial::Draw(void)
 {
 }

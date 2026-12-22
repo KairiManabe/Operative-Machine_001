@@ -190,6 +190,7 @@
     <ClCompile Include="sound.cpp" />
     <ClCompile Include="StageController.cpp" />
     <ClCompile Include="target.cpp" />
+    <ClCompile Include="targetRay.cpp" />
     <ClCompile Include="tcp_client.cpp" />
     <ClCompile Include="texture.cpp" />
     <ClCompile Include="textureUI.cpp" />
@@ -245,6 +246,7 @@
     <ClInclude Include="sound.h" />
     <ClInclude Include="StageController.h" />
     <ClInclude Include="target.h" />
+    <ClInclude Include="targetRay.h" />
     <ClInclude Include="tcp_client.h" />
     <ClInclude Include="texture.h" />
     <ClInclude Include="textureUI.h" />

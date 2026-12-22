@@ -1,43 +1,44 @@
 //=============================================================================
 //
-// ターゲットのレイ判定[targetRay.h]
+// �^�[�Q�b�g�̃��C����[targetRay.h]
 //
-// Author : 眞鍋快陸
+// Author : �������
 //
 //=============================================================================
-#ifndef _TARGET_RAY_H_		//2重インクルード防止
+#ifndef _TARGET_RAY_H_		//2�d�C���N���[�h�h�~
 #define _TARGET_RAY_H_
 
-//インクルードファイル---------------------------------------------------------
+//�C���N���[�h�t�@�C��---------------------------------------------------------
 #include "main.h"
 
-//前方宣言---------------------------------------------------------------------
+//�O���錾---------------------------------------------------------------------
 class CObjectX;
 
-//ターゲットのレイ判定に必要な情報---------------------------------------------
-//CTargetのprivateメンバーへ直接アクセスせず、呼び出し元から必要な値だけ受け取る。
+//�^�[�Q�b�g�̃��C����ɕK�v�ȏ��---------------------------------------------
+//CTarget��private�����o�[�֒��ڃA�N�Z�X�����A�Ăяo��������K�v�Ȓl�����󂯎��B
 struct TARGET_RAY_INFO
 {
-	bool bEnable;				//ターゲットが有効か
-	D3DXVECTOR3 pos;			//ターゲットの位置
-	D3DXVECTOR3 rot;			//ターゲットの向き
-	D3DXVECTOR3 vtxMin;		//当たり判定の最小値
-	D3DXVECTOR3 vtxMax;		//当たり判定の最大値
+	bool bEnable;				//�^�[�Q�b�g���L����
+	D3DXVECTOR3 pos;			//�^�[�Q�b�g�̈ʒu
+	D3DXVECTOR3 rot;			//�^�[�Q�b�g�̌���
+	D3DXVECTOR3 vtxMin;		//�����蔻��̍ŏ��l
+	D3DXVECTOR3 vtxMax;		//�����蔻��̍ő�l
 };
 
-//ターゲットレイ判定クラス-----------------------------------------------------
+//�^�[�Q�b�g���C����N���X-----------------------------------------------------
 class CTargetRay
 {
 public:
-	//左右に壁があるかを調べる。
+	//���E�ɕǂ����邩�𒲂ׂ�B
 	static bool DetectWallSides(const TARGET_RAY_INFO& target, float maxDistance,
 		float& leftDistance, float& rightDistance);
 
-	//指定方向の壁までの距離を調べる。
+	//�w������̕ǂ܂ł̋����𒲂ׂ�B
 	static float DetectWallRay(const TARGET_RAY_INFO& target,
-		const D3DXVECTOR3& dir, float maxDistance);
+		const D3DXVECTOR3& dir, float maxDistance,
+		const D3DXVECTOR3* pCheckPosition = NULL);
 
-	//プレイヤーとの間に壁があるかを調べるための共通レイ判定。
+	//�v���C���[�Ƃ̊Ԃɕǂ����邩�𒲂ׂ邽�߂̋��ʃ��C����B
 	static bool RayIntersectsObjectXBounds(CObjectX* pWall,
 		const D3DXVECTOR3& rayStart, const D3DXVECTOR3& rayEnd,
 		float* pOutDistance);

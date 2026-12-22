@@ -38,6 +38,7 @@
 #define COLLISION_MODEL_H		(18.0f)
 #define TARGET_FAN_ALERT_SCALE	(1.5f)
 #define TARGET_SENSE_INTERVAL	(3)	//壁感知を3フレーム周期で分散
+#define TARGET_MODEL_DRAW_DISTANCE (5000.0f) // 遠距離ターゲットの描画距離
 #define TARGET_ALERT_MARK_HALF_WIDTH (18.0f)	//警戒アイコンの横半分
 #define TARGET_ALERT_MARK_HEIGHT     (42.0f)	//警戒アイコンの高さ
 #define TARGET_ALERT_MARK_OFFSET_Y   (20.0f)	//頭上からアイコンまでの間隔
@@ -931,8 +932,14 @@ void CTarget::Update(void)
 
 	if (m_pMotion != NULL)
 	{
+		//移動モーションへの切り替えは、モーションが変わった時だけ行う。
+		//毎フレームSetすると、全モデルパーツの初期値を何度も設定してしまう。
+		if (m_type != TYPE_NONE && m_pMotion->GetType() != MOTIONTYPE_MOVE)
+		{
+			m_pMotion->Set(MOTIONTYPE_MOVE, 3);
+		}
+
 		m_pMotion->Update();
-		if (m_type != TYPE_NONE) m_pMotion->Set(MOTIONTYPE_MOVE, 3);
 	}
 
 	if (CollisionVigilanceRange())
@@ -991,9 +998,7 @@ void CTarget::Update(void)
 	{//巡回中の旋回処理
 		UpdateTurn();
 	}
-	else if (DetectWallRay(
-		D3DXVECTOR3(-sinf(m_rot.y), 0.0f, -cosf(m_rot.y)),
-		TARGET_FRONT_CHECK_DIST) >= 0.0f)
+	else if (bUpdateSideWallSense && DetectWallRay(D3DXVECTOR3(-sinf(m_rot.y), 0.0f, -cosf(m_rot.y)), TARGET_FRONT_CHECK_DIST) >= 0.0f)
 	{//前方に壁があるので、毎フレーム移動前に曲がる方向を決める
 		DecideTurn();
 	}
@@ -1057,6 +1062,21 @@ void CTarget::Update(void)
 //描画
 void CTarget::Draw(void)
 {
+	//遠くのターゲットは描画しない。索敵・移動処理は止めない。
+	CCamera* pCamera = CManager::GetCamera();
+	if (pCamera != NULL)
+	{
+		const D3DXVECTOR3 cameraPos = pCamera->GetPositionV();
+		const D3DXVECTOR3 diff = m_pos - cameraPos;
+		const float drawDistanceSq =
+			TARGET_MODEL_DRAW_DISTANCE * TARGET_MODEL_DRAW_DISTANCE;
+
+		if (D3DXVec3LengthSq(&diff) > drawDistanceSq)
+		{
+			return;
+		}
+	}
+
 	//敵の影は一旦描画しない（FPS確認用）
 	//DrawShadow();
 
@@ -1067,18 +1087,19 @@ void CTarget::Draw(void)
 	D3DXMatrixIdentity(&m_mtxWorld);
 
 	D3DXMatrixRotationYawPitchRoll(&mtxRot, m_rot.y, m_rot.x, m_rot.z);
-
 	D3DXMatrixMultiply(&m_mtxWorld, &m_mtxWorld, &mtxRot);
 
 	D3DXMatrixTranslation(&mtxTrans, m_pos.x, m_pos.y, m_pos.z);
-
 	D3DXMatrixMultiply(&m_mtxWorld, &m_mtxWorld, &mtxTrans);
 
 	pDevice->SetTransform(D3DTS_WORLD, &m_mtxWorld);
 
 	for (int nCntModel = 0; nCntModel < m_nNumModel; nCntModel++)
-	{//モデルの描画
-		if (m_apModel[nCntModel] != NULL) m_apModel[nCntModel]->Draw();
+	{
+		if (m_apModel[nCntModel] != NULL)
+		{
+			m_apModel[nCntModel]->Draw();
+		}
 	}
 
 	//警戒中・音源探索中だけ、頭上に「？」を表示する。

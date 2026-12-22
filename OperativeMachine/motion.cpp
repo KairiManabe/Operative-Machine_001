@@ -20,10 +20,18 @@ bool CMotion::m_bFinish = false;
 //コンストラクタ
 CMotion::CMotion()
 {
-	//値をクリア(初期化)
+	Reset();
+}
+
+//=============================================================================
+//モーション情報の初期化
+void CMotion::Reset(void)
+{
+	//モーション情報を初期化
 	memset(&m_aInfo[0], 0, sizeof(m_aInfo));
 	memset(&m_offsetPos[0], 0, sizeof(m_offsetPos));
 	memset(&m_offsetRot[0], 0, sizeof(m_offsetRot));
+
 	m_ppModel = NULL;
 	m_nNumAll = 0;
 	m_nNumModel = 0;
@@ -37,8 +45,11 @@ CMotion::CMotion()
 	m_bBlending = false;
 	m_nBlendCounter = 0;
 	m_nBlendFrame = 0;
+
 	memset(m_aBlendStartPos, 0, sizeof(m_aBlendStartPos));
 	memset(m_aBlendStartRot, 0, sizeof(m_aBlendStartRot));
+
+	m_bFinish = false;
 }
 
 //=============================================================================
@@ -51,15 +62,43 @@ CMotion::~CMotion()
 //モデルの設定処理
 void CMotion::SetModel(CModel** ppModel, int nNumModel)
 {
+	if (nNumModel < 0)
+	{
+		nNumModel = 0;
+	}
+
+	if (nNumModel > MAX_MODEL)
+	{
+		nNumModel = MAX_MODEL;
+	}
+
 	m_ppModel = ppModel;
 	m_nNumModel = nNumModel;
 }
 
 //=============================================================================
 //モーションの設定処理
-void CMotion::SetInfo(INFO info)
+void CMotion::SetInfo(const INFO& info)
 {
+	//配列の範囲を超えないようにする
+	if (m_nNumAll < 0 || m_nNumAll >= MOTIONTYPE_MAX)
+	{
+		return;
+	}
+
 	m_aInfo[m_nNumAll] = info;
+
+	//キー数が配列の範囲を超えないようにする
+	if (m_aInfo[m_nNumAll].nNumKey < 0)
+	{
+		m_aInfo[m_nNumAll].nNumKey = 0;
+	}
+
+	if (m_aInfo[m_nNumAll].nNumKey > MAX_KEY)
+	{
+		m_aInfo[m_nNumAll].nNumKey = MAX_KEY;
+	}
+
 	m_nNumAll++;
 }
 
@@ -67,6 +106,29 @@ void CMotion::SetInfo(INFO info)
 //設定処理（第2引数でブレンドフレーム数を指定可能に拡張：デフォルト値などをヘッダー側で設定可）
 void CMotion::Set(int nType, int nBlendFrame)
 {
+	//不正なモーション番号を防止
+	if (nType < 0 || nType >= MOTIONTYPE_MAX)
+	{
+		return;
+	}
+
+	if (nType >= m_nNumAll)
+	{
+		return;
+	}
+
+	if (m_ppModel == NULL || m_nNumModel <= 0)
+	{
+		return;
+	}
+
+	//キー情報がないモーションは再生しない
+	if (m_aInfo[nType].nNumKey <= 0 ||
+		m_aInfo[nType].nNumKey > MAX_KEY)
+	{
+		return;
+	}
+
 	if (m_nType != nType)
 	{
 		//現在モデルの位置・回転をブレンド開始状態として保存（初回のSetでない場合かつブレンド指定時）

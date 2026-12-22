@@ -52,7 +52,7 @@ public:
 	typedef struct
 	{
 		int nFrame;			//再生フレーム
-		KEY aKey[128];		//各パーツのキー要素
+		KEY aKey[MAX_MODEL];	//各パーツのキー要素
 	}KEY_INFO;
 
 	//モーション情報の構造体
@@ -60,10 +60,11 @@ public:
 	{
 		bool bLoop;					//ループするかどうか
 		int nNumKey;				//キーの総数
-		KEY_INFO aKeyInfo[128];		//キー情報(キーの最大数)
+		KEY_INFO aKeyInfo[MAX_KEY];	//キー情報(キーの最大数)
 	}INFO;
 
-	void SetInfo(INFO info);
+	void Reset(void);
+	void SetInfo(const INFO& info);
 	void SetModel(CModel** ppModel, int nNumModel);
 	void Update(void);
 	int GetType(void) { return m_nType; }
@@ -72,7 +73,7 @@ public:
 	float Normalize(float fAngle);
 	void Set(int nType, int nBlendFrame = 10);
 private:
-	INFO m_aInfo[50];		//モーション情報
+	INFO m_aInfo[MOTIONTYPE_MAX];	//モーション情報
 	int m_nNumAll;			//モーションの総数
 	CModel** m_ppModel;		//モデルへのポインタ
 	int m_nNumModel;		//モデルの総数
@@ -82,8 +83,8 @@ private:
 	int m_nKey;
 	int m_nCounter;
 	static bool m_bFinish;
-	D3DXVECTOR3 m_offsetPos[40];
-	D3DXVECTOR3 m_offsetRot[40];
+	D3DXVECTOR3 m_offsetPos[MAX_MODEL];
+	D3DXVECTOR3 m_offsetRot[MAX_MODEL];
 	bool m_bBlending;							  //ブレンド中かどうかのフラグ
 	int m_nBlendCounter;						  //ブレンド経過フレームカウンタ
 	int m_nBlendFrame;							  //ブレンドにかける総フレーム数

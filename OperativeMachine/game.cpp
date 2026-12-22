@@ -451,7 +451,8 @@ HRESULT CGame::LoadObject(const std::string& fileName)
         OBJECT_TYPE_MODEL,
         OBJECT_TYPE_MODELFLOOR,
         OBJECT_TYPE_ITEM,
-        OBJECT_TYPE_CORE
+        OBJECT_TYPE_CORE,
+        OBJECT_TYPE_MODELVENT = 9
     };
 
     int type = -1;
@@ -620,14 +621,38 @@ HRESULT CGame::LoadObject(const std::string& fileName)
                         break;
                     case OBJECT_TYPE_MODELWALL:
                     case OBJECT_TYPE_MODELFLOOR:
+                    case OBJECT_TYPE_MODELVENT:
                     {
-                        const CObjectX::TYPE objType = (type == OBJECT_TYPE_MODELFLOOR) ? CObjectX::TYPE_FLOOR : CObjectX::TYPE_WALL;
-                        for (int ObjXIndex = 0; ObjXIndex < ObjXCount && m_nCntModelWall < MAX_WALL; ++ObjXIndex)
+                        CObjectX::TYPE objType = CObjectX::TYPE_WALL;
+
+                        if (type == OBJECT_TYPE_MODELFLOOR)
+                        {
+                            objType = CObjectX::TYPE_FLOOR;
+                        }
+                        else if (type == OBJECT_TYPE_MODELVENT)
+                        {
+                            objType = CObjectX::TYPE_VENT;
+                        }
+
+                        //壁と床・ベントで、それぞれの配列容量を確認する
+                        int& nCurrentCount =
+                            (objType == CObjectX::TYPE_WALL) ?
+                            m_nCntModelWall : m_nCntModelFloor;
+
+                        const int nMaxCount =
+                            (objType == CObjectX::TYPE_WALL) ?
+                            MAX_WALL : MAX_FLOOR;
+
+                        for (int ObjXIndex = 0;
+                            ObjXIndex < ObjXCount && nCurrentCount < nMaxCount;
+                            ++ObjXIndex)
                         {
                             D3DXVECTOR3 ObjXPos = pos;
+
                             ObjXPos.x += ObjXDirection.x * ObjXSpacing * ObjXIndex;
                             ObjXPos.y += ObjXDirection.y * ObjXSpacing * ObjXIndex;
                             ObjXPos.z += ObjXDirection.z * ObjXSpacing * ObjXIndex;
+
                             LoadObjectX(objType, aObjPath, ObjXPos, rot, size);
                         }
                     }
@@ -740,7 +765,7 @@ void CGame::LoadObjectX(const CObjectX::TYPE type, const char* objPath, D3DXVECT
         m_apObjxWall[m_nCntModelWall] = CObjectX::Create(type, objPath, pos, rot, scale);
         m_nCntModelWall++;
     }
-    else if (type == CObjectX::TYPE_FLOOR)
+    else if (type == CObjectX::TYPE_FLOOR || type == CObjectX::TYPE_VENT)
     {
         if (m_nCntModelFloor < 0 || m_nCntModelFloor >= MAX_FLOOR) return;
         if (m_apObjxFloor[m_nCntModelFloor] != NULL) return;

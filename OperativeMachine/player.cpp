@@ -99,6 +99,8 @@ CPlayer::CPlayer(int nPriority) :CObject(nPriority)
 	m_vWallNormal = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
 	m_vWallForward = D3DXVECTOR3(0.0f, 1.0f, 0.0f);
 	m_nIdxModel = 0;
+	m_ReturnPos = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
+	m_bSpiderTransform = false;
 }
 
 //=============================================================================
@@ -925,6 +927,42 @@ void CPlayer::Update(void)
 //モードの設定
 void CPlayer::SetMode(const MODE mode)
 {
+	//変形前のモードを保存
+	const MODE previousMode = m_Mode;
+
+	//クモ型から別の形態に変わる時の処理
+	if (previousMode == MODE_SPIDER && mode != MODE_SPIDER)
+	{
+		//ベント内なら、クモ型に変形した時の位置へ戻す
+		if (IsOnVent())
+		{
+			if (m_bSpiderTransform == false)
+			{
+				//復帰先がない場合は、ベント内での変形を行わない
+				return;
+			}
+
+			m_pos = m_ReturnPos;
+			m_posOld = m_ReturnPos;
+
+			//移動量をリセットして、変形直後の押し出しを防ぐ
+			m_move = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
+
+			//通常の床に戻るので接地状態にする
+			m_bLand = false;
+		}
+
+		//クモ型から離れたので保存座標を無効にする
+		m_bSpiderTransform = false;
+	}
+
+	//人型などからクモ型になる瞬間の座標を保存
+	if (mode == MODE_SPIDER && previousMode != MODE_SPIDER)
+	{
+		m_ReturnPos = m_pos;
+		m_bSpiderTransform = true;
+	}
+
 	m_Mode = mode;
 	m_bChangeMode = true;
 	m_bClimbingWall = false;
@@ -1120,6 +1158,37 @@ void CPlayer::DrawShadow(void)
 	//減算合成をリセット
 	pDevice->SetRenderState(D3DRS_BLENDOP, D3DBLENDOP_ADD);
 	pDevice->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+}
+
+//=============================================================================
+// プレイヤーがベント床の上にいるか確認
+bool CPlayer::IsOnVent(void) const
+{
+	CScene* pScene = CManager::GetScene();
+
+	// 現在はゲーム中のステージだけを対象にする
+	if (pScene == NULL || pScene->GetMode() != CScene::MODE_GAME)
+	{
+		return false;
+	}
+
+	CObjectX** pModelFloor = CGame::GetModelFloor();
+	const int nNumModelFloor = CGame::GetNumModelFloor();
+
+	for (int nCntObj = 0; pModelFloor != NULL && nCntObj < nNumModelFloor; nCntObj++)
+	{
+		if (pModelFloor[nCntObj] == NULL)
+		{
+			continue;
+		}
+
+		if (pModelFloor[nCntObj]->IsPlayerOnVent(m_pos, m_fCollisionSize))
+		{
+			return true;
+		}
+	}
+
+	return false;
 }
 
 //=============================================================================

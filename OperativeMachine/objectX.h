@@ -37,6 +37,7 @@ public:
 		TYPE_ITEM,		//収集アイテム
 		TYPE_CORE,		//コア(破壊目標)
 		TYPE_GOAL,		//ゴール多分使わない
+		TYPE_VENT		//ベント専用床
 	}TYPE;
 
 	static CObjectX* Create(TYPE type, const std::string& fileName, D3DXVECTOR3 pos, D3DXVECTOR3 rot, D3DXVECTOR3 scale = D3DXVECTOR3(1.0f, 1.0f, 1.0f));
@@ -60,6 +61,7 @@ public:
 	TYPE GetType(void) const { return m_type; }
 
 	bool LandOnTop(const D3DXVECTOR3& posOld, D3DXVECTOR3* pPos, float fMoveY, float radius) const;
+	bool IsPlayerOnVent(const D3DXVECTOR3& pos, float radius) const;
 	bool HitBottom(const D3DXVECTOR3& posOld, D3DXVECTOR3* pPos, float fMoveY, float radius, float playerHeight) const;
 	bool PushOutSide(const D3DXVECTOR3& posOld, D3DXVECTOR3* pPos, float radius, float playerHeight) const;			//足場の側面から押し戻す
 
@@ -81,20 +83,20 @@ private:
 	D3DXVECTOR3 m_vtxMin, 
 				m_vtxMax;
 
-	D3DXVECTOR3 m_Center;	//オブジェクトの中心座標
-	D3DXVECTOR3 m_pos;		//位置
-	D3DXVECTOR3 m_move;		//位置
+	D3DXVECTOR3 m_Center;		//オブジェクトの中心座標
+	D3DXVECTOR3 m_pos;			//位置
+	D3DXVECTOR3 m_move;			//位置
 	D3DXVECTOR3 m_rot;
 	D3DXVECTOR3 m_size;
-	D3DXVECTOR3 m_scale;	//サイズ
-	D3DXCOLOR m_col;		//色
-	TYPE m_type;			//オブジェクトのタイプ
-	D3DXVECTOR3 m_enemyPos;	//敵の押し出し用メモ
+	D3DXVECTOR3 m_scale;		//サイズ
+	D3DXCOLOR m_col;			//色
+	TYPE m_type;				//オブジェクトのタイプ
+	D3DXVECTOR3 m_enemyPos;		//敵の押し出し用メモ
 
-	bool m_bCameraTransparent; //カメラとプレイヤーの間にある壁を透過する状態
+	bool m_bCameraTransparent;	//カメラとプレイヤーの間にある壁を透過する状態
 
-	static bool m_bWallClim;//壁登り状態
-	static int m_wallnum;//壁登り状態
+	static bool m_bWallClim;	//壁登り状態
+	static int m_wallnum;		//壁登り状態
 	int m_nIdxModel;
 
 	//アイテムの浮遊・回転アニメーション用

@@ -100,6 +100,9 @@ public:
 	void UpdateWallClimbMovement(const D3DXVECTOR3& moveBeforeInput, const D3DXVECTOR3& rotCamera, CCamera* pCamera, float rotSpeed);
 
 	void RotateTarget(float& currentRotY, float targetRotY, float speed);
+
+	//プレイヤーがベント床の上にいるか判定
+	bool IsOnVent(void) const;
 private:
 	D3DXVECTOR3 m_pos;
 	D3DXVECTOR3 m_posOld;
@@ -124,13 +127,17 @@ private:
 	static bool m_bChangeMode;		//モード変形中
 
 	bool m_bWallSideMoving;
-	bool m_bClimbingWall;   // 壁登り中フラグ
+	bool m_bClimbingWall;   //壁登り中フラグ
 	bool m_bWallContact;
 	int m_nWallContactMiss;
 	D3DXVECTOR3 m_vWallNormal;
 	D3DXVECTOR3 m_vWallForward;
 
-	float m_targetRotY;		// 移動目標のY軸回転角度
+	float m_targetRotY;		//移動目標のY軸回転角度
+
+	//ベント内で人型に戻る時の復帰座標
+	D3DXVECTOR3 m_ReturnPos;
+	bool m_bSpiderTransform;
 };
 
 #endif

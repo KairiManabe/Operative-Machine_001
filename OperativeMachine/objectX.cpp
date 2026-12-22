@@ -448,7 +448,7 @@ void CObjectX::SetPosition(const D3DXVECTOR3 pos)
 //着地したら pPos のYを天面に合わせて true を返す
 bool CObjectX::LandOnTop(const D3DXVECTOR3& posOld, D3DXVECTOR3* pPos, float fMoveY, float radius) const
 {
-	if (m_type != TYPE_FLOOR || pPos == NULL)
+	if ((m_type != TYPE_FLOOR && m_type != TYPE_VENT) || pPos == NULL)
 	{
 		return false;
 	}
@@ -487,10 +487,68 @@ bool CObjectX::LandOnTop(const D3DXVECTOR3& posOld, D3DXVECTOR3* pPos, float fMo
 }
 
 //=============================================================================
+//プレイヤーがベント床の上にいるか判定
+bool CObjectX::IsPlayerOnVent(const D3DXVECTOR3& pos, float radius) const
+{
+	if (m_type != TYPE_VENT)
+	{
+		return false;
+	}
+
+	//ベント床の天面
+	const float topY = m_pos.y + m_vtxMax.y;
+
+	//プレイヤーの足元がベント床の高さにあるか確認
+	if (fabsf(pos.y - topY) > 30.0f)
+	{
+		return false;
+	}
+
+	//モデルの中心座標を計算
+	const D3DXVECTOR3 localCenter(
+		(m_vtxMax.x + m_vtxMin.x) * 0.5f,
+		0.0f,
+		(m_vtxMax.z + m_vtxMin.z) * 0.5f);
+
+	const float centerCos = cosf(m_rot.y);
+	const float centerSin = sinf(m_rot.y);
+
+	const float centerX =
+		m_pos.x + localCenter.x * centerCos + localCenter.z * centerSin;
+
+	const float centerZ =
+		m_pos.z - localCenter.x * centerSin + localCenter.z * centerCos;
+
+	//プレイヤーの位置をベント床のローカル座標に変換
+	const float relativeX = pos.x - centerX;
+	const float relativeZ = pos.z - centerZ;
+
+	const float localX =
+		relativeX * centerCos - relativeZ * centerSin;
+
+	const float localZ =
+		relativeX * centerSin + relativeZ * centerCos;
+
+	//プレイヤーの半径ぶん判定範囲を広げる
+	const float halfWidthX =
+		(m_vtxMax.x - m_vtxMin.x) * 0.5f + radius;
+
+	const float halfWidthZ =
+		(m_vtxMax.z - m_vtxMin.z) * 0.5f + radius;
+
+	if (fabsf(localX) > halfWidthX || fabsf(localZ) > halfWidthZ)
+	{
+		return false;
+	}
+
+	return true;
+}
+
+//=============================================================================
 //下からの当たり判定
 bool CObjectX::HitBottom(const D3DXVECTOR3& posOld, D3DXVECTOR3* pPos, float fMoveY, float radius, float playerHeight) const
 {
-	if (m_type != TYPE_FLOOR || pPos == NULL)
+	if ((m_type != TYPE_FLOOR && m_type != TYPE_VENT) || pPos == NULL)
 	{
 		return false;
 	}
@@ -559,7 +617,7 @@ bool CObjectX::HitBottom(const D3DXVECTOR3& posOld, D3DXVECTOR3* pPos, float fMo
 //横移動で新しく重なった時だけ、前の位置があった側の辺へ戻す
 bool CObjectX::PushOutSide(const D3DXVECTOR3& posOld, D3DXVECTOR3* pPos, float radius, float playerHeight) const
 {
-	if (m_type != TYPE_FLOOR || pPos == NULL)
+	if ((m_type != TYPE_FLOOR && m_type != TYPE_VENT) || pPos == NULL)
 	{
 		return false;
 	}

@@ -153,7 +153,7 @@ void CResult::Init(void)
 				}
 				else
 				{
-					m_pScore[nCntRank] = CScore::Create(D3DXVECTOR3(420.0f, 85.0f + (120.0f * nCntRank), 0.0f), D3DXVECTOR3(100.0f, 100.0f, 0.0f), COLOR_NONE, -95, 8);
+					m_pScore[nCntRank] = CScore::Create(D3DXVECTOR3(420.0f, 85.0f + (120.0f * nCntRank), 0.0f), D3DXVECTOR3(100.0f, 100.0f, 0.0f), COLOR_NORMAL, -95, 8);
 				}
 
 				if (m_pScore[nCntRank] != NULL)
@@ -174,7 +174,7 @@ void CResult::Init(void)
 	}
 
 	//ƒ‰ƒ“ƒLƒ“ƒOUI
-	CTextureUI::Create("data\\TEXTURE\\UI\\ranking_rank.png", D3DXVECTOR3(100.0f, 80.0f, 0.0f), D3DXVECTOR3(260.0f, 580.0f, 0.0f), COLOR_NONE);
+	CTextureUI::Create("data\\TEXTURE\\UI\\ranking_rank.png", D3DXVECTOR3(100.0f, 80.0f, 0.0f), D3DXVECTOR3(260.0f, 580.0f, 0.0f), COLOR_NORMAL);
 }
 
 //=============================================================================

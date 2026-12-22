@@ -17,6 +17,7 @@
 #include "ModelManager.h"
 #include "sound.h"
 #include "pause.h"
+#include "frame.h"
 
 #include "light.h"
 #include "camera.h"
@@ -298,6 +299,9 @@ void CManager::Uninit(void)
 //マネージャーの更新
 void CManager::Update(int FPS)
 {
+	//フレームカウンタを進める(オブジェクトごとの処理を分散するために使う)
+	CFrame::Update();
+
 	//デバッグ表示情報の取得
 	CDebugproc* pDebug = CManager::GetDebugproc();
 

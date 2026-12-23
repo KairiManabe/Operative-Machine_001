@@ -19,12 +19,12 @@ namespace
 
     const D3DXVECTOR3 g_aGuardPosition[FIXED_GUARD_COUNT] =
     {
-        D3DXVECTOR3(-2280.0f,  84.0f, -3000.0f), // 1F west / Vent01
-        D3DXVECTOR3( 4680.0f,  84.0f, -1800.0f), // 1F east / Vent02
-        D3DXVECTOR3(-3600.0f,  84.0f,  2280.0f), // 1F south / Vent03
-        D3DXVECTOR3(-2280.0f, 564.0f, -3000.0f), // 2F west / Vent04
-        D3DXVECTOR3( 4680.0f, 564.0f, -3000.0f), // 2F east / Vent05
-        D3DXVECTOR3( 1800.0f, 564.0f,  4680.0f)  // 2F south / Vent06
+        D3DXVECTOR3(-2290.0f,  84.0f, -3000.0f), // 1F west / Vent01
+        D3DXVECTOR3( 4690.0f,  84.0f, -1800.0f), // 1F east / Vent02
+        D3DXVECTOR3(-3600.0f,  84.0f,  2290.0f), // 1F south / Vent03
+        D3DXVECTOR3(-2290.0f, 564.0f, -3000.0f), // 2F west / Vent04
+        D3DXVECTOR3( 4690.0f, 564.0f, -3000.0f), // 2F east / Vent05
+        D3DXVECTOR3( 1800.0f, 564.0f,  4690.0f)  // 2F south / Vent06
     };
 
     const D3DXVECTOR3 g_aGuardRotation[FIXED_GUARD_COUNT] =

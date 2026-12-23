@@ -838,18 +838,34 @@ void CPlayer::Update(void)
 			{
 				if (pModelObj[nCntObj] != NULL)
 				{
-					pModelObj[nCntObj]->PushOutSide(m_posOld, &m_pos, m_fCollisionSize, fBodyHeight);
+					const bool bClimbingThroughVent =
+						(m_Mode == MODE_SPIDER && m_bClimbingWall &&
+							pModelObj[nCntObj]->GetType() == CObjectX::TYPE_VENT);
+
+					if (!bClimbingThroughVent)
+					{
+						pModelObj[nCntObj]->PushOutSide(
+							m_posOld, &m_pos, m_fCollisionSize, fBodyHeight);
+					}
 				}
 			}
 
 			//‰º‚©‚ç“ª‚ð‚Ô‚Â‚¯‚é
 			for (int nCntObj = 0; pModelObj != NULL && nCntObj < nNumModelObj; nCntObj++)
 			{
-				if (pModelObj[nCntObj] != NULL &&
-					pModelObj[nCntObj]->HitBottom(m_posOld, &m_pos, m_move.y, m_fCollisionSize, fBodyHeight))
+				if (pModelObj[nCntObj] != NULL)
 				{
-					m_move.y = 0.0f;
-					break;
+					const bool bClimbingThroughVent =
+						(m_Mode == MODE_SPIDER && m_bClimbingWall &&
+							pModelObj[nCntObj]->GetType() == CObjectX::TYPE_VENT);
+
+					if (!bClimbingThroughVent &&
+						pModelObj[nCntObj]->HitBottom(
+							m_posOld, &m_pos, m_move.y, m_fCollisionSize, fBodyHeight))
+					{
+						m_move.y = 0.0f;
+						break;
+					}
 				}
 			}
 		}

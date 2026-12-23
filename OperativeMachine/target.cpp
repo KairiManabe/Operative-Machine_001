@@ -33,6 +33,18 @@
 #include "range.h"
 #include "wall.h"
 
+// このtarget.cpp専用の脅威調整値。target.hの既存定義や他ファイルには影響させない。
+#define TARGET_THREAT_FAN_RADIUS                 (300.0f)
+#define TARGET_THREAT_FAN_RADIUS_SPIDER          (180.0f)
+#define TARGET_THREAT_MOVE_SPEED                 (1.8f)
+#define TARGET_THREAT_TURN_SPEED                 (0.07f)
+#define TARGET_THREAT_ALERT_MOVE_SPEED           (4.0f)
+#define TARGET_THREAT_ALERT_STOP_DISTANCE        (110.0f)
+#define TARGET_THREAT_ALERT_DECISION_INTERVAL    (9)
+#define TARGET_THREAT_ALERT_STUCK_INTERVAL       (24)
+#define TARGET_THREAT_NOISE_SEARCH_FRAMES        (240)
+#define TARGET_THREAT_NOISE_SEARCH_TURN_SPEED    (0.045f)
+
 //マクロ定義-------------------------------------------------------------------
 #define COLLISION_MODEL_W		(35.0f)
 #define COLLISION_MODEL_H		(18.0f)
@@ -68,7 +80,7 @@ static float NormalizeAngle(float angle)
 int CTarget::m_wallnum = 0;
 CTarget::MODEL_INFO CTarget::m_aModelInfo[30];
 CMotion::INFO CTarget::m_aMotionInfo[MOTIONTYPE_MAX];
-float CTarget::m_fFanRadius = TARGET_FAN_RADIUS;
+float CTarget::m_fFanRadius = TARGET_THREAT_FAN_RADIUS;
 bool CTarget::m_bChaseEnabled = true;
 
 //=============================================================================
@@ -111,7 +123,7 @@ CTarget::CTarget(int nPriority) :CObject(nPriority)
 	m_nNumModel = 0;
 
 	m_pRange = NULL;
-	m_fFanRadius = TARGET_FAN_RADIUS;
+	m_fFanRadius = TARGET_THREAT_FAN_RADIUS;
 	m_state = STATE_PATROL;
 	m_fTargetRotY = 0.0f;
 }
@@ -439,7 +451,7 @@ void CTarget::Update(void)
 	if (pPlayer != NULL && m_pRange != NULL)
 	{
 		const float baseRadius = (pPlayer->GetMode() == CPlayer::MODE_SPIDER)
-			? TARGET_FAN_RADIUS_SPIDER : TARGET_FAN_RADIUS;
+			? TARGET_THREAT_FAN_RADIUS_SPIDER : TARGET_THREAT_FAN_RADIUS;
 		const float alertScale = (m_nAlertTimer > 0) ? TARGET_FAN_ALERT_SCALE : 1.0f;
 		const D3DXVECTOR3 desiredRangeSize = CTarget::SetFanRadius(baseRadius * alertScale);
 
@@ -465,7 +477,7 @@ void CTarget::Update(void)
 		}
 		else if (m_state == STATE_SEARCH)
 		{//音源へ到着したら、その場で周囲を見回してプレイヤーを探す。
-			m_rot.y = NormalizeAngle(m_rot.y + TARGET_NOISE_SEARCH_TURN_SPEED);
+			m_rot.y = NormalizeAngle(m_rot.y + TARGET_THREAT_NOISE_SEARCH_TURN_SPEED);
 			m_fTargetRotY = m_rot.y;
 		}
 		else if (m_state == STATE_TURN)
@@ -474,13 +486,10 @@ void CTarget::Update(void)
 		}
 		else
 		{
-			const D3DXVECTOR3 forward(
-				-sinf(m_rot.y),
-				0.0f,
-				-cosf(m_rot.y));
+			const D3DXVECTOR3 forward(-sinf(m_rot.y), 0.0f, -cosf(m_rot.y));
 			D3DXVECTOR3 nextPos = m_pos;
-			nextPos.x += forward.x * TARGET_MOVE_SPEED;
-			nextPos.z += forward.z * TARGET_MOVE_SPEED;
+			nextPos.x += forward.x * TARGET_THREAT_MOVE_SPEED;
+			nextPos.z += forward.z * TARGET_THREAT_MOVE_SPEED;
 
 			//前方レイ判定は3フレーム周期のままにし、次の移動位置の重なりも確認する。
 			if (bUpdateSideWallSense &&
@@ -539,7 +548,7 @@ void CTarget::Update(void)
 		}
 		else if (m_type == TYPE_FAN && m_state == STATE_SEARCH)
 		{
-			m_nAlertTimer = TARGET_NOISE_SEARCH_FRAMES;
+			m_nAlertTimer = TARGET_THREAT_NOISE_SEARCH_FRAMES;
 		}
 		return;
 	}
@@ -960,23 +969,23 @@ void CTarget::UpdateAlertMovement(void)
 		}
 
 		const float lookAngleDiff = NormalizeAngle(m_fTargetRotY - m_rot.y);
-		if (fabsf(lookAngleDiff) <= TARGET_TURN_SPEED * 1.5f)
+		if (fabsf(lookAngleDiff) <= TARGET_THREAT_TURN_SPEED * 1.5f)
 		{
 			m_rot.y = m_fTargetRotY;
 		}
 		else
 		{
-			m_rot.y += (lookAngleDiff > 0.0f) ? TARGET_TURN_SPEED : -TARGET_TURN_SPEED;
+			m_rot.y += (lookAngleDiff > 0.0f) ? TARGET_THREAT_TURN_SPEED : -TARGET_THREAT_TURN_SPEED;
 		}
 		m_rot.y = NormalizeAngle(m_rot.y);
 		return;
 	}
 
 	//音源に十分近づいたら移動を終了し、その場で周囲を調べる。
-	if (distanceSq <= TARGET_ALERT_STOP_DISTANCE * TARGET_ALERT_STOP_DISTANCE)
+	if (distanceSq <= TARGET_THREAT_ALERT_STOP_DISTANCE * TARGET_THREAT_ALERT_STOP_DISTANCE)
 	{
 		m_state = STATE_SEARCH;
-		m_nAlertTimer = TARGET_NOISE_SEARCH_FRAMES;
+		m_nAlertTimer = TARGET_THREAT_NOISE_SEARCH_FRAMES;
 		m_nChaseDecisionTimer = 0;
 		m_nChaseStuckTimer = 0;
 		m_nChaseStuckCount = 0;
@@ -1056,11 +1065,11 @@ void CTarget::UpdateAlertMovement(void)
 			m_fTargetRotY = NormalizeAngle(safestYaw + m_fChaseTurnSign * D3DX_PI * 0.5f);
 		}
 
-		m_nChaseDecisionTimer = TARGET_ALERT_DECISION_INTERVAL;
+		m_nChaseDecisionTimer = TARGET_THREAT_ALERT_DECISION_INTERVAL;
 	}
 
 	//一定間隔で実際に移動できているか調べる。
-	if (++m_nChaseStuckTimer >= TARGET_ALERT_STUCK_INTERVAL)
+	if (++m_nChaseStuckTimer >= TARGET_THREAT_ALERT_STUCK_INTERVAL)
 	{
 		D3DXVECTOR3 moved = m_pos - m_vLastChasePos;
 		moved.y = 0.0f;
@@ -1080,33 +1089,33 @@ void CTarget::UpdateAlertMovement(void)
 		{//同じ場所に留まり続けたら旋回方向を反転して進路を再選択する。
 			m_fChaseTurnSign *= -1.0f;
 			m_fTargetRotY = NormalizeAngle(m_rot.y + m_fChaseTurnSign * D3DX_PI * 0.5f);
-			m_nChaseDecisionTimer = TARGET_ALERT_DECISION_INTERVAL;
+			m_nChaseDecisionTimer = TARGET_THREAT_ALERT_DECISION_INTERVAL;
 			m_nChaseStuckCount = 0;
 		}
 	}
 
 	//目標方向へ少しずつ旋回する。
 	const float angleDiff = NormalizeAngle(m_fTargetRotY - m_rot.y);
-	if (fabsf(angleDiff) <= TARGET_TURN_SPEED * 1.5f)
+	if (fabsf(angleDiff) <= TARGET_THREAT_TURN_SPEED * 1.5f)
 	{
 		m_rot.y = m_fTargetRotY;
 	}
 	else
 	{
-		m_rot.y += (angleDiff > 0.0f) ? TARGET_TURN_SPEED : -TARGET_TURN_SPEED;
+		m_rot.y += (angleDiff > 0.0f) ? TARGET_THREAT_TURN_SPEED : -TARGET_THREAT_TURN_SPEED;
 	}
 	m_rot.y = NormalizeAngle(m_rot.y);
 
 	//旋回しながら前進し、進路上の壁と次の移動位置の重なりを確認する。
 	const D3DXVECTOR3 forward(-sinf(m_rot.y), 0.0f, -cosf(m_rot.y));
 	D3DXVECTOR3 nextPos = m_pos;
-	nextPos.x += forward.x * TARGET_ALERT_MOVE_SPEED;
-	nextPos.z += forward.z * TARGET_ALERT_MOVE_SPEED;
+	nextPos.x += forward.x * TARGET_THREAT_ALERT_MOVE_SPEED;
+	nextPos.z += forward.z * TARGET_THREAT_ALERT_MOVE_SPEED;
 
 	const float wallDistance = DetectWallRay(
-		forward, TARGET_ALERT_MOVE_SPEED * 2.0f + 35.0f, &nextPos);
+		forward, TARGET_THREAT_ALERT_MOVE_SPEED * 2.0f + 35.0f, &nextPos);
 
-	if (wallDistance < 0.0f || wallDistance > TARGET_ALERT_MOVE_SPEED + 25.0f)
+	if (wallDistance < 0.0f || wallDistance > TARGET_THREAT_ALERT_MOVE_SPEED + 25.0f)
 	{
 		m_pos = nextPos;
 	}
@@ -1159,14 +1168,14 @@ void CTarget::UpdateTurn(void)
 {
 	const float diff = NormalizeAngle(m_fTargetRotY - m_rot.y);
 
-	if (fabsf(diff) <= TARGET_TURN_SPEED)
+	if (fabsf(diff) <= TARGET_THREAT_TURN_SPEED)
 	{
 		m_rot.y = m_fTargetRotY;
 		m_state = STATE_PATROL;
 	}
 	else
 	{
-		m_rot.y += (diff > 0.0f) ? TARGET_TURN_SPEED : -TARGET_TURN_SPEED;
+		m_rot.y += (diff > 0.0f) ? TARGET_THREAT_TURN_SPEED : -TARGET_THREAT_TURN_SPEED;
 	}
 	m_rot.y = NormalizeAngle(m_rot.y);
 }

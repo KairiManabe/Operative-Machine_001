@@ -56,6 +56,8 @@ public:
         UI_TASK_LINE_2,
         UI_TASK_LINE_3,
         UI_TASK_COMPLETE,
+        UI_KEY_SPIDER,          // ƒNƒ‚Œ`‘ÔØ‚è‘Ö‚¦‘€ì
+        UI_KEY_AIM,             // Æ€Ø‚è‘Ö‚¦‘€ì
         UI_MAX
     }TUTORIAL_UI;
 

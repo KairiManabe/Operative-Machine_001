@@ -163,6 +163,7 @@ void CTitle::Update(void)
 			m_nStickCounter++;
 			if (m_nStickCounter > 20)
 			{
+				CSound::PlaySound(CSound::SOUND_LABEL_CURSORSE);
 				m_nStickCounter = 0;
 				nResult--;
 			}
@@ -176,6 +177,7 @@ void CTitle::Update(void)
 			m_nStickCounter++;
 			if (m_nStickCounter > 20)
 			{
+				CSound::PlaySound(CSound::SOUND_LABEL_CURSORSE);
 				m_nStickCounter = 0;
 				nResult++;
 			}
@@ -193,6 +195,7 @@ void CTitle::Update(void)
 
 	if (pInputJoy->GetTrigger(JOYKEY_UP) == true || pInputKey->GetTrigger(DIK_W) == true)
 	{
+		CSound::PlaySound(CSound::SOUND_LABEL_CURSORSE);
 		nResult--;
 
 		if (nResult <= -1)
@@ -203,6 +206,7 @@ void CTitle::Update(void)
 
 	if (pInputJoy->GetTrigger(JOYKEY_DOWN) == true || pInputKey->GetTrigger(DIK_S) == true)
 	{
+		CSound::PlaySound(CSound::SOUND_LABEL_CURSORSE);
 		nResult++;
 
 		if (nResult >= MENU_MAX)

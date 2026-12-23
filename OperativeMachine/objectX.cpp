@@ -16,6 +16,7 @@
 #include "input.h"
 #include "texture.h"
 #include "color.h"
+#include "sound.h"
 
 #include "scene.h"
 #include "title.h"
@@ -326,6 +327,8 @@ void CObjectX::Update(void)
 	}
 	else if (m_type == TYPE_ITEM &&pScene->GetMode() == CScene::MODE_GAME &&CollisionPlayer() == true)
 	{
+		CSound::PlaySound(CSound::SOUND_LABEL_CURSORSE);
+
 		//ƒAƒCƒeƒ€‚Ì‰ñû”‚ğ‘‚â‚·
 		CGame::AddItemCount();
 

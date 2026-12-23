@@ -17,6 +17,7 @@
 #include "pause.h"
 #include "sound.h"
 #include "load.h"
+#include "texture.h"
 
 #include "camera.h"
 #include "number.h"
@@ -419,6 +420,18 @@ void CTutorial::Init(void)
             D3DXVECTOR3(105.0f, lineY[nTask], 0.0f),
             D3DXVECTOR3(300.0f, 7.0f, 0.0f), COLOR_TOUMEI);
     }
+
+    // 操作説明はワールド内ではなく、画面下部に固定表示する。
+    // 元画像の縦横比を維持し、既存のCTextureUIで描画する。
+    m_pTextureUI[UI_KEY_SPIDER] = CTextureUI::Create(
+        "data\\TEXTURE\\UI\\keybind_spider.png",
+        D3DXVECTOR3(67.0f, 610.0f, 0.0f),
+        D3DXVECTOR3(614.0f, 90.0f, 0.0f), COLOR_NORMAL);
+
+    m_pTextureUI[UI_KEY_AIM] = CTextureUI::Create(
+        "data\\TEXTURE\\UI\\keybind_aim.png",
+        D3DXVECTOR3(701.0f, 610.0f, 0.0f),
+        D3DXVECTOR3(512.0f, 90.0f, 0.0f), COLOR_NORMAL);
 }
 
 //=============================================================================
@@ -444,6 +457,7 @@ void CTutorial::Uninit(void)
     {
         m_pTextureUI[nCntUI] = NULL;
     }
+
 
     m_pTarget = NULL;
     m_pCore = NULL;

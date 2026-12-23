@@ -436,7 +436,7 @@ void CPlayer::Update(void)
 		}
 
 		//照準(E / パッドB):クモ型 ⇔ 銃型。体は同じなので、モデルは入れ替えず状態だけ切り替える
-		const bool bAimKey = pInputKeyboard->GetTrigger(DIK_E) || pInputJoypad->GetTrigger(JOYKEY_LB);
+		const bool bAimKey = pInputKeyboard->GetPress(DIK_E) || pInputJoypad->GetPress(JOYKEY_LB);
 		if (bAimKey)
 		{
 			if (m_Mode == MODE_SPIDER)
@@ -449,7 +449,10 @@ void CPlayer::Update(void)
 					SetMode(MODE_CANNON);
 				}
 			}
-			else if (m_Mode == MODE_CANNON)
+		}
+		else if (bAimKey == false)
+		{
+			if (m_Mode == MODE_CANNON)
 			{
 				SetMode(MODE_SPIDER);
 			}

@@ -325,8 +325,43 @@ void CObjectX::Update(void)
 			CTutorial::SetUI(true);
 		}
 	}
-	else if (m_type == TYPE_ITEM &&pScene->GetMode() == CScene::MODE_GAME &&CollisionPlayer() == true)
+	else if (m_type == TYPE_ITEM && pScene->GetMode() == CScene::MODE_GAME && CollisionPlayer() == true)
 	{
+		//データチップ取得時のエフェクト発生位置
+		D3DXVECTOR3 effectPos = m_pos;
+		effectPos.y += (m_vtxMin.y + m_vtxMax.y) * 0.5f;
+
+		//取得時に中央から光を発生させる
+		CEffect::Create(
+			CEffect::TEX_CIRCLE,
+			effectPos,
+			D3DXVECTOR3(0.0f, 1.0f, 0.0f),
+			D3DXVECTOR3(30.0f, 30.0f, 0.0f),
+			COLOR_CYAN,
+			18
+		);
+
+		//周囲8方向に光の粒子を飛ばす
+		for (int nCntEffect = 0; nCntEffect < 8; ++nCntEffect)
+		{
+			const float angle = D3DX_PI * 2.0f * nCntEffect / 8.0f;
+
+			const D3DXVECTOR3 effectMove(
+				cosf(angle) * 0.8f,
+				0.8f + (nCntEffect % 3) * 0.2f,
+				sinf(angle) * 0.8f
+			);
+
+			CEffect::Create(
+				CEffect::TEX_DIAMOND,
+				effectPos,
+				effectMove,
+				D3DXVECTOR3(9.0f, 9.0f, 0.0f),
+				COLOR_GREENBATTERY,
+				28
+			);
+		}
+
 		CSound::PlaySound(CSound::SOUND_LABEL_CURSORSE);
 
 		//アイテムの回収数を増やす

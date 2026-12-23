@@ -7328,7 +7328,7 @@ END_SET
 # 1F-V01入口西側壁（幅200の開口を確保）
 OBJECTSET
     TYPE = 4
-    OBJECT_FILENAME = data/MODEL/object/wall_door_dark.x
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
     SIZE = 1.2500 1.1400 2.4000
     POS = -2400.0000 0.0000 -3350.0000
     ROT = 0.0000 1.5708 0.0000
@@ -7340,7 +7340,7 @@ END_SET
 # 1F-V01入口東側壁（幅200の開口を確保）
 OBJECTSET
     TYPE = 4
-    OBJECT_FILENAME = data/MODEL/object/wall_door_dark.x
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
     SIZE = 1.2500 1.1400 2.4000
     POS = -2400.0000 0.0000 -2650.0000
     ROT = 0.0000 1.5708 0.0000
@@ -7352,7 +7352,7 @@ END_SET
 # 1F-V02入口北側壁
 OBJECTSET
     TYPE = 4
-    OBJECT_FILENAME = data/MODEL/object/wall_door_dark.x
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
     SIZE = 2.1500 1.1400 2.4000
     POS = 4800.0000 0.0000 -3170.0000
     ROT = 0.0000 1.5708 0.0000
@@ -7364,7 +7364,7 @@ END_SET
 # 1F-V02入口中央壁
 OBJECTSET
     TYPE = 4
-    OBJECT_FILENAME = data/MODEL/object/wall_door_dark.x
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
     SIZE = 2.1000 1.1400 2.4000
     POS = 4800.0000 0.0000 -2320.0000
     ROT = 0.0000 1.5708 0.0000
@@ -7376,7 +7376,7 @@ END_SET
 # 1F-V02入口南側壁
 OBJECTSET
     TYPE = 4
-    OBJECT_FILENAME = data/MODEL/object/wall_door_dark.x
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
     SIZE = 1.4500 1.1400 2.4000
     POS = 4800.0000 0.0000 -1410.0000
     ROT = 0.0000 1.5708 0.0000
@@ -7388,7 +7388,7 @@ END_SET
 # 1F-V03入口西側壁
 OBJECTSET
     TYPE = 4
-    OBJECT_FILENAME = data/MODEL/object/wall_door_dark.x
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
     SIZE = 2.7500 1.1400 2.4000
     POS = -4250.0000 0.0000 2400.0000
     ROT = 0.0000 0.0000 0.0000
@@ -7400,7 +7400,7 @@ END_SET
 # 1F-V03入口東側壁
 OBJECTSET
     TYPE = 4
-    OBJECT_FILENAME = data/MODEL/object/wall_door_dark.x
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
     SIZE = 2.7500 1.1400 2.4000
     POS = -2950.0000 0.0000 2400.0000
     ROT = 0.0000 0.0000 0.0000
@@ -7412,7 +7412,7 @@ END_SET
 # 2F-V04入口西側壁
 OBJECTSET
     TYPE = 4
-    OBJECT_FILENAME = data/MODEL/object/wall_door_dark.x
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
     SIZE = 1.2500 1.1400 2.4000
     POS = -2400.0000 480.0000 -3350.0000
     ROT = 0.0000 1.5708 0.0000
@@ -7424,7 +7424,7 @@ END_SET
 # 2F-V04入口東側壁
 OBJECTSET
     TYPE = 4
-    OBJECT_FILENAME = data/MODEL/object/wall_door_dark.x
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
     SIZE = 1.2500 1.1400 2.4000
     POS = -2400.0000 480.0000 -2650.0000
     ROT = 0.0000 1.5708 0.0000
@@ -7436,7 +7436,7 @@ END_SET
 # 2F-V05入口北側壁
 OBJECTSET
     TYPE = 4
-    OBJECT_FILENAME = data/MODEL/object/wall_door_dark.x
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
     SIZE = 1.2500 1.1400 2.4000
     POS = 4800.0000 480.0000 -3350.0000
     ROT = 0.0000 1.5708 0.0000
@@ -7448,7 +7448,7 @@ END_SET
 # 2F-V05入口南側壁
 OBJECTSET
     TYPE = 4
-    OBJECT_FILENAME = data/MODEL/object/wall_door_dark.x
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
     SIZE = 1.2500 1.1400 2.4000
     POS = 4800.0000 480.0000 -2650.0000
     ROT = 0.0000 1.5708 0.0000
@@ -7460,7 +7460,7 @@ END_SET
 # 2F-V06入口西側壁・前半
 OBJECTSET
     TYPE = 4
-    OBJECT_FILENAME = data/MODEL/object/wall_door_dark.x
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
     SIZE = 3.0000 1.1400 2.4000
     POS = -600.0000 480.0000 4800.0000
     ROT = 0.0000 0.0000 0.0000
@@ -7472,7 +7472,7 @@ END_SET
 # 2F-V06入口西側壁・後半
 OBJECTSET
     TYPE = 4
-    OBJECT_FILENAME = data/MODEL/object/wall_door_dark.x
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
     SIZE = 2.5000 1.1400 2.4000
     POS = 500.0000 480.0000 4800.0000
     ROT = 0.0000 0.0000 0.0000
@@ -7484,7 +7484,7 @@ END_SET
 # 2F-V06入口手前壁
 OBJECTSET
     TYPE = 4
-    OBJECT_FILENAME = data/MODEL/object/wall_door_dark.x
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
     SIZE = 1.7500 1.1400 2.4000
     POS = 1350.0000 480.0000 4800.0000
     ROT = 0.0000 0.0000 0.0000
@@ -7496,7 +7496,7 @@ END_SET
 # 2F-V06入口東側壁
 OBJECTSET
     TYPE = 4
-    OBJECT_FILENAME = data/MODEL/object/wall_door_dark.x
+    OBJECT_FILENAME = data/MODEL/object/wall002.x
     SIZE = 1.2500 1.1400 2.4000
     POS = 2150.0000 480.0000 4800.0000
     ROT = 0.0000 0.0000 0.0000

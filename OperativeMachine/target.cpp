@@ -906,6 +906,7 @@ void CTarget::DethTarget(void)
 			(spark % 2 == 0) ? COLOR_YELLOW : COLOR_THIN_ORANGE;
 
 		CEffect::Create(CEffect::TEX_DIAMOND, flashPos, sparkMove, D3DXVECTOR3(7.0f, 34.0f, 0.0f), sparkColor, 9);
+		CSound::PlaySound_(CSound::SOUND_LABEL_EXPLOSION);
 	}
 
 	//õ“G”ÍˆÍ‚ğíœ

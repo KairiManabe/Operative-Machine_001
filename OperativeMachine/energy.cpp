@@ -197,11 +197,15 @@ void CEnergy::Update(void)
 
 	if (pPlayer->GetMode() == CPlayer::MODE_HUMAN && pPlayer->GetChangeNow() == false)
 	{//lŒ^‚Ì‚Í‰ñ•œ‚³‚¹‚é
-		m_size.x += 0.2f;
+		m_size.x += 0.4f;
 	}
 	else if (pPlayer->GetMode() == CPlayer::MODE_SPIDER && pPlayer->GetChangeNow() == false)
 	{//ƒNƒ‚Œ^‚Ì‚Í‘‚­Œ¸‚é
-		m_size.x -= 0.3f;
+		m_size.x -= 0.25f;
+	}
+	else if (pPlayer->GetMode() == CPlayer::MODE_CANNON && pPlayer->GetChangeNow() == false)
+	{//ƒNƒ‚Œ^‚Ì‚Í‘‚­Œ¸‚é
+		m_size.x -= 0.25f;
 	}
 
 	if (m_size.x <= 40.0f && m_col != COLOR_RED)

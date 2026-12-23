@@ -566,8 +566,7 @@ void CTutorial::Update(void)
         if (m_nCompleteWaitFrame < 0)
         {
             m_nCompleteWaitFrame = TUTORIAL_COMPLETE_WAIT;
-            m_pTextureUI[UI_TASK_COMPLETE] = CTextureUI::Create(
-                "data\\TEXTURE\\UI\\tutorial_task_complete.png",
+            m_pTextureUI[UI_TASK_COMPLETE] = CTextureUI::Create("data\\TEXTURE\\UI\\tutorial_task_complete.png",
                 D3DXVECTOR3(430.0f, 310.0f, 0.0f),
                 D3DXVECTOR3(420.0f, 82.0f, 0.0f), COLOR_NORMAL);
         }

@@ -37,7 +37,6 @@
 #define TARGET_NOISE_SEARCH_FRAMES    (180)	//音源到着後に周囲を調べる時間(約3秒)
 #define TARGET_NOISE_SEARCH_TURN_SPEED (0.035f)	//音源到着後に周囲を見回す速度
 
-
 class CRange;
 
 class CTarget : public CObject
@@ -158,6 +157,10 @@ private:
     int m_nCollisionCounter;
     bool m_bEnable;
     bool m_bDying;
+
+    // ステージコントローラー管理下の固定警備ターゲットかどうか
+    bool m_bStageFixed;
+
     int m_nDeathTimer;
     float m_fDeathVelocity;
 

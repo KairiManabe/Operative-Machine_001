@@ -97,6 +97,7 @@ CTarget::CTarget(int nPriority) :CObject(nPriority)
 	m_nCollisionCounter = 0;
 	m_bEnable = true;
 	m_bDying = false;
+	m_bStageFixed = false;
 	m_nDeathTimer = 0;
 	m_fDeathVelocity = 0.0f;
 	m_nAlertTimer = 0;
@@ -404,9 +405,10 @@ void CTarget::Update(void)
 	{
 		//移動モーションへの切り替えは、モーション種別が変わったときだけ行う。
 		//毎フレームSetすると、全モデルパーツの補間値を毎回初期化してしまう。
-		if (m_type != TYPE_NONE && m_pMotion->GetType() != MOTIONTYPE_MOVE)
+		const int desiredMotion = m_bStageFixed ? MOTIONTYPE_NEUTRAL : MOTIONTYPE_MOVE;
+		if (m_type != TYPE_NONE && m_pMotion->GetType() != desiredMotion)
 		{
-			m_pMotion->Set(MOTIONTYPE_MOVE, 3);
+			m_pMotion->Set(desiredMotion, 3);
 		}
 
 		m_pMotion->Update();
@@ -455,43 +457,46 @@ void CTarget::Update(void)
 	//負荷の大きい左右の壁チェックと中央寄せだけを3フレーム周期で分散する。
 	const bool bUpdateSideWallSense = CFrame::ShouldUpdate(this, TARGET_SENSE_INTERVAL);
 
-	if (m_state == STATE_ALERT)
-	{//警戒中はプレイヤーではなく、音が発生した固定座標へ向かう。
-		UpdateAlertMovement();
-	}
-	else if (m_state == STATE_SEARCH)
-	{//音源へ到着したら、その場で周囲を見回してプレイヤーを探す。
-		m_rot.y = NormalizeAngle(m_rot.y + TARGET_NOISE_SEARCH_TURN_SPEED);
-		m_fTargetRotY = m_rot.y;
-	}
-	else if (m_state == STATE_TURN)
-	{//巡回中の旋回処理
-		UpdateTurn();
-	}
-	else
+	if (!m_bStageFixed)
 	{
-		const D3DXVECTOR3 forward(
-			-sinf(m_rot.y),
-			0.0f,
-			-cosf(m_rot.y));
-		D3DXVECTOR3 nextPos = m_pos;
-		nextPos.x += forward.x * TARGET_MOVE_SPEED;
-		nextPos.z += forward.z * TARGET_MOVE_SPEED;
-
-		//前方レイ判定は3フレーム周期のままにし、次の移動位置の重なりも確認する。
-		if (bUpdateSideWallSense &&
-			DetectWallRay(forward, TARGET_FRONT_CHECK_DIST, &nextPos) >= 0.0f)
-		{//前方に壁がある場合は移動せず、旋回方向を決める。
-			DecideTurn();
+		if (m_state == STATE_ALERT)
+		{//警戒中はプレイヤーではなく、音が発生した固定座標へ向かう。
+			UpdateAlertMovement();
+		}
+		else if (m_state == STATE_SEARCH)
+		{//音源へ到着したら、その場で周囲を見回してプレイヤーを探す。
+			m_rot.y = NormalizeAngle(m_rot.y + TARGET_NOISE_SEARCH_TURN_SPEED);
+			m_fTargetRotY = m_rot.y;
+		}
+		else if (m_state == STATE_TURN)
+		{//巡回中の旋回処理
+			UpdateTurn();
 		}
 		else
 		{
-			m_pos = nextPos;
+			const D3DXVECTOR3 forward(
+				-sinf(m_rot.y),
+				0.0f,
+				-cosf(m_rot.y));
+			D3DXVECTOR3 nextPos = m_pos;
+			nextPos.x += forward.x * TARGET_MOVE_SPEED;
+			nextPos.z += forward.z * TARGET_MOVE_SPEED;
+
+			//前方レイ判定は3フレーム周期のままにし、次の移動位置の重なりも確認する。
+			if (bUpdateSideWallSense &&
+				DetectWallRay(forward, TARGET_FRONT_CHECK_DIST, &nextPos) >= 0.0f)
+			{//前方に壁がある場合は移動せず、旋回方向を決める。
+				DecideTurn();
+			}
+			else
+			{
+				m_pos = nextPos;
+			}
 		}
 	}
 
 	//左右の壁チェックと中央寄せはターゲットごとに3フレーム周期で分散する。
-	if (bUpdateSideWallSense && m_state == STATE_PATROL)
+	if (bUpdateSideWallSense && m_state == STATE_PATROL && !m_bStageFixed)
 	{
 		float leftDistance = -1.0f;
 		float rightDistance = -1.0f;
@@ -760,40 +765,37 @@ D3DXVECTOR3 CTarget::SetFanRadius(const float radius)
 // ステージコントローラーから位置・向きを反映する
 void CTarget::SetStageControlPose(const D3DXVECTOR3 pos, const D3DXVECTOR3 rot)
 {
-	if (!m_bEnable || m_bDying || m_state == STATE_ALERT || m_state == STATE_SEARCH)
+	if (!m_bEnable || m_bDying)
 	{
-		// 警戒中・音源探索中はステージコントローラーの固定位置へ戻さない。
-		// 探索が終了して巡回状態に戻ると、通常の固定巡回へ復帰する。
 		return;
 	}
 
+	// 固定警備ターゲットは警戒・探索状態になっても位置と向きを変えない。
+	m_bStageFixed = true;
 	m_pos = pos;
 	m_rot = rot;
-
 	m_fTargetRotY = rot.y;
 	m_state = STATE_PATROL;
+	m_nAlertTimer = 0;
+	m_nChaseDecisionTimer = 0;
+	m_nChaseStuckTimer = 0;
+	m_nChaseStuckCount = 0;
+	m_vLastChasePos = pos;
 
-	// ターゲットの中心座標を更新
-	m_Center.x =
-		m_pos.x + (m_vtxMax.x + m_vtxMin.x) * 0.5f;
+	m_Center.x = m_pos.x + (m_vtxMax.x + m_vtxMin.x) * 0.5f;
+	m_Center.z = m_pos.z + (m_vtxMax.z + m_vtxMin.z) * 0.5f;
 
-	m_Center.z =
-		m_pos.z + (m_vtxMax.z + m_vtxMin.z) * 0.5f;
-
-	// 索敵範囲の位置と向きも同期する
+	// 索敵範囲も固定警備ターゲットの位置と向きへ追従させる。
 	if (m_pRange != NULL)
 	{
 		D3DXVECTOR3 rangePos = m_pos;
-
 		if (m_type == TYPE_FAN)
 		{
 			const float fanHalfDepth = m_pRange->GetSize().z;
-
 			rangePos.x -= sinf(m_rot.y) * fanHalfDepth;
 			rangePos.y = m_pos.y - 65.0f;
 			rangePos.z -= cosf(m_rot.y) * fanHalfDepth;
 		}
-
 		m_pRange->SetPosition(rangePos);
 		m_pRange->SetRotation(m_rot);
 	}

@@ -22,7 +22,7 @@ CDebugproc::CDebugproc()
 	m_pDevice = NULL;
 	m_pFont = NULL;
 	m_aStrDebug[0] = {};
-	m_bOn = false;
+	m_bOn = true;
 }
 
 //=============================================================================
@@ -66,7 +66,7 @@ void CDebugproc::Update(void)
 {
 	CInputKeyboard* pInputKeyboard = CManager::GetInputKeyboard();
 
-	if (pInputKeyboard->GetTrigger(DIK_F1) == false)
+	if (pInputKeyboard->GetTrigger(DIK_F1) == true)
 	{
 		m_bOn = !m_bOn;
 	}

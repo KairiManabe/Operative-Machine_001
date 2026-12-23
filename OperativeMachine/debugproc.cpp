@@ -66,7 +66,7 @@ void CDebugproc::Update(void)
 {
 	CInputKeyboard* pInputKeyboard = CManager::GetInputKeyboard();
 
-	if (pInputKeyboard->GetTrigger(DIK_F1) == true)
+	if (pInputKeyboard->GetTrigger(DIK_F1) == false)
 	{
 		m_bOn = !m_bOn;
 	}

@@ -417,60 +417,42 @@ void CPlayer::Update(void)
 
 	if (pObj3D != NULL && m_bChangeMode == false)
 	{
-		if (pInputKeyboard->GetTrigger(DIK_Q) == true && m_Mode == MODE_HUMAN)
-		{//クモ型に変形
-			CParticle::Create(CEffect::TEX_NONE, CParticle::TYPE_GATE, D3DXVECTOR3(m_pos.x, m_pos.y + 10.0f, m_pos.z), D3DXVECTOR3(2.0f, 2.0f, 0.0f), COLOR_GREEN, 40, 1);
-			CParticle::Create(CEffect::TEX_NONE, CParticle::TYPE_GATE, D3DXVECTOR3(m_pos.x, m_pos.y + 10.0f, m_pos.z), D3DXVECTOR3(3.0f, 3.0f, 0.0f), COLOR_BLUE, 40, 1);
-			SetMode(MODE_SPIDER);
-		}
-		else if (pInputKeyboard->GetTrigger(DIK_Q) == true && m_Mode == MODE_SPIDER)
-		{//人型に変形
-			CParticle::Create(CEffect::TEX_NONE, CParticle::TYPE_GATE, D3DXVECTOR3(m_pos.x, m_pos.y + 50.0f, m_pos.z), D3DXVECTOR3(3.0f, 3.0f, 0.0f), COLOR_GREEN, 40, 1);
-			CParticle::Create(CEffect::TEX_NONE, CParticle::TYPE_GATE, D3DXVECTOR3(m_pos.x, m_pos.y + 50.0f, m_pos.z), D3DXVECTOR3(4.0f, 4.0f, 0.0f), COLOR_BLUE, 40, 1);
-			SetMode(MODE_HUMAN);
-		}
-
-		if (pInputKeyboard->GetTrigger(DIK_E) == true && m_Mode == MODE_HUMAN)
-		{//銃型に変形
-			CParticle::Create(CEffect::TEX_NONE, CParticle::TYPE_GATE, D3DXVECTOR3(m_pos.x, m_pos.y + 10.0f, m_pos.z), D3DXVECTOR3(3.0f, 3.0f, 0.0f), COLOR_GREEN, 40, 1);
-			CParticle::Create(CEffect::TEX_NONE, CParticle::TYPE_GATE, D3DXVECTOR3(m_pos.x, m_pos.y + 10.0f, m_pos.z), D3DXVECTOR3(4.0f, 4.0f, 0.0f), COLOR_BLUE, 40, 1);
-
-			//銃型になるたびに視点をリセット
-			pCamera->SetCannonVertical(-7.0f);
-
-			SetMode(MODE_CANNON);
-		}
-		else if (pInputKeyboard->GetTrigger(DIK_E) == true && m_Mode == MODE_CANNON)
-		{//人型に変形
-			CParticle::Create(CEffect::TEX_NONE, CParticle::TYPE_GATE, D3DXVECTOR3(m_pos.x, m_pos.y + 50.0f, m_pos.z), D3DXVECTOR3(3.0f, 3.0f, 0.0f), COLOR_GREEN, 40, 1);
-			CParticle::Create(CEffect::TEX_NONE, CParticle::TYPE_GATE, D3DXVECTOR3(m_pos.x, m_pos.y + 50.0f, m_pos.z), D3DXVECTOR3(4.0f, 4.0f, 0.0f), COLOR_BLUE, 40, 1);
-			SetMode(MODE_HUMAN);
+		//変形(Q / パッドX):人型 ⇔ クモ型。照準中(銃型)から押すと人型に戻る
+		const bool bTransformKey = pInputKeyboard->GetTrigger(DIK_Q) || pInputJoypad->GetTrigger(JOYKEY_X);
+		if (bTransformKey)
+		{
+			if (m_Mode == MODE_HUMAN)
+			{//クモ型に変形
+				CParticle::Create(CEffect::TEX_NONE, CParticle::TYPE_GATE, D3DXVECTOR3(m_pos.x, m_pos.y + 10.0f, m_pos.z), D3DXVECTOR3(2.0f, 2.0f, 0.0f), COLOR_GREEN, 40, 1);
+				CParticle::Create(CEffect::TEX_NONE, CParticle::TYPE_GATE, D3DXVECTOR3(m_pos.x, m_pos.y + 10.0f, m_pos.z), D3DXVECTOR3(3.0f, 3.0f, 0.0f), COLOR_BLUE, 40, 1);
+				SetMode(MODE_SPIDER);
+			}
+			else
+			{//クモ型・銃型から人型に変形
+				CParticle::Create(CEffect::TEX_NONE, CParticle::TYPE_GATE, D3DXVECTOR3(m_pos.x, m_pos.y + 50.0f, m_pos.z), D3DXVECTOR3(3.0f, 3.0f, 0.0f), COLOR_GREEN, 40, 1);
+				CParticle::Create(CEffect::TEX_NONE, CParticle::TYPE_GATE, D3DXVECTOR3(m_pos.x, m_pos.y + 50.0f, m_pos.z), D3DXVECTOR3(4.0f, 4.0f, 0.0f), COLOR_BLUE, 40, 1);
+				SetMode(MODE_HUMAN);
+			}
 		}
 
-		if (pInputJoypad->GetTrigger(JOYKEY_X) && m_Mode == MODE_HUMAN)
-		{//クモ型に変形
-			CParticle::Create(CEffect::TEX_NONE, CParticle::TYPE_GATE, D3DXVECTOR3(m_pos.x, m_pos.y + 10.0f, m_pos.z), D3DXVECTOR3(2.0f, 2.0f, 0.0f), COLOR_GREEN, 40, 1);
-			CParticle::Create(CEffect::TEX_NONE, CParticle::TYPE_GATE, D3DXVECTOR3(m_pos.x, m_pos.y + 10.0f, m_pos.z), D3DXVECTOR3(3.0f, 3.0f, 0.0f), COLOR_BLUE, 40, 1);
-			SetMode(MODE_SPIDER);
-		}
-		else if (pInputJoypad->GetTrigger(JOYKEY_X) && m_Mode == MODE_SPIDER)
-		{//人型に変形
-			CParticle::Create(CEffect::TEX_NONE, CParticle::TYPE_GATE, D3DXVECTOR3(m_pos.x, m_pos.y + 50.0f, m_pos.z), D3DXVECTOR3(3.0f, 3.0f, 0.0f), COLOR_GREEN, 40, 1);
-			CParticle::Create(CEffect::TEX_NONE, CParticle::TYPE_GATE, D3DXVECTOR3(m_pos.x, m_pos.y + 50.0f, m_pos.z), D3DXVECTOR3(4.0f, 4.0f, 0.0f), COLOR_BLUE, 40, 1);
-			SetMode(MODE_HUMAN);
-		}
-		
-		if (pInputJoypad->GetTrigger(JOYKEY_B) == true && m_Mode == MODE_HUMAN)
-		{//銃型に変形
-			CParticle::Create(CEffect::TEX_NONE, CParticle::TYPE_GATE, D3DXVECTOR3(m_pos.x, m_pos.y + 10.0f, m_pos.z), D3DXVECTOR3(3.0f, 3.0f, 0.0f), COLOR_GREEN, 40, 1);
-			CParticle::Create(CEffect::TEX_NONE, CParticle::TYPE_GATE, D3DXVECTOR3(m_pos.x, m_pos.y + 10.0f, m_pos.z), D3DXVECTOR3(4.0f, 4.0f, 0.0f), COLOR_BLUE, 40, 1);
-			SetMode(MODE_CANNON);
-		}
-		else if (pInputJoypad->GetTrigger(JOYKEY_B) == true && m_Mode == MODE_CANNON)
-		{//人型に変形
-			CParticle::Create(CEffect::TEX_NONE, CParticle::TYPE_GATE, D3DXVECTOR3(m_pos.x, m_pos.y + 50.0f, m_pos.z), D3DXVECTOR3(3.0f, 3.0f, 0.0f), COLOR_GREEN, 40, 1);
-			CParticle::Create(CEffect::TEX_NONE, CParticle::TYPE_GATE, D3DXVECTOR3(m_pos.x, m_pos.y + 50.0f, m_pos.z), D3DXVECTOR3(4.0f, 4.0f, 0.0f), COLOR_BLUE, 40, 1);
-			SetMode(MODE_HUMAN);
+		//照準(E / パッドB):クモ型 ⇔ 銃型。体は同じなので、モデルは入れ替えず状態だけ切り替える
+		const bool bAimKey = pInputKeyboard->GetTrigger(DIK_E) || pInputJoypad->GetTrigger(JOYKEY_LB);
+		if (bAimKey)
+		{
+			if (m_Mode == MODE_SPIDER)
+			{
+				//地面に立っていて、壁を登っておらず、ベントの中でもない時だけ照準に入れる
+				//(照準中は重力がかからないので、空中や壁の上では入れない)
+				if (m_bLand == false && m_bClimbingWall == false && IsOnVent() == false)
+				{
+					pCamera->SetCannonVertical(-7.0f);		//照準に入るたびに視点をリセット
+					SetMode(MODE_CANNON);
+				}
+			}
+			else if (m_Mode == MODE_CANNON)
+			{
+				SetMode(MODE_SPIDER);
+			}
 		}
 
 		//銃形態の時弾を発射できる
@@ -930,8 +912,19 @@ void CPlayer::SetMode(const MODE mode)
 	//変形前のモードを保存
 	const MODE previousMode = m_Mode;
 
-	//クモ型から別の形態に変わる時の処理
-	if (previousMode == MODE_SPIDER && mode != MODE_SPIDER)
+	//クモ型と銃型(照準状態)は同じクモの体。体の入れ替えが必要かどうかを先に調べる
+	const bool bPrevSpiderBody = (previousMode == MODE_SPIDER || previousMode == MODE_CANNON);
+	const bool bNextSpiderBody = (mode == MODE_SPIDER || mode == MODE_CANNON);
+
+	if (bPrevSpiderBody && bNextSpiderBody)
+	{//クモ型 ⇔ 銃型:モデルもモーションも入れ替えず、状態だけ切り替える
+		m_Mode = mode;
+		m_move = D3DXVECTOR3(0.0f, 0.0f, 0.0f);		//照準に入る時・出る時に止める
+		return;
+	}
+
+	//クモの体から別の形態に変わる時の処理
+	if (bPrevSpiderBody && !bNextSpiderBody)
 	{
 		//ベント内なら、クモ型に変形した時の位置へ戻す
 		if (IsOnVent())
@@ -952,12 +945,12 @@ void CPlayer::SetMode(const MODE mode)
 			m_bLand = false;
 		}
 
-		//クモ型から離れたので保存座標を無効にする
+		//クモの体から離れたので保存座標を無効にする
 		m_bSpiderTransform = false;
 	}
 
-	//人型などからクモ型になる瞬間の座標を保存
-	if (mode == MODE_SPIDER && previousMode != MODE_SPIDER)
+	//人型などからクモの体になる瞬間の座標を保存
+	if (bNextSpiderBody && !bPrevSpiderBody)
 	{
 		m_ReturnPos = m_pos;
 		m_bSpiderTransform = true;
@@ -975,8 +968,15 @@ void CPlayer::SetMode(const MODE mode)
 	m_rot.z = 0.0f;
 	m_move.y = 0.0f;
 
-	//一応変型音
-	CSound::PlaySound(CSound::SOUND_LASBEL_TRANS000);
+	if (mode != MODE_CANNON && previousMode != MODE_CANNON)
+	{
+		//一応変型音
+		CSound::PlaySound(CSound::SOUND_LASBEL_TRANS000);
+	}
+	else
+	{
+		CSound::PlaySound(CSound::SOUND_LABEL_AIMSE);
+	}
 
 	//既存のモデルを安全に破棄
 	for (int nCntModel = 0; nCntModel < m_nNumModel; nCntModel++)

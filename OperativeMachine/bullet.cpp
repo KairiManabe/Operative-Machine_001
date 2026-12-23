@@ -39,28 +39,8 @@ float CBullet::m_fCollisionSize = 10.0f;
 // コア破壊時の爆発・破片生成
 static void CreateCoreExplosion(const D3DXVECTOR3& pos)
 {
-    // コアの破片を周囲へ飛ばす
-    for (int nFragment = 0; nFragment < 8; ++nFragment)
-    {
-        const float angle = D3DX_PI * 2.0f * (float)nFragment / 8.0f;
-        const float speed = 2.5f + (float)(nFragment % 3) * 0.8f;
-
-        D3DXVECTOR3 move(
-            cosf(angle) * speed,
-            3.0f + (float)(nFragment % 3),
-            sinf(angle) * speed);
-
-        // 既存の破壊モデルを使って、短時間だけ破片を表示する
-        CEffectModel::Create(
-            CEffectModel::EFFECT_BREAK,
-            "",
-            pos,
-            move,
-            75);
-    }
-
     //赤い粒子を発生させ、コアが爆発したことを分かりやすくする
-    CParticle::Create(CEffect::TEX_CIRCLE, CParticle::TYPE_GATE, pos,
+    CParticle::Create(CEffect::TEX_CIRCLE, CParticle::TYPE_BOMBER, pos,
         D3DXVECTOR3(32.0f, 14.0f, 0.0f), COLOR_RED, 18, 16);
 }
 

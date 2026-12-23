@@ -108,22 +108,13 @@ HRESULT CEffectModel::Init(D3DXVECTOR3 pos, D3DXVECTOR3 size)
 
 	if (m_type == EFFECT_BREAK)
 	{
-		switch (m_nNumAll % 5)
+		switch (m_nNumAll % 2)
 		{
 		case 0:
 			pFilePath = "data/MODEL/effect/break000.x";
 			break;
 		case 1:
 			pFilePath = "data/MODEL/effect/break001.x";
-			break;
-		case 2:
-			pFilePath = "data/MODEL/effect/break002.x";
-			break;
-		case 3:
-			pFilePath = "data/MODEL/effect/break003.x";
-			break;
-		case 4:
-			pFilePath = "data/MODEL/effect/break004.x";
 			break;
 		}
 	}
@@ -212,7 +203,7 @@ void CEffectModel::Update(void)
 
 					if (m_rot.x < 1.57f)
 					{//«X‚ÌŠp“x‚ÌŒvŽZˆÓ–¡‚È‚¢‚©‚à
-						m_rot.x += 0.1f;
+						m_rot.x += 0.0f;
 						m_rot.z += (float)(rand() % 314 / 100);
 						m_rot.y += (float)(rand() % 628 / 100.0f);
 					}

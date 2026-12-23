@@ -802,7 +802,7 @@ void CTarget::SetStageControlPose(const D3DXVECTOR3 pos, const D3DXVECTOR3 rot)
 		{
 			const float fanHalfDepth = m_pRange->GetSize().z;
 			rangePos.x -= sinf(m_rot.y) * fanHalfDepth;
-			rangePos.y = m_pos.y - 65.0f;
+			rangePos.y = m_pos.y - 75.0f;
 			rangePos.z -= cosf(m_rot.y) * fanHalfDepth;
 		}
 		m_pRange->SetPosition(rangePos);

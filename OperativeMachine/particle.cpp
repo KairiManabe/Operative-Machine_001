@@ -296,6 +296,61 @@ void CParticle::Update(void)
 			}
 			break;
 
+		case TYPE_BOMBER:
+			for (int nCnt = 0; nCnt < m_nNumParticle; nCnt++)
+			{
+				float fAngle = ((float)rand() / RAND_MAX) * D3DX_PI;
+
+				//アーチ上の座標を計算
+				D3DXVECTOR3 spawnPos;
+				spawnPos.x = m_pos.x + sinf((float)(rand() % 10)) * 40;
+				spawnPos.y = m_pos.y + sinf((float)(rand() % 10)) * 40;
+				spawnPos.z = m_pos.z + cosf((float)(rand() % 10)) * 40;
+
+				spawnPos.x += (float)(rand() % 20 - 10) * 1.0f;
+				spawnPos.y += (float)(rand() % 30 - 5) * 1.0f;
+				spawnPos.z += (float)(rand() % 20 - 10) * 1.0f;
+
+				//パーティクルの移動方向
+				D3DXVECTOR3 move;
+				float fSpeed = (float)(rand() % 3 + 1);
+
+				//移動量						　　　
+				rot.z = ((float)(rand() % 629 - 314) / 20);
+
+				move.x = sinf(rot.z) * fSpeed * 1.2f;
+				move.z = cosf(rot.z) * fSpeed * 1.2f;
+				move.y = (float)(rand() % 2 + 1) * 1.8f;
+
+				CEffectModel::Create(CEffectModel::EFFECT_BREAK, "", spawnPos, move, 240);
+			}
+			for (int nCnt = 0; nCnt < m_nNumParticle + 10; nCnt++)
+			{
+				float fAngle = ((float)rand() / RAND_MAX) * D3DX_PI;
+
+				//アーチ上の座標を計算
+				D3DXVECTOR3 spawnPos, move;
+				spawnPos.x = m_pos.x + sinf((float)(rand() % 100)) * 40;
+				spawnPos.y = m_pos.y + cosf((float)(rand() % 100)) * 40;
+				spawnPos.z = m_pos.z + cosf((float)(rand() % 100)) * 40;
+
+				spawnPos.x += (float)(rand() % 20 - 10) * 1.0f;
+				spawnPos.y += (float)(rand() % 30 - 10) * 1.0f;
+				spawnPos.z += (float)(rand() % 20 - 10) * 1.0f;
+
+				//位置の設定
+				spawnPos.x = m_pos.x + (sinf((float)(rand() % 629 - 314 / 100))) * (float)(rand() % 45 + 1);
+				spawnPos.y = m_pos.y + (cosf((float)(rand() % 629 - 314 / 100))) * (float)(rand() % 45 + 1);
+				spawnPos.z = m_pos.z + (sinf((float)(rand() % 629 - 314 / 100))) * (float)(rand() % 45 + 1);
+
+				move.x = sinf(spawnPos.x + D3DX_PI) * (float)(rand() % 2);
+				move.y = sinf(spawnPos.y + D3DX_PI) * (float)(rand() % 2);
+				move.z = cosf(spawnPos.z + D3DX_PI) * (float)(rand() % 2);
+
+				CEffect::Create(CEffect::TEX_CIRCLE, spawnPos, move, D3DXVECTOR3(20.0f, 20.0f, 0.0f), COLOR_ORANGE, 50);
+				CEffect::Create(CEffect::TEX_DIAMOND, spawnPos, move, D3DXVECTOR3(10.0f, 10.0f, 0.0f), COLOR_RED, 50);
+			}
+			break;
 	}
 
 	m_nLife--;

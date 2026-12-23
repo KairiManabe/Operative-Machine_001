@@ -346,17 +346,13 @@ void CObjectX::Update(void)
 		{
 			const float angle = D3DX_PI * 2.0f * nCntEffect / 8.0f;
 
-			const D3DXVECTOR3 effectMove(
-				cosf(angle) * 0.8f,
-				0.8f + (nCntEffect % 3) * 0.2f,
-				sinf(angle) * 0.8f
-			);
+			const D3DXVECTOR3 effectMove(cosf(angle) * 1.8f,1.8f + (nCntEffect % 3) * 1.2f,sinf(angle) * 0.8f);
 
 			CEffect::Create(
 				CEffect::TEX_DIAMOND,
 				effectPos,
 				effectMove,
-				D3DXVECTOR3(9.0f, 9.0f, 0.0f),
+				D3DXVECTOR3(2.0f, 2.0f, 0.0f),
 				COLOR_GREENBATTERY,
 				28
 			);
